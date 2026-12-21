@@ -13,7 +13,7 @@ export type Theme = "light" | "dark"
 export const THEME_STORAGE_KEY = "theme"
 
 export const THEME_META_COLORS: Record<Theme, string> = {
-  light: "#2b5a4b",
+  light: "#f0f6fa",
   dark: "#111111",
 }
 

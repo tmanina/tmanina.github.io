@@ -1,8 +1,9 @@
 "use client"
 
 import * as React from "react"
-import { VerseOrnament } from "@/components/tmanina-mark"
-import { Sun, Moon, LibraryBig } from "lucide-react"
+import { VerseLandscape } from "@/components/tmanina-mark"
+import { ChartNoAxesCombined, ChevronLeft } from "lucide-react"
+import { DailyShortcuts } from "@/components/navigation-shortcuts"
 import dynamic from "next/dynamic"
 import { Header } from "@/components/header"
 import { BottomNav } from "@/components/bottom-nav"
@@ -12,7 +13,7 @@ import { AdhkarList } from "@/components/adhkar-list"
 import { RadioProvider } from "@/contexts/radio-context"
 import { useRouter, useSearchParams } from "next/navigation"
 
-const IslamicCalendar = dynamic(() => import("@/components/islamic-calendar").then(m => m.IslamicCalendar), { loading: () => <div className="w-8 h-8 border-4 border-border border-t-emerald-500 rounded-full animate-spin mx-auto mt-10" /> })
+const IslamicCalendar = dynamic(() => import("@/components/islamic-calendar").then(m => m.IslamicCalendar), { loading: () => <div className="w-8 h-8 border-4 border-border border-t-[hsl(var(--primary))] rounded-full animate-spin mx-auto mt-10" /> })
 const Dashboard = dynamic(() => import("@/components/dashboard").then(m => m.Dashboard), { loading: L })
 const PrayerTimes = dynamic(() => import("@/components/prayer-times").then(m => m.PrayerTimes), { loading: L })
 const About = dynamic(() => import("@/components/about").then(m => m.About), { loading: L })
@@ -28,7 +29,7 @@ const HadithSearch = dynamic(() => import("@/components/hadith-search").then(m =
 const UpdateNotification = dynamic(() => import("@/components/update-notification").then(m => m.UpdateNotification), { loading: () => null })
 
 function L() {
-  return <div className="w-8 h-8 border-4 border-border border-t-emerald-500 rounded-full animate-spin mx-auto mt-10" />
+  return <div className="w-8 h-8 border-4 border-border border-t-[hsl(var(--primary))] rounded-full animate-spin mx-auto mt-10" />
 }
 
 export function HomeClient() {
@@ -180,82 +181,46 @@ export function HomeClient() {
 
           <div className="tab-content" hidden={moreOpen}>
             {activeTab === "home" && (
-              <div className="animate-fade-in">
-                <div className="flex flex-col gap-4">
-                  <section className="home-hero-card">
-                    <VerseOrnament />
-                    <VerseOrnament />
-                    <h1 className="text-sm font-semibold text-[var(--on-ink)]">
-                      مرحباً بك في تطبيق طمأنينة
-                    </h1>
-                    <p className="home-verse">{currentAyah.ayah}</p>
-                    <p className="text-xs font-semibold text-[var(--on-ink)]">{currentAyah.source}</p>
-                    <p className="mt-4 text-xs leading-relaxed text-[var(--on-ink)] md:text-sm">
-                      {showAIFirst ? (
-                        "مع مساعد طمأنينة الذكي للرد على جميع أسئلتك الدينية"
-                      ) : (
-                        "تقرّب إلى الله بالأذكار والعبادات، في مكان واحد"
-                      )}
-                    </p>
-                  </section>
+              <div className="home-layout grid grid-cols-1 gap-4 animate-fade-in lg:grid-cols-3">
+                <section className="home-hero-card lg:col-span-2">
+                  <VerseLandscape />
+                  <h1 className="text-sm font-semibold text-[var(--on-ink)]">
+                    مرحباً بك في تطبيق طمأنينة
+                  </h1>
+                  <p className="home-verse">{currentAyah.ayah}</p>
+                  <p className="verse-source">{currentAyah.source}</p>
+                  <p className="mt-3 max-w-[76%] text-balance text-xs leading-relaxed text-[var(--on-ink)] md:text-sm">
+                    {showAIFirst
+                      ? "مع مساعد طمأنينة الذكي للرد على جميع أسئلتك الدينية"
+                      : "تقرّب إلى الله بالأذكار والعبادات، في مكان واحد"}
+                  </p>
+                </section>
 
-                  <div>
-                    <HadithSearch inputRef={target === "hadith-search" ? focusShortcut : undefined} />
+                <section className="daily-shortcuts lg:col-span-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <h2 className="text-lg font-bold">اختصارات اليوم</h2>
+                    <button type="button" onClick={() => setActiveTab("dashboard")}
+                      className="flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-[hsl(var(--primary))] hover:bg-[var(--tint)]">
+                      <ChartNoAxesCombined size={17} aria-hidden="true" />
+                      نشاطي
+                      <ChevronLeft size={15} aria-hidden="true" />
+                    </button>
                   </div>
+                  <DailyShortcuts navigate={setActiveTab} showLibraryBadge={showLibraryBadge} />
+                </section>
 
-                  <div>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-                      <button
-                        className="home-action-card"
-                        onClick={() => router.push('?view=adhkar-list&id=morning')}
-                        type="button"
-                      >
-                        <Sun aria-hidden="true" />
-                        ورد الصباح
-                      </button>
-
-                      <button
-                        className="home-action-card"
-                        onClick={() => router.push('?view=adhkar-list&id=evening')}
-                        type="button"
-                      >
-                        <Moon aria-hidden="true" />
-                        ورد المساء
-                      </button>
-
-                      <button
-                        className="home-action-card"
-                        onClick={() => setActiveTab("tasbih")}
-                        type="button"
-                      >
-                        <svg viewBox="0 0 32 32" stroke="currentColor" fill="none" aria-hidden="true">
-                          <circle cx="16" cy="14" r="10" strokeWidth="4" strokeDasharray="0.5 4.74" strokeLinecap="round" />
-                          <path d="M16 24v3m-2 3 2-3 2 3" strokeLinecap="round" />
-                        </svg>
-                        تسبيح
-                      </button>
-
-                      <button
-                        className="home-action-card"
-                        onClick={() => setActiveTab("media")}
-                        type="button"
-                      >
-                        {showLibraryBadge && (<span className="library-new-badge">جديد</span>)}
-                        <LibraryBig aria-hidden="true" />
-                        المكتبة
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-                    <NextPrayerWidget />
-                    <QuranCompletionPlan />
-                    <AdhkarReminders sectionRef={target === "reminders" ? focusShortcut : undefined} />
-                  </div>
-
-                  <div>
-                    <TasbihCircle />
-                  </div>
+                <div className="lg:col-start-3 lg:row-start-1">
+                  <NextPrayerWidget onQibla={() => setActiveTab("qibla")} />
+                </div>
+                <div className="lg:col-span-3">
+                  <HadithSearch inputRef={target === "hadith-search" ? focusShortcut : undefined} />
+                </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-3">
+                  <QuranCompletionPlan />
+                  <AdhkarReminders sectionRef={target === "reminders" ? focusShortcut : undefined} />
+                </div>
+                <div className="lg:col-span-3">
+                  <TasbihCircle />
                 </div>
               </div>
             )}

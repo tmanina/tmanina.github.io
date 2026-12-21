@@ -1,5 +1,6 @@
 "use client"
 
+import { BookOpenText, Search } from "lucide-react"
 import React, { useState, useCallback } from "react"
 
 interface HadithResult {
@@ -96,7 +97,6 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
           align-items: center;
           gap: 0.75rem;
         }
-        .search-header-icon { font-size: 1.5rem; }
         .search-header-text h3 {
           margin: 0; font-size: 1rem; font-weight: 700; color: hsl(var(--foreground));
         }
@@ -195,7 +195,7 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
       `}</style>
 
       <div className="search-header">
-        <i className="fas fa-book-open search-header-icon" aria-hidden="true" />
+        <BookOpenText size={25} aria-hidden="true" />
         <div className="search-header-text">
           <h3>البحث في الأحاديث النبوية</h3>
           <p>بحث مباشر من الموسوعة الحديثية (الدرر السنية)</p>
@@ -207,6 +207,7 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
           ref={inputRef}
           type="text"
           className="search-input"
+          aria-label="البحث في الأحاديث النبوية"
           placeholder="اكتب كلمة للبحث في الأحاديث..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -218,7 +219,7 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
           aria-label="بحث"
           disabled={loading || !query.trim()}
         >
-          {loading ? <span className="spinner"></span> : <i className="fas fa-search"></i>}
+          {loading ? <span className="spinner"></span> : <Search size={20} aria-hidden="true" />}
         </button>
       </form>
 

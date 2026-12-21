@@ -1,0 +1,26 @@
+"use client"
+
+import * as React from "react"
+import { CalendarDays } from "lucide-react"
+
+export function Today({ className }: { className: string }) {
+  const [date, setDate] = React.useState(() => new Date())
+  React.useEffect(() => {
+    const interval = window.setInterval(() => setDate(new Date()), 60000)
+    return () => window.clearInterval(interval)
+  }, [])
+
+  const options: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric", numberingSystem: "latn", timeZone: "Africa/Cairo" }
+  return (
+    <div className={`flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-xs font-semibold ${className}`}>
+      <span className="flex items-center gap-1.5">
+        <CalendarDays size={15} aria-hidden="true" />
+        {date.toLocaleDateString("ar-EG", { ...options, weekday: "long" })}
+      </span>
+      <span>
+        <span className="me-1.5" aria-hidden="true">•</span>
+        {date.toLocaleDateString("ar-SA-u-ca-islamic", options)}
+      </span>
+    </div>
+  )
+}

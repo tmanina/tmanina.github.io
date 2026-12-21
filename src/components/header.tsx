@@ -2,7 +2,8 @@
 
 import * as React from "react"
 import { TmaninaMark } from "@/components/tmanina-mark"
-import { Sun, Moon, Bell, CalendarDays } from "lucide-react"
+import { Sun, Moon, Bell } from "lucide-react"
+import { Today } from "@/components/today"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/theme-toggle"
@@ -10,24 +11,6 @@ import dynamic from "next/dynamic"
 import { NavigationMenu, type Navigate } from "@/components/navigation-shortcuts"
 
 const FloatingChat = dynamic(() => import("@/components/floating-chat").then(m => m.FloatingChat), { loading: () => null })
-
-function Today() {
-  const [date, setDate] = React.useState(() => new Date())
-  React.useEffect(() => {
-    const interval = window.setInterval(() => setDate(new Date()), 60000)
-    return () => window.clearInterval(interval)
-  }, [])
-
-  const options: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric", numberingSystem: "latn", timeZone: "Africa/Cairo" }
-  return (
-    <div className="mx-auto mt-2 flex w-fit max-w-full items-center gap-1.5 rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3 py-1.5 text-xs font-semibold dark:border-[hsl(var(--warm-border))] dark:bg-[var(--ink)] dark:text-[var(--on-ink)]">
-      <CalendarDays size={15} aria-hidden="true" />
-      {date.toLocaleDateString("ar-EG", { ...options, weekday: "long" })}
-      <span>•</span>
-      {date.toLocaleDateString("ar-SA-u-ca-islamic", options)}
-    </div>
-  )
-}
 
 type AdhkarPeriod = "morning" | "evening" | "sleep" | null
 
@@ -228,7 +211,7 @@ export function Header({ activeTab, sectionId, navigate }: HeaderProps) {
           </div>
         </div>
       </header>
-      {title && <Today />}
+      {title && <Today className="mx-auto mt-2 w-fit max-w-full rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3 py-1.5 dark:border-[hsl(var(--warm-border))] dark:bg-[var(--ink)] dark:text-[var(--on-ink)]" />}
     </>
   )
 }

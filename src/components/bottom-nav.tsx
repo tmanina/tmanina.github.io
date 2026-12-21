@@ -4,7 +4,7 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { MoreShortcuts, type Navigate } from "@/components/navigation-shortcuts"
-import { Home, BookOpen, Clock, Library, LayoutGrid } from "lucide-react"
+import { Home, BookOpen, Clock, LibraryBig, LayoutGrid } from "lucide-react"
 import { FloatingToast } from "@/components/floating-toast"
 import type { ToastVariant } from "@/components/floating-toast"
 
@@ -18,7 +18,7 @@ const MAIN_ITEMS: NavItem[] = [
   { id: "home", label: "الرئيسية", icon: Home },
   { id: "adhkar-list", label: "الأذكار", icon: BookOpen },
   { id: "prayer-times", label: "المواقيت", icon: Clock },
-  { id: "media", label: "المكتبة", icon: Library },
+  { id: "media", label: "المكتبة", icon: LibraryBig },
   { id: "more", label: "المزيد", icon: LayoutGrid },
 ]
 
@@ -133,7 +133,7 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
                 variant="ghost"
                 onClick={() => onTabChange(item.id)}
                 className={cn(
-                  "relative flex-col gap-2 min-w-0 flex-1 h-full rounded-xl px-0 [&_svg]:size-5",
+                  "relative flex-col gap-1.5 min-w-0 flex-1 h-full rounded-xl px-0 [&_svg]:size-[22px]",
                   isActive
                     ? "text-[hsl(var(--primary))] hover:bg-transparent"
                     : "text-muted-foreground hover:text-foreground active:scale-95"
@@ -142,7 +142,7 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
                 aria-label={item.label}
               >
                 <div className="relative inline-flex items-center justify-center">
-                  <Icon className={cn("size-5", isActive ? "drop-shadow-sm" : "")} />
+                  <Icon strokeWidth={isActive ? 2 : 1.7} fill="currentColor" fillOpacity={isActive ? 0.16 : 0.04} aria-hidden="true" />
                   {item.id === "media" && hasLibraryBadge && (
                     <span className="absolute -top-1 -end-1 flex h-2.5 w-2.5" aria-label="محتوى جديد في المكتبة">
                       <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[hsl(var(--primary))] border border-background shadow-sm" />

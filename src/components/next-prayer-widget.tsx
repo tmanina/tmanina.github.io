@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { CloudSun, Compass, MapPin, MoonStar, Sun, Sunrise, Sunset } from "lucide-react"
 import { egyptCities, type City } from "@/lib/egypt-prayer-cities"
 import { getEgyptClock, getEgyptDateKey, getPrayerTimingsUrl, parsePrayerTimings } from "@/lib/prayer-timings"
 
@@ -21,13 +22,7 @@ const prayerLabels: Record<PrayerKey, string> = {
   isha: "العشاء",
 }
 
-const prayerIcons: Record<PrayerKey, string> = {
-  fajr: "fa-cloud-moon",
-  dhuhr: "fa-sun",
-  asr: "fa-cloud-sun",
-  maghrib: "fa-cloud-moon",
-  isha: "fa-moon",
-}
+const prayerIcons = { fajr: Sunrise, dhuhr: Sun, asr: CloudSun, maghrib: Sunset, isha: MoonStar }
 
 function parsePrayerMinutes(time: string) {
   const [hours, minutes] = time.split(":").map(Number)
@@ -64,7 +59,7 @@ function getRemainingText(prayer: PrayerInfo, now: Date) {
   return { hours: 0, minutes, text: `${minutes} دقيقة` }
 }
 
-export function NextPrayerWidget() {
+export function NextPrayerWidget({ onQibla }: { onQibla?: () => void }) {
   const [now, setNow] = React.useState(new Date())
   const [city, setCity] = React.useState(() => getStoredCity())
   const [prayers, setPrayers] = React.useState<Record<PrayerKey, string> | null>(null)
@@ -117,6 +112,7 @@ export function NextPrayerWidget() {
     fajr: "--:--", dhuhr: "--:--", asr: "--:--", maghrib: "--:--", isha: "--:--",
   }
   const nextPrayer = prayers ? getNextPrayer(prayers, now) : { name: "غير متاح", time: "--:--", key: "fajr" as PrayerKey }
+  const NextIcon = prayerIcons[nextPrayer.key]
   const remaining = prayers ? getRemainingText(nextPrayer, now) : { text: "--" }
   const allPrayers = Object.entries(prayers || unavailablePrayers) as Array<[PrayerKey, string]>
 
@@ -124,14 +120,18 @@ export function NextPrayerWidget() {
     <section className="prayer-widget-card">
       <style jsx>{`
         .prayer-widget-card {
+          height: 100%;
+          display: flex;
+          flex-direction: column;
           border-radius: 1rem;
           overflow: hidden;
           background: hsl(var(--card));
           border: 1px solid hsl(var(--border));
         }
         .prayer-top {
+          flex: 1;
           background: var(--tint);
-          padding: 1.25rem;
+          padding: 1.1rem 1rem;
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -150,7 +150,7 @@ export function NextPrayerWidget() {
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 1.3rem;
+          color: hsl(var(--primary));
           flex-shrink: 0;
         }
         .prayer-top-text h3 {
@@ -174,7 +174,7 @@ export function NextPrayerWidget() {
           font-size: 2rem;
           font-weight: 800;
           color: hsl(var(--foreground));
-          font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+          font-variant-numeric: tabular-nums;
           line-height: 1;
           direction: ltr;
         }
@@ -202,16 +202,14 @@ export function NextPrayerWidget() {
           50% { opacity: 0.5; transform: scale(0.7); }
         }
         .prayer-city {
-          padding: 0.3rem 1.25rem 0.6rem;
+          padding: 0 1rem;
+          min-height: 2.75rem;
           display: flex;
+          flex-wrap: wrap;
           align-items: center;
           gap: 0.4rem;
           font-size: 0.72rem;
           color: hsl(var(--muted-foreground));
-        }
-        .prayer-city i {
-          font-size: 0.65rem;
-          color: hsl(var(--primary));
         }
         .prayer-times-row {
           display: grid;
@@ -237,10 +235,6 @@ export function NextPrayerWidget() {
         .dark .prayer-time-item.is-next {
           background: hsl(var(--primary) / 0.1);
         }
-        .prayer-time-emoji {
-          font-size: 0.9rem;
-          line-height: 1;
-        }
         .prayer-time-label {
           font-size: 0.65rem;
           font-weight: 600;
@@ -264,7 +258,7 @@ export function NextPrayerWidget() {
       <div className="prayer-top">
         <div className="prayer-top-left">
           <div className="prayer-icon-wrap">
-            <i className={`fas ${prayerIcons[nextPrayer.key]}`} />
+            <NextIcon size={26} strokeWidth={1.7} fill="currentColor" fillOpacity={0.1} aria-hidden="true" />
           </div>
           <div className="prayer-top-text">
             <h3>الصلاة القادمة</h3>
@@ -281,23 +275,32 @@ export function NextPrayerWidget() {
       </div>
 
       <div className="prayer-city">
-        <i className="fas fa-map-marker-alt" />
+        <MapPin size={14} aria-hidden="true" />
         {city.name} {loading ? "• جاري التحديث..." : ""}
         {error && (
           <button type="button" className="ms-2 rounded border border-current px-2 py-1 text-xs" onClick={() => setRetryToken((token) => token + 1)}>
             إعادة المحاولة
           </button>
         )}
+        {onQibla && (
+          <button type="button" onClick={onQibla} className="ms-auto flex min-h-11 items-center gap-1.5 text-xs font-bold text-[hsl(var(--primary))] hover:underline">
+            <Compass size={16} aria-hidden="true" />
+            اتجاه القبلة
+          </button>
+        )}
       </div>
 
       <div className="prayer-times-row">
-        {allPrayers.map(([key, time]) => (
-          <div key={key} className={`prayer-time-item ${prayers && key === nextPrayer.key ? "is-next" : ""}`}>
-            <span className="prayer-time-emoji"><i className={`fas ${prayerIcons[key]}`} /></span>
-            <span className="prayer-time-label">{prayerLabels[key]}</span>
-            <span className="prayer-time-value">{time}</span>
-          </div>
-        ))}
+        {allPrayers.map(([key, time]) => {
+          const Icon = prayerIcons[key]
+          return (
+            <div key={key} className={`prayer-time-item ${prayers && key === nextPrayer.key ? "is-next" : ""}`}>
+              <Icon size={17} className="text-[hsl(var(--primary))]" aria-hidden="true" />
+              <span className="prayer-time-label">{prayerLabels[key]}</span>
+              <span className="prayer-time-value">{time}</span>
+            </div>
+          )
+        })}
       </div>
     </section>
   )

@@ -1,8 +1,10 @@
 "use client"
 
 import * as React from "react"
+import { Pause, Play, Radio, Volume2 } from "lucide-react"
 import { useRadioContext } from "@/contexts/radio-context"
 import { FloatingToast } from "@/components/floating-toast"
+import { Today } from "@/components/today"
 import type { ToastVariant } from "@/components/floating-toast"
 
 const RADIOS = [
@@ -365,11 +367,11 @@ export function MiniRadioPlayer({ hideWhenIdle = false }: { hideWhenIdle?: boole
                 preload="metadata"
             />
 
-            <div className={`${hideWhenIdle && !isPlaying && !isBuffering && !audioError ? "hidden" : "flex"} mb-4 flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-3 lg:gap-5 lg:px-5`}>
+            <div className={`${hideWhenIdle && !isPlaying && !isBuffering && !audioError ? "hidden" : "flex"} mini-radio mb-4 flex-wrap items-center gap-2.5 rounded-2xl border border-border bg-card p-3 md:gap-3 lg:px-4`}>
                 <div className="flex w-full gap-1 rounded-xl bg-background p-1 [direction:ltr] md:order-2 md:w-auto">
                     {renderRadioButtons()}
                 </div>
-                <i className="fas fa-broadcast-tower text-xl text-[hsl(var(--primary))] max-md:!hidden" aria-hidden="true" />
+                <Radio className="hidden size-6 text-[hsl(var(--primary))] md:block" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                     <h4 className="text-sm font-bold lg:text-base">{currentRadio.name}</h4>
                     <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -380,12 +382,16 @@ export function MiniRadioPlayer({ hideWhenIdle = false }: { hideWhenIdle?: boole
                                 ? 'جاري التحميل...'
                                 : isPlaying
                                     ? 'يتم البث الآن'
-                                    : 'محتاج تفاعل للتشغيل'
+                                    : 'اضغط للتشغيل'
                         }
                     </div>
                 </div>
+                {/* Compact pages already show today's date in the header. */}
+                {!hideWhenIdle && (
+                    <Today className="order-6 w-full border-t border-border pt-2.5 text-[hsl(var(--primary))] lg:order-1 lg:w-auto lg:max-w-64 lg:border-s lg:border-t-0 lg:ps-3 lg:pt-0" />
+                )}
                 <div className="order-3 hidden items-center gap-2 text-muted-foreground md:flex">
-                    <i className="fas fa-volume-up text-sm" aria-hidden="true" />
+                    <Volume2 size={17} aria-hidden="true" />
                     <input
                         type="range"
                         className="w-[70px] cursor-pointer accent-[var(--action)]"
@@ -410,13 +416,15 @@ export function MiniRadioPlayer({ hideWhenIdle = false }: { hideWhenIdle?: boole
                     ))}
                 </div>
                 <button
-                    className="order-5 flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--ink)] text-white hover:bg-[var(--action)] dark:bg-[var(--action)]"
+                    className="order-5 flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--ink)] text-white shadow-md shadow-[hsl(var(--primary)/0.16)] hover:bg-[var(--action)] dark:bg-[var(--action)]"
                     onClick={togglePlay}
                     type="button"
                     title={isPlaying || isBuffering ? 'إيقاف' : 'تشغيل'}
                     aria-label={isPlaying || isBuffering ? 'إيقاف الراديو' : 'تشغيل الراديو'}
                 >
-                    <i className={`fas ${isPlaying || isBuffering ? 'fa-pause' : 'fa-play'}`} />
+                    {isPlaying || isBuffering
+                        ? <Pause size={18} fill="currentColor" aria-hidden="true" />
+                        : <Play className="ml-0.5" size={18} fill="currentColor" aria-hidden="true" />}
                 </button>
             </div>
 

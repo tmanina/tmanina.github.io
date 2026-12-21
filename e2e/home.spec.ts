@@ -121,3 +121,31 @@ test.describe("Mobile shortcuts", () => {
     await expect(page.getByRole("heading", { name: "تذكير الأذكار" })).toBeInViewport()
   })
 })
+
+test("home shortcuts fit narrow screens and lead to the right sections", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto("/")
+  const shortcuts = page.locator(".daily-shortcuts")
+  await expect(shortcuts).toBeVisible({ timeout: 15000 })
+  await expect(page.getByRole("button", { name: "اتجاه القبلة" })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+
+  for (const [label, target] of [
+    ["ورد الصباح", "adhkar-list&id=morning"],
+    ["ورد المساء", "adhkar-list&id=evening"],
+    ["المصحف", "media&id=mushaf"],
+    ["تسبيح", "tasbih"],
+    ["التلاوات", "media&id=audio"],
+    ["المكتبة", "media"],
+    ["نشاطي", "dashboard"],
+  ]) {
+    await shortcuts.getByRole("button", { name: label }).click()
+    await expect(page).toHaveURL(`/?view=${target}`)
+    await page.goBack()
+    await expect(shortcuts).toBeVisible()
+  }
+
+  await page.getByRole("button", { name: "اتجاه القبلة" }).click()
+  await expect(page).toHaveURL("/?view=prayer-times")
+  await expect(page.getByText("اتجاه القبلة", { exact: true })).toBeInViewport()
+})

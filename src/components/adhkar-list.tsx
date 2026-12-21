@@ -1,8 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { Bed, Bell, BookOpen, CircleDot, Heart, Moon, Sun } from "lucide-react"
-import { ShortcutCard, type Navigate } from "@/components/navigation-shortcuts"
+import { ArrowRight, Bed, Bell, BookOpen, Heart, MoonStar, Sunrise } from "lucide-react"
+import { PrayerBeads, ShortcutCard, type Navigate } from "@/components/navigation-shortcuts"
 import { Button } from "@/components/ui/button"
 import { AdhkarDisplay } from "@/components/adhkar/adhkar-display"
 import { morningAdhkarConfig } from "@/components/adhkar/morning-adhkar-data"
@@ -12,8 +12,8 @@ import { sleepAdhkarConfig } from "@/components/adhkar/sleep-adhkar-data"
 import { useSearchParams } from "next/navigation"
 
 const categories = [
-    { id: "morning", config: morningAdhkarConfig, icon: Sun, tone: "amber" },
-    { id: "evening", config: eveningAdhkarConfig, icon: Moon, tone: "violet" },
+    { id: "morning", config: morningAdhkarConfig, icon: Sunrise, tone: "amber" },
+    { id: "evening", config: eveningAdhkarConfig, icon: MoonStar, tone: "violet" },
     { id: "sleep", config: sleepAdhkarConfig, icon: Bed, tone: "violet" },
     { id: "prayer", config: prayerAdhkarConfig, icon: BookOpen, tone: "gold" },
 ] as const
@@ -39,7 +39,7 @@ export function AdhkarList({ navigate }: { navigate: Navigate }) {
                     <p className="text-muted-foreground text-lg">تقرّب إلى الله بذكره في كل وقت</p>
                 </div>
                 <Button onClick={() => navigate("adhkar-list")} variant="outline" className="rounded-full mb-4">
-                    <i className="fas fa-arrow-right"></i>
+                    <ArrowRight aria-hidden="true" />
                     رجوع للأذكار
                 </Button>
                 <AdhkarDisplay key={selected.id} config={selected.config} prefix={`${selected.id}-adhkar`} />
@@ -69,7 +69,7 @@ export function AdhkarList({ navigate }: { navigate: Navigate }) {
             <h2 className="mb-3 mt-5 text-lg font-bold">أدوات الأذكار</h2>
             <div className="grid gap-2.5 md:grid-cols-2 md:gap-4">
                 <ShortcutCard row label="تذكير الأذكار" description="توقيت الصباح والمساء" icon={Bell} tone="amber" onClick={() => navigate("reminders")} />
-                <ShortcutCard row label="السبحة الإلكترونية" description="اختيار الذكر وعدّ التسبيحات" icon={CircleDot} onClick={() => navigate("tasbih")} />
+                <ShortcutCard row label="السبحة الإلكترونية" description="اختيار الذكر وعدّ التسبيحات" icon={PrayerBeads} tone="teal" onClick={() => navigate("tasbih")} />
             </div>
             <p className="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
                 <Heart size={15} aria-hidden="true" />

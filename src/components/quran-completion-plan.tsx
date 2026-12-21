@@ -1,16 +1,17 @@
 "use client"
 
 import * as React from "react"
+import { BookOpen, CalendarDays, MoonStar, Zap, type LucideIcon } from "lucide-react"
 import { TOTAL_PAGES } from "@/components/quran-reader/utils"
 
 type PlanKey = "seven" | "thirty" | "ramadan"
 
 const PLAN_STORAGE_KEY = "quran_completion_plan"
 
-const plans: Array<{ key: PlanKey; label: string; days: number; icon: string }> = [
-  { key: "seven", label: "7 أيام", days: 7, icon: "fa-bolt" },
-  { key: "thirty", label: "30 يوم", days: 30, icon: "fa-calendar-days" },
-  { key: "ramadan", label: "رمضان", days: 30, icon: "fa-moon" },
+const plans: Array<{ key: PlanKey; label: string; days: number; icon: LucideIcon }> = [
+  { key: "seven", label: "7 أيام", days: 7, icon: Zap },
+  { key: "thirty", label: "30 يوم", days: 30, icon: CalendarDays },
+  { key: "ramadan", label: "رمضان", days: 30, icon: MoonStar },
 ]
 
 function getStoredPlan(): PlanKey {
@@ -169,14 +170,6 @@ export function QuranCompletionPlan() {
         .dark .plan-tab.active {
           background: hsl(var(--primary) / 0.12);
         }
-        .plan-tab-icon {
-          font-size: 0.85rem;
-          color: hsl(var(--muted-foreground));
-          transition: color 0.2s;
-        }
-        .plan-tab.active .plan-tab-icon {
-          color: hsl(var(--primary));
-        }
         .plan-tab-label {
           font-size: 0.72rem;
           font-weight: 700;
@@ -229,7 +222,7 @@ export function QuranCompletionPlan() {
       <div className="plan-header">
         <div className="plan-header-left">
           <div className="plan-icon-wrap">
-            <i className="fas fa-book-open" />
+            <BookOpen size={22} className="text-[hsl(var(--primary))]" aria-hidden="true" />
           </div>
           <div className="plan-header-text">
             <h3>خطة ختم القرآن</h3>
@@ -259,7 +252,7 @@ export function QuranCompletionPlan() {
               onClick={() => handlePlanChange(item.key)}
               className={`plan-tab ${selectedPlan === item.key ? "active" : ""}`}
             >
-              <i className={`fas ${item.icon} plan-tab-icon`} />
+              <item.icon className={selectedPlan === item.key ? "text-[hsl(var(--primary))]" : "text-muted-foreground"} size={16} aria-hidden="true" />
               <span className="plan-tab-label">{item.label}</span>
             </button>
           ))}

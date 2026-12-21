@@ -1,6 +1,8 @@
 "use client"
 
 import * as React from "react"
+import { Check, RotateCw } from "lucide-react"
+import { PrayerBeads } from "@/components/navigation-shortcuts"
 
 type TasbihButton = {
     id: string
@@ -91,7 +93,7 @@ export function TasbihCircle() {
                 {/* Header */}
                 <div className="bg-[var(--tint)] p-3 text-center text-foreground">
                     <h4 className="mb-0 flex items-center justify-center gap-2">
-                        <i className="fas fa-dharmachakra"></i>
+                        <PrayerBeads size={21} aria-hidden="true" />
                         <span>حلقة تسبيح</span>
                     </h4>
                 </div>
@@ -99,9 +101,9 @@ export function TasbihCircle() {
                 {/* Content */}
                 <div className="p-4">
                     {!allCompleted ? (
-                        <div className="flex items-center justify-center gap-8 max-md:gap-4">
+                        <div className="flex items-center justify-center gap-8 max-md:gap-4 max-[420px]:flex-col-reverse">
                             {/* Buttons Column - Always Left */}
-                            <div style={{ minWidth: "160px", position: "relative" }}>
+                            <div className="relative min-w-40 max-[420px]:w-full">
                                 {/* Rotation button in corner */}
                                 <button
                                     type="button"
@@ -118,7 +120,7 @@ export function TasbihCircle() {
                                     }}
                                     title="تدوير الأذكار"
                                 >
-                                    <i className="fas fa-arrow-rotate-right" style={{ fontSize: "0.75rem" }}></i>
+                                    <RotateCw size={15} aria-hidden="true" />
                                 </button>
 
                                 <div className="flex flex-col gap-2">
@@ -142,14 +144,15 @@ export function TasbihCircle() {
                                             }}
                                         >
                                             {button.text}
-                                            {completedDhikrs.includes(button.id) && <i className="fas fa-check ms-2"></i>}
+                                            {completedDhikrs.includes(button.id) && <Check className="ms-2 inline" size={16} aria-hidden="true" />}
                                         </div>
                                     ))}
                                 </div>
                             </div>
 
                             {/* Circle with 3-segment Progress Border */}
-                            <div
+                            <button
+                                type="button"
                                 onClick={handleCircleClick}
                                 className={`w-[220px] h-[220px] max-sm:w-[180px] max-sm:h-[180px] max-[360px]:w-[160px] max-[360px]:h-[160px] relative cursor-pointer select-none touch-manipulation rounded-full bg-transparent transition-all duration-300 mb-4 active:scale-95 flex items-center justify-center ${isPressed ? "animate-shake animate-pulse-circle" : ""}`}
                             >
@@ -240,7 +243,7 @@ export function TasbihCircle() {
                                 <span className="text-2xl text-center px-4 font-bold gradient-text" style={{ zIndex: 2 }}>
                                     {selectedButton?.text}
                                 </span>
-                            </div>
+                            </button>
                         </div>
                     ) : (
                         <>
@@ -254,7 +257,7 @@ export function TasbihCircle() {
                                     onClick={handleReset}
                                     className="gradient-bg text-white rounded-full px-5 py-3 text-lg font-semibold inline-flex items-center justify-center"
                                 >
-                                    <i className="fas fa-rotate-right me-2"></i>
+                                    <RotateCw className="me-2" size={16} aria-hidden="true" />
                                     أعد التسبيح
                                 </button>
                             </div>

@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Sun, Moon } from "lucide-react"
+import { BellRing, Sun, Moon } from "lucide-react"
 import { FloatingToast } from "@/components/floating-toast"
 import type { ToastVariant } from "@/components/floating-toast"
 
@@ -329,7 +329,7 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
       <div className="adhkar-header">
         <div className="adhkar-header-left">
           <div className="adhkar-icon-wrap">
-            <i className="fas fa-bell" />
+            <BellRing size={21} className="text-[hsl(var(--primary))]" aria-hidden="true" />
           </div>
           <div className="adhkar-header-text">
             <h3>تذكير الأذكار</h3>
