@@ -99,6 +99,10 @@ html { scroll-behavior: smooth; }
   .home-action-card svg { width: 1.5rem; height: 1.5rem; }
 }
 
+html:not(.dark) .home-action-card .lucide-sun { color: #a45c22; }
+html:not(.dark) .home-action-card .lucide-moon { color: #655695; }
+html:not(.dark) .home-action-card .lucide-library-big { color: #80613e; }
+
 .home-action-card:hover, .home-action-card:focus-visible {
   border-color: hsl(var(--primary));
   background: var(--tint);
@@ -138,19 +142,24 @@ html { scroll-behavior: smooth; }
   --border: var(--warm-border);
 }
 
-.dark .bottom-nav button[aria-current="page"]::before {
+.bottom-nav button[aria-current="page"]::before {
   content: "";
   position: absolute;
   top: 0.5rem;
   width: 2.8rem;
   height: 1.85rem;
-  background: #241e11;
-  border: 1px solid #b49b69;
+  background: var(--tint);
+  border: 1px solid #afc3b4;
   border-radius: 999px;
   z-index: -1;
 }
 
-.dark .bottom-nav button {
+.dark .bottom-nav button[aria-current="page"]::before {
+  background: #241e11;
+  border-color: #b49b69;
+}
+
+.bottom-nav button {
   isolation: isolate;
 }
 

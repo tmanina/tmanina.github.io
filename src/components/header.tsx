@@ -6,7 +6,6 @@ import { Sun, Moon, Bell, CalendarDays } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/theme-toggle"
-
 import dynamic from "next/dynamic"
 import { NavigationMenu, type Navigate } from "@/components/navigation-shortcuts"
 
@@ -141,95 +140,95 @@ export function Header({ activeTab, sectionId, navigate }: HeaderProps) {
 
   return (
     <>
-    <header
-      className={cn(
-        "sticky top-0 z-50 w-full transition-all duration-300 bg-background",
-        scrolled ? "shadow-sm" : ""
-      )}
-      style={{
-        borderBottom: scrolled ? "1px solid hsl(var(--border))" : "1px solid transparent",
-      }}
-    >
-      <div className="relative flex items-center justify-between h-16 px-3 sm:px-4 max-w-5xl mx-auto">
-        <button type="button" onClick={() => navigate("home")} className="flex items-center gap-2 text-right" aria-label="طمأنينة - الرئيسية">
-          <TmaninaMark className={cn("text-[hsl(var(--primary))]", title ? "size-8" : "size-9 sm:size-10")} />
-          {!title && <span className="flex flex-col">
-            <span className="text-3xl font-bold leading-none text-foreground" style={{ fontFamily: "var(--font-amiri), serif" }}>
-              طمأنينة
-            </span>
-            <span className="text-[0.6rem] text-muted-foreground leading-tight hidden sm:block">
-              رفيقك الروحاني
-            </span>
-          </span>}
-        </button>
-        {title && <h1 className="absolute left-1/2 -translate-x-1/2 text-xl font-bold">{title}</h1>}
+      <header
+        className={cn(
+          "sticky top-0 z-50 w-full transition-all duration-300 bg-background",
+          scrolled ? "shadow-sm" : ""
+        )}
+        style={{
+          borderBottom: scrolled ? "1px solid hsl(var(--border))" : "1px solid transparent",
+        }}
+      >
+        <div className="relative flex items-center justify-between h-16 px-3 sm:px-4 max-w-5xl mx-auto">
+          <button type="button" onClick={() => navigate("home")} className="flex items-center gap-2 text-right" aria-label="طمأنينة - الرئيسية">
+            <TmaninaMark className={cn("text-[hsl(var(--primary))]", title ? "size-8" : "size-9 sm:size-10")} />
+            {!title && <span className="flex flex-col">
+              <span className="text-3xl font-bold leading-none text-foreground" style={{ fontFamily: "var(--font-amiri), serif" }}>
+                طمأنينة
+              </span>
+              <span className="text-[0.6rem] text-muted-foreground leading-tight hidden sm:block">
+                رفيقك الروحاني
+              </span>
+            </span>}
+          </button>
+          {title && <h1 className="absolute left-1/2 -translate-x-1/2 text-xl font-bold">{title}</h1>}
 
-        <div className="flex items-center gap-0.5 sm:gap-1.5">
-          {!title && <ThemeToggle />}
-          {!title && <div className="relative">
-            <Button
-              ref={buttonRef}
-              variant="ghost"
-              size="icon"
-              onClick={() => setNotificationDropdownOpen(!notificationDropdownOpen)}
-              className="text-muted-foreground hover:text-foreground active:scale-90 size-9"
-              aria-expanded={notificationDropdownOpen}
-              aria-label="الإشعارات"
-            >
-              <Bell className="size-[18px]" />
-              {showNotification && adhkarNotification && (
-                <span
-                  className="absolute -top-0.5 -right-0.5 size-4 rounded-full flex items-center justify-center text-[9px] font-bold text-white"
-                  style={{
-                    backgroundColor: notificationConfig[adhkarNotification].color,
-                    boxShadow: "0 0 0 2px hsl(var(--background))",
-                  }}
-                >
-                  1
-                </span>
-              )}
-            </Button>
-
-            {showNotification && adhkarNotification && notificationDropdownOpen && (
-              <div
-                ref={dropdownRef}
-                className="absolute top-full -left-20 xl:-left-10 mt-2 w-[320px] max-w-[90vw] rounded-xl shadow-2xl overflow-hidden animate-fade-in-up bg-card"
-                style={{ border: "1px solid hsl(var(--border))" }}
-                role="menu"
+          <div className="flex items-center gap-0.5 sm:gap-1.5">
+            {!title && <ThemeToggle />}
+            {!title && <div className="relative">
+              <Button
+                ref={buttonRef}
+                variant="ghost"
+                size="icon"
+                onClick={() => setNotificationDropdownOpen(!notificationDropdownOpen)}
+                className="text-muted-foreground hover:text-foreground active:scale-90 size-9"
+                aria-expanded={notificationDropdownOpen}
+                aria-label="الإشعارات"
               >
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    handleNotificationClick()
-                    setNotificationDropdownOpen(false)
-                  }}
-                  className="w-full justify-start gap-3 px-4 py-3 text-right h-auto text-card-foreground hover:bg-muted"
-                  role="menuitem"
-                >
-                  <div
-                    className="flex items-center justify-center size-10 rounded-full shrink-0"
-                    style={{ backgroundColor: notificationConfig[adhkarNotification].color }}
+                <Bell className="size-[18px]" />
+                {showNotification && adhkarNotification && (
+                  <span
+                    className="absolute -top-0.5 -right-0.5 size-4 rounded-full flex items-center justify-center text-[9px] font-bold text-white"
+                    style={{
+                      backgroundColor: notificationConfig[adhkarNotification].color,
+                      boxShadow: "0 0 0 2px hsl(var(--background))",
+                    }}
                   >
-                    {NotifIcon && <NotifIcon className="size-5 text-white" />}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold text-card-foreground">
-                      {notificationConfig[adhkarNotification].text}
+                    1
+                  </span>
+                )}
+              </Button>
+
+              {showNotification && adhkarNotification && notificationDropdownOpen && (
+                <div
+                  ref={dropdownRef}
+                  className="absolute top-full -left-20 xl:-left-10 mt-2 w-[320px] max-w-[90vw] rounded-xl shadow-2xl overflow-hidden animate-fade-in-up bg-card"
+                  style={{ border: "1px solid hsl(var(--border))" }}
+                  role="menu"
+                >
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      handleNotificationClick()
+                      setNotificationDropdownOpen(false)
+                    }}
+                    className="w-full justify-start gap-3 px-4 py-3 text-right h-auto text-card-foreground hover:bg-muted"
+                    role="menuitem"
+                  >
+                    <div
+                      className="flex items-center justify-center size-10 rounded-full shrink-0"
+                      style={{ backgroundColor: notificationConfig[adhkarNotification].color }}
+                    >
+                      {NotifIcon && <NotifIcon className="size-5 text-white" />}
                     </div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
-                      {notificationConfig[adhkarNotification].time}
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-semibold text-card-foreground">
+                        {notificationConfig[adhkarNotification].text}
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-0.5">
+                        {notificationConfig[adhkarNotification].time}
+                      </div>
                     </div>
-                  </div>
-                </Button>
-              </div>
-            )}
-          </div>}
-          <FloatingChat compact={!!title} />
-          <NavigationMenu activeTab={activeTab} sectionId={sectionId} navigate={navigate} />
+                  </Button>
+                </div>
+              )}
+            </div>}
+            <FloatingChat compact={!!title} />
+            <NavigationMenu activeTab={activeTab} sectionId={sectionId} navigate={navigate} />
+          </div>
         </div>
-      </div>
-    </header>
-    {title && <Today />}
+      </header>
+      {title && <Today />}
     </>
   )
 }

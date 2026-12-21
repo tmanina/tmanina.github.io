@@ -38,7 +38,7 @@ function extractField(html: string, label: string): string {
   return match[1].replace(/<[^>]*>/g, "").replace(/^\s*-\s*$/, "").trim()
 }
 
-export function HadithSearch() {
+export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputElement> }) {
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<HadithResult[]>([])
   const [loading, setLoading] = useState(false)
@@ -204,6 +204,7 @@ export function HadithSearch() {
 
       <form className="search-form" onSubmit={handleSubmit}>
         <input
+          ref={inputRef}
           type="text"
           className="search-input"
           placeholder="اكتب كلمة للبحث في الأحاديث..."

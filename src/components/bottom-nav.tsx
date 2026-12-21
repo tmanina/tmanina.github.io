@@ -141,9 +141,6 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
                 aria-current={isActive ? "page" : undefined}
                 aria-label={item.label}
               >
-                {isActive && (
-                  <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-8 h-1 rounded-full bg-current dark:hidden" />
-                )}
                 <div className="relative inline-flex items-center justify-center">
                   <Icon className={cn("size-5", isActive ? "drop-shadow-sm" : "")} />
                   {item.id === "media" && hasLibraryBadge && (

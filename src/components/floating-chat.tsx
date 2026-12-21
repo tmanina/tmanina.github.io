@@ -229,6 +229,7 @@ export function FloatingChat({ compact = false }: { compact?: boolean }) {
   const inputRef = React.useRef<HTMLInputElement | null>(null)
   const toggleBtnRef = React.useRef<HTMLButtonElement | null>(null)
   const nextIdRef = React.useRef(2)
+  const wasOpen = React.useRef(false)
 
   const scrollToBottom = () => {
     if (messagesEndRef.current) {
@@ -239,12 +240,14 @@ export function FloatingChat({ compact = false }: { compact?: boolean }) {
   // Focus management: focus input when chat opens, return focus to toggle button when closed
   React.useEffect(() => {
     if (isOpen) {
+      wasOpen.current = true
       // Small delay to allow animation to start before focusing
       const timer = setTimeout(() => {
         inputRef.current?.focus()
       }, 100)
       return () => clearTimeout(timer)
-    } else {
+    } else if (wasOpen.current) {
+      wasOpen.current = false
       // Return focus to the toggle button when chat closes.
       // The button re-renders visible when isOpen flips to false, so wait
       // one frame before focusing to avoid targeting a display:none element.

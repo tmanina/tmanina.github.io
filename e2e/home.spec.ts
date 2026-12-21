@@ -77,3 +77,47 @@ test.describe("Theme toggle", () => {
     await expect(page.locator("html")).toHaveClass(/dark/)
   })
 })
+
+test.describe("Mobile shortcuts", () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test("quick menu fits between the header and navigation and opens Hadith search", async ({ page }) => {
+    await page.goto("/?view=adhkar-list")
+    await page.getByRole("button", { name: "فتح القائمة" }).click()
+    const menu = page.getByRole("dialog", { name: "القائمة السريعة" })
+    await expect(menu).toBeVisible()
+    const bounds = await menu.boundingBox()
+    expect(bounds!.width).toBeLessThan(300)
+    expect(bounds!.y + bounds!.height).toBeLessThan(770)
+    await menu.getByRole("button", { name: "تبديل إلى الوضع الليلي" }).click()
+    await expect(page.locator("html")).toHaveClass(/dark/)
+    await menu.getByRole("button", { name: "البحث في الأحاديث" }).click()
+    await expect(menu).toBeHidden()
+    await expect(page.getByPlaceholder("اكتب كلمة للبحث في الأحاديث...")).toBeFocused()
+  })
+
+  test("More restores the previous tab and supports back and forward", async ({ page }) => {
+    await page.goto("/?view=adhkar-list")
+    const more = page.getByRole("navigation").getByRole("button", { name: "المزيد" })
+    await more.click()
+    await page.getByRole("button", { name: /اتجاه القبلة/ }).click()
+    await expect(page.getByText("اتجاه القبلة", { exact: true })).toBeInViewport()
+    await page.goBack()
+    await expect(more).toHaveAttribute("aria-current", "page")
+    await page.goBack()
+    await expect(page.getByText("الأذكار اليومية")).toBeVisible()
+    await page.goForward()
+    await expect(more).toHaveAttribute("aria-current", "page")
+    await page.getByRole("button", { name: /التقويم الهجري والميلادي/ }).click()
+    await expect(page).toHaveURL(/\?view=calendar$/)
+  })
+
+  test("daily categories keep deep links and the reminder shortcut", async ({ page }) => {
+    await page.goto("/?view=adhkar-list")
+    await page.getByRole("button", { name: /أذكار الصباح/ }).click()
+    await expect(page).toHaveURL(/\?view=adhkar-list&id=morning$/)
+    await page.getByRole("button", { name: "رجوع للأذكار" }).click()
+    await page.getByRole("button", { name: /تذكير الأذكار/ }).click()
+    await expect(page.getByRole("heading", { name: "تذكير الأذكار" })).toBeInViewport()
+  })
+})

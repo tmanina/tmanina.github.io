@@ -38,7 +38,7 @@ export function HomeClient() {
   const activeTab = searchParams.get("view") || "home"
   const sectionId = searchParams.get("id")
   const [moreOpen, setMoreOpen] = React.useState(false)
-  const [target, setTarget] = React.useState<"reminders" | "qibla" | null>(null)
+  const [target, setTarget] = React.useState<"reminders" | "qibla" | "hadith-search" | null>(null)
   const currentTab = moreOpen ? "more" : activeTab
   const compact = moreOpen || (activeTab === "adhkar-list" && !sectionId)
   const [showLibraryBadge, setShowLibraryBadge] = React.useState(false)
@@ -108,8 +108,8 @@ export function HomeClient() {
       return
     }
 
-    const shortcut = tab === "reminders" || tab === "qibla" ? tab : null
-    const view = tab === "reminders" ? "home" : tab === "qibla" ? "prayer-times" : tab
+    const shortcut = tab === "reminders" || tab === "qibla" || tab === "hadith-search" ? tab : null
+    const view = shortcut === "qibla" ? "prayer-times" : shortcut ? "home" : tab
     setTarget(shortcut)
     setMoreOpen(false)
     if (activeTab === view && sectionId === (id ?? null)) {
@@ -200,7 +200,7 @@ export function HomeClient() {
                   </section>
 
                   <div>
-                    <HadithSearch />
+                    <HadithSearch inputRef={target === "hadith-search" ? focusShortcut : undefined} />
                   </div>
 
                   <div>

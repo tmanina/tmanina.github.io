@@ -4,20 +4,23 @@ import * as React from "react"
 import {
   Bell, BookMarked, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronLeft,
   CircleDot, Clock, Compass, Download, HandHeart, Headphones, Home, Info,
-  Library, Menu, Moon, Radio, Share2, Sun, type LucideIcon,
+  Library, Menu, Moon, Radio, Search, Share2, Sun, type LucideIcon,
 } from "lucide-react"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useTheme } from "@/components/theme-provider"
-import { TmaninaMark } from "@/components/tmanina-mark"
 import { cn } from "@/lib/utils"
 
 export type Navigate = (tab: string, id?: string) => void
 
 const tones = {
-  gold: "dark:bg-[#33270e] dark:text-[#eac367]",
-  amber: "dark:bg-[#432c16] dark:text-[#ffbf57]",
-  violet: "dark:bg-[#24213b] dark:text-[#b5afff]",
-  rose: "dark:bg-[#3c0e1e] dark:text-[#fa86a5]",
+  sage: "bg-[#e5efe7] text-[#3c6652] dark:bg-[#33270e] dark:text-[#eac367]",
+  blue: "bg-[#e6f1fa] text-[#2d6689] dark:bg-[#33270e] dark:text-[#eac367]",
+  teal: "bg-[#e0f3f1] text-[#256a6b] dark:bg-[#24213b] dark:text-[#b5afff]",
+  sand: "bg-[#f3efe7] text-[#62543f] dark:bg-[#24213b] dark:text-[#b5afff]",
+  gold: "bg-[#f7eed7] text-[#906618] dark:bg-[#33270e] dark:text-[#eac367]",
+  amber: "bg-[#faeddc] text-[#a35424] dark:bg-[#432c16] dark:text-[#ffbf57]",
+  violet: "bg-[#eeecfa] text-[#60529a] dark:bg-[#24213b] dark:text-[#b5afff]",
+  rose: "bg-[#fae9ec] text-[#a44059] dark:bg-[#3c0e1e] dark:text-[#fa86a5]",
 }
 
 interface Shortcut {
@@ -34,34 +37,36 @@ const activity: Shortcut = {
   icon: ChartNoAxesCombined, tone: "amber",
 }
 const mushaf: Shortcut = { tab: "media", id: "mushaf", label: "المصحف الرقمي", description: "قراءة الصفحات", icon: BookMarked, tone: "amber" }
-const calendar: Shortcut = { tab: "calendar", label: "التقويم", description: "الهجري والميلادي", icon: CalendarDays, tone: "violet" }
+const calendar: Shortcut = { tab: "calendar", label: "التقويم", description: "الهجري والميلادي", icon: CalendarDays, tone: "teal" }
+const qibla: Shortcut = { tab: "qibla", label: "اتجاه القبلة", description: "ضمن مواقيت الصلاة", icon: Compass, tone: "sage" }
 const shortcuts: Shortcut[] = [
   mushaf,
   { tab: "media", id: "audio", label: "القرآن الصوتي", description: "استماع للتلاوات", icon: Headphones, tone: "rose" },
-  { tab: "qibla", label: "اتجاه القبلة", description: "ضمن مواقيت الصلاة", icon: Compass },
+  qibla,
   calendar,
   { tab: "tasbih", label: "التسبيح", description: "السبحة الإلكترونية", icon: CircleDot },
   { tab: "media", id: "dua", label: "مكتبة الأدعية", description: "أدعية من القرآن والسنة", icon: HandHeart, tone: "amber" },
 ]
 const sections: Shortcut[] = [
-  { tab: "home", label: "الرئيسية", icon: Home },
+  { tab: "home", label: "الرئيسية", icon: Home, tone: "sage" },
   { tab: "adhkar-list", label: "الأذكار", icon: BookOpen },
   mushaf,
-  { tab: "prayer-times", label: "مواقيت الصلاة", icon: Clock },
-  { tab: "media", label: "المكتبة الإسلامية", icon: Library, tone: "violet" },
+  { tab: "prayer-times", label: "مواقيت الصلاة", icon: Clock, tone: "blue" },
+  { tab: "media", label: "المكتبة الإسلامية", icon: Library, tone: "sand" },
   { tab: "media", id: "radio", label: "الإذاعة", icon: Radio, tone: "rose" },
 ]
 const tracking: Shortcut[] = [
-  activity,
+  { ...activity, tone: "violet" },
   { tab: "reminders", label: "مواعيد تذكير الأذكار", icon: Bell, tone: "amber" },
   calendar,
+  qibla,
 ]
 
 function IconTile({ icon: Icon, tone = "gold", small }: Pick<Shortcut, "icon" | "tone"> & { small?: boolean }) {
   return (
     <span className={cn(
       "flex shrink-0 items-center justify-center rounded-xl bg-[var(--tint)] text-[hsl(var(--primary))]",
-      small ? "size-[34px]" : "size-[38px]", tones[tone]
+      small ? "size-[30px] rounded-[9px]" : "size-[38px]", tones[tone]
     )}>
       <Icon size={small ? 18 : 21} strokeWidth={1.8} aria-hidden="true" />
     </span>
@@ -98,7 +103,7 @@ export function ShortcutCard({ label, description, icon, tone, onClick, row, cla
 export function MoreShortcuts({ navigate, onInstall }: { navigate: Navigate; onInstall: () => void }) {
   return (
     <section className="more-shortcuts">
-      <ShortcutCard {...activity} onClick={() => navigate(activity.tab)} row className="w-full py-3.5 dark:border-[var(--action)] dark:bg-[#0a0906]" />
+      <ShortcutCard {...activity} onClick={() => navigate(activity.tab)} row className="w-full border-[#dac8a7] bg-[#fffbf4] py-3.5 dark:border-[var(--action)] dark:bg-[#0a0906]" />
       <h2 className="mb-2.5 mt-4 text-lg font-bold">اختصارات سريعة</h2>
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4">
         {shortcuts.map(item => (
@@ -126,9 +131,16 @@ interface MenuProps {
 
 export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
   const [open, setOpen] = React.useState(false)
+  const pendingNavigation = React.useRef<(() => void) | null>(null)
   const { theme, toggle } = useTheme()
   const dark = theme === "dark"
   const currentMedia = sections.find(item => item.id === sectionId)?.id
+
+  function selectDestination(tab: string, id?: string) {
+    // Wait for the modal focus trap to release before focusing a shortcut.
+    pendingNavigation.current = () => navigate(tab, id)
+    setOpen(false)
+  }
 
   function menuRow(item: Shortcut) {
     const active = activeTab === item.tab && (activeTab !== "media" || currentMedia === item.id)
@@ -137,51 +149,55 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
         type="button"
         key={item.label}
         aria-current={active ? "page" : undefined}
-        className={cn("flex min-h-[50px] w-full items-center gap-3 rounded-xl px-2 text-start font-semibold",
+        className={cn("flex min-h-11 w-full items-center gap-2.5 rounded-xl px-2 text-start text-[15px] font-bold sm:text-base",
           active ? "bg-[var(--tint)] dark:bg-[#404040]" : "hover:bg-[var(--tint)]")}
-        onClick={() => {
-          setOpen(false)
-          navigate(item.tab, item.id)
-        }}
+        onClick={() => selectDestination(item.tab, item.id)}
       >
         <IconTile icon={item.icon} tone={item.tone} small />
         {item.label}
-        {active
-          ? <span className="ms-auto me-2 size-2 rounded-full bg-[hsl(var(--primary))]" />
-          : <ChevronLeft className="ms-auto size-4 text-muted-foreground" aria-hidden="true" />}
+        {active && <span className="ms-auto me-1 size-1.5 rounded-full bg-[hsl(var(--primary))]" />}
       </button>
     )
   }
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger className="flex size-10 items-center justify-center rounded-xl hover:bg-[var(--tint)]" aria-label="فتح القائمة">
+      <SheetTrigger className="flex size-10 items-center justify-center rounded-full hover:bg-[var(--tint)] data-[state=open]:bg-[var(--tint)]" aria-label="فتح القائمة">
         <Menu size={23} />
       </SheetTrigger>
       <SheetContent
-        side="right" dir="rtl" aria-describedby={undefined}
-        className="w-[89vw] max-w-[350px] overflow-y-auto overscroll-contain border-border p-0 pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-[350px] dark:border-[hsl(var(--warm-border))]"
+        side="left" dir="rtl" aria-describedby={undefined}
+        onCloseAutoFocus={event => {
+          if (!pendingNavigation.current) return
+          event.preventDefault()
+          pendingNavigation.current()
+          pendingNavigation.current = null
+        }}
+        className="inset-y-auto flex flex-col gap-0 left-3 top-14 h-auto max-h-[calc(100dvh-9.5rem-env(safe-area-inset-bottom,0px))] w-[68vw] min-w-[238px] max-w-[320px] overflow-hidden rounded-[18px] border border-border bg-[hsl(var(--card))] p-0 shadow-2xl sm:max-w-[320px] lg:left-[calc(50%_-_31rem)] dark:bg-black"
       >
-        <div className="relative flex h-16 items-center justify-center dark:bg-[#111]">
-          <TmaninaMark className="absolute right-4 size-8 text-[hsl(var(--primary))]" />
-          <SheetTitle className="text-xl font-bold">القائمة</SheetTitle>
-        </div>
-        <div className="px-4">
+        <div className="flex min-h-[50px] shrink-0 items-center justify-between gap-1 border-b border-border bg-[#faf8f2] pe-9 ps-3 dark:bg-[#141414]">
+          <SheetTitle className="text-[15px] font-bold max-[379px]:text-[13px]">القائمة السريعة</SheetTitle>
           <button type="button" onClick={toggle} aria-label={dark ? "تبديل إلى الوضع النهاري" : "تبديل إلى الوضع الليلي"}
-            className="flex min-h-11 w-full items-center gap-2 rounded-xl bg-[var(--tint)] px-3 text-sm">
-            {dark ? <Moon size={18} /> : <Sun size={18} />}
-            {dark ? "الوضع الليلي" : "الوضع النهاري"}
-            <span className="ms-auto flex items-center gap-2 text-muted-foreground">
-              {dark ? <Sun size={18} /> : <Moon size={18} />}
-              {dark ? "نهاري" : "ليلي"}
+            className="flex items-center gap-1.5 rounded-xl border border-border bg-[#f1ecdf] px-1.5 py-1 text-xs font-bold dark:bg-[#292929]">
+            <span className="flex items-center gap-1 rounded-lg bg-card px-1.5 py-1">
+              {dark ? <Moon size={15} className="text-[hsl(var(--primary))]" /> : <Sun size={15} className="text-[#94620e]" />}
+              {dark ? "داكن" : "فاتح"}
             </span>
+            {dark ? <Sun size={15} /> : <Moon size={15} />}
           </button>
-          <h3 className="mb-1 mt-3 px-1 text-sm font-bold text-[hsl(var(--primary))]">الأقسام</h3>
+        </div>
+        <div className="overflow-y-auto overscroll-contain p-2">
+          <button type="button" onClick={() => selectDestination("hadith-search")}
+            className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-border bg-[#faf7ef] px-2 font-bold dark:bg-[var(--ink)]">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-[#efe8d8] dark:bg-[var(--action)]"><Search size={17} /></span>
+            البحث في الأحاديث
+          </button>
+          <h3 className="mt-1 px-2 text-sm font-bold leading-6 text-muted-foreground dark:text-[hsl(var(--primary))]">الأقسام</h3>
           {sections.map(menuRow)}
-          <h3 className="mb-1 mt-2 border-t border-border px-1 pt-3 text-sm font-bold text-[hsl(var(--primary))]">المتابعة والتذكيرات</h3>
+          <h3 className="mt-1 border-t border-border px-2 pt-1 text-sm font-bold leading-6 text-muted-foreground dark:text-[hsl(var(--primary))]">المتابعة والأدوات</h3>
           {tracking.map(menuRow)}
-          <div className="mt-2 border-t border-border pt-2">
-            {menuRow({ tab: "about", label: "عن طمأنينة", icon: Info })}
+          <div className="mt-1 border-t border-border pt-1">
+            {menuRow({ tab: "about", label: "عن طمأنينة", icon: Info, tone: "sand" })}
           </div>
         </div>
       </SheetContent>
