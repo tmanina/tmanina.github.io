@@ -81,10 +81,10 @@ export function DailyShortcuts({ navigate, showLibraryBadge }: { navigate: Navig
   return (
     <div className="grid grid-cols-3 gap-2.5 md:grid-cols-6 md:gap-3">
       {dailyShortcuts.map(item => (
-        <button key={item.label} type="button" className="home-action-card" onClick={() => navigate(item.tab, item.id)}>
+        <button key={item.label} type="button" className="home-action-card relative flex flex-col items-center justify-center gap-2 text-center" onClick={() => navigate(item.tab, item.id)}>
           {showLibraryBadge && item.tab === "media" && !item.id && <span className="library-new-badge">جديد</span>}
           <IconTile icon={item.icon} tone={item.tone} />
-          {item.label}
+          <span className="w-full text-center">{item.label}</span>
         </button>
       ))}
     </div>

@@ -22,9 +22,14 @@ body { font-family: Arial, Helvetica, sans-serif; background: linear-gradient(13
 function injectCSS(htmlPath) {
   let html = fs.readFileSync(htmlPath, 'utf-8');
 
+  // Keep the versioned stylesheet from the layout when the page already has it.
+  const appStyles = /href="\/app\.css(?:\?[^"]*)?"/.test(html)
+    ? ''
+    : '<link rel="stylesheet" href="/app.css?v=10">'
+
   html = html.replace(
     '</head>',
-    `<style id="__critical_css">${criticalCSS}</style>\n    <link rel="stylesheet" href="/app.css">\n    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">\n    <link rel="manifest" href="/manifest.json">\n  </head>`
+    `<style id="__critical_css">${criticalCSS}</style>\n    ${appStyles}\n    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">\n    <link rel="manifest" href="/manifest.json">\n  </head>`
   );
 
   fs.writeFileSync(htmlPath, html);

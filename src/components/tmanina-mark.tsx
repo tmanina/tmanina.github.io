@@ -15,7 +15,7 @@ export function TmaninaMark({ className }: { className?: string }) {
 /** Keep the skyline at the edges so longer verses have room to wrap. */
 export function VerseLandscape() {
   return (
-    <div aria-hidden="true" className="verse-landscape">
+    <div aria-hidden="true" className="verse-landscape pointer-events-none absolute inset-0 -z-10">
       <svg className="absolute left-[6%] top-[10%] w-[9%] max-w-12" viewBox="0 0 48 44" fill="currentColor">
         <path d="M25 4a17 17 0 1 0 14 26A18 18 0 0 1 25 4Z" />
         <path d="m36 5 1.7 5.3L43 12l-5.3 1.7L36 19l-1.7-5.3L29 12l5.3-1.7Z" />

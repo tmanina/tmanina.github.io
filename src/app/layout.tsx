@@ -45,7 +45,7 @@ export default function RootLayout({
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
         {/* App utility styles - loaded separately for proper CSS cascade */}
-        <link rel="stylesheet" href="/app.css" />
+        <link rel="stylesheet" href="/app.css?v=10" />
 
         {/* Font Awesome */}
         <link

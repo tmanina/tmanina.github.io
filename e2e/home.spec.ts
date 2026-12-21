@@ -149,3 +149,29 @@ test("home shortcuts fit narrow screens and lead to the right sections", async (
   await expect(page).toHaveURL("/?view=prayer-times")
   await expect(page.getByText("اتجاه القبلة", { exact: true })).toBeInViewport()
 })
+
+test("mobile home keeps the landscape inside the verse and centers shortcut labels", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 833 })
+  await page.emulateMedia({ colorScheme: "light" })
+  await page.goto("/")
+  const hero = page.locator(".home-hero-card")
+  await expect(hero).toBeVisible({ timeout: 15000 })
+  await expect(hero.getByRole("heading")).toHaveCSS("color", "rgb(25, 60, 96)")
+  await expect(hero.locator(".verse-landscape")).toHaveCSS("position", "absolute")
+  await expect(hero.locator(".verse-landscape svg")).toHaveCount(5)
+  await page.evaluate(() => document.fonts.ready)
+  const cards = page.locator(".home-action-card")
+  await expect(cards).toHaveCount(6)
+  for (const card of await cards.all()) {
+    const centered = await card.evaluate(button => {
+      const rect = button.getBoundingClientRect()
+      const label = document.createRange()
+      label.selectNodeContents(button.lastElementChild!)
+      const icon = button.querySelector("svg")!.getBoundingClientRect()
+      return [icon, label.getBoundingClientRect()].every(item =>
+        Math.abs(item.left + item.width / 2 - (rect.left + rect.width / 2)) < 1
+      )
+    })
+    expect(centered).toBe(true)
+  }
+})

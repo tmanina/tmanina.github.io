@@ -182,14 +182,14 @@ export function HomeClient() {
           <div className="tab-content" hidden={moreOpen}>
             {activeTab === "home" && (
               <div className="home-layout grid grid-cols-1 gap-4 animate-fade-in lg:grid-cols-3">
-                <section className="home-hero-card lg:col-span-2">
+                <section className="home-hero-card relative isolate flex flex-col items-center justify-center overflow-hidden text-center lg:col-span-2">
                   <VerseLandscape />
-                  <h1 className="text-sm font-semibold text-[var(--on-ink)]">
+                  <h1 className="text-sm font-bold text-[#193c60] dark:text-[var(--on-ink)]">
                     مرحباً بك في تطبيق طمأنينة
                   </h1>
                   <p className="home-verse">{currentAyah.ayah}</p>
                   <p className="verse-source">{currentAyah.source}</p>
-                  <p className="mt-3 max-w-[76%] text-balance text-xs leading-relaxed text-[var(--on-ink)] md:text-sm">
+                  <p className="mt-3 max-w-[76%] text-balance text-xs leading-relaxed text-[var(--ink)] md:text-sm dark:text-[var(--on-ink)]">
                     {showAIFirst
                       ? "مع مساعد طمأنينة الذكي للرد على جميع أسئلتك الدينية"
                       : "تقرّب إلى الله بالأذكار والعبادات، في مكان واحد"}
