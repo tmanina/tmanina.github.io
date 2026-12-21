@@ -157,7 +157,7 @@ function DuaCategoryCard({ category, onClick }: { category: DuaCategory; onClick
     >
       <div
         className="p-6 text-white text-center"
-        style={{ background: category.gradient }}
+        style={{ background: "var(--action)" }}
       >
         <div
           className="rounded-full flex items-center justify-center mx-auto mb-3"
@@ -247,7 +247,7 @@ function DuaDetail({ category, onBack }: { category: DuaCategory; onBack: () => 
       <div className="bg-card rounded-2xl shadow-lg overflow-hidden border-0">
         <div
           className="p-5 text-white"
-          style={{ background: category.gradient }}
+          style={{ background: "var(--action)" }}
         >
           <div className="flex items-center gap-3">
             <div

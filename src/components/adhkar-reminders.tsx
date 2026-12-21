@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { Sun, Moon } from "lucide-react"
 import { FloatingToast } from "@/components/floating-toast"
 import type { ToastVariant } from "@/components/floating-toast"
 
@@ -169,13 +170,9 @@ export function AdhkarReminders() {
           overflow: hidden;
           background: hsl(var(--card));
           border: 1px solid hsl(var(--border));
-          box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-        }
-        .dark .adhkar-card {
-          box-shadow: 0 4px 20px rgba(0,0,0,0.3);
         }
         .adhkar-header {
-          background: var(--hero-gradient);
+          background: var(--tint);
           padding: 0.85rem 1.1rem;
           display: flex;
           align-items: center;
@@ -190,12 +187,11 @@ export function AdhkarReminders() {
           width: 38px;
           height: 38px;
           border-radius: 10px;
-          background: rgba(255,255,255,0.18);
-          backdrop-filter: blur(8px);
+          background: hsl(var(--card));
           display: flex;
           align-items: center;
           justify-content: center;
-          color: white;
+          color: hsl(var(--foreground));
           font-size: 0.95rem;
           flex-shrink: 0;
         }
@@ -203,12 +199,12 @@ export function AdhkarReminders() {
           margin: 0;
           font-size: 0.88rem;
           font-weight: 700;
-          color: white;
+          color: hsl(var(--foreground));
         }
         .adhkar-header-text p {
           margin: 0;
           font-size: 0.68rem;
-          color: rgba(255,255,255,0.7);
+          color: hsl(var(--muted-foreground));
         }
         .adhkar-toggle-btn {
           width: 44px;
@@ -217,13 +213,12 @@ export function AdhkarReminders() {
           border: none;
           cursor: pointer;
           transition: background 0.3s ease;
-          background: rgba(255,255,255,0.25);
-          backdrop-filter: blur(8px);
+          background: hsl(var(--muted-foreground));
           position: relative;
           flex-shrink: 0;
         }
         .adhkar-toggle-btn.active {
-          background: rgba(255,255,255,0.95);
+          background: var(--action);
         }
         .adhkar-toggle-knob {
           position: absolute;
@@ -237,11 +232,10 @@ export function AdhkarReminders() {
           transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
         .adhkar-toggle-btn:not(.active) .adhkar-toggle-knob {
-          background: rgba(255,255,255,0.7);
+          background: white;
         }
         .adhkar-toggle-btn.active .adhkar-toggle-knob {
           transform: translateX(20px);
-          background: hsl(var(--primary));
         }
         .adhkar-body {
           padding: 0.75rem 1.1rem 0.85rem;
@@ -263,11 +257,6 @@ export function AdhkarReminders() {
         }
         .adhkar-time-card:focus-within {
           border-color: hsl(var(--primary));
-        }
-        .adhkar-time-emoji {
-          font-size: 1.05rem;
-          flex-shrink: 0;
-          line-height: 1;
         }
         .adhkar-time-info {
           flex: 1;
@@ -365,7 +354,7 @@ export function AdhkarReminders() {
 
         <div className="adhkar-times">
           <div className="adhkar-time-card">
-            <span className="adhkar-time-emoji">☀️</span>
+            <Sun className="size-4 shrink-0" aria-hidden="true" />
             <div className="adhkar-time-info">
               <div className="adhkar-time-label">الصباح</div>
               <input
@@ -377,7 +366,7 @@ export function AdhkarReminders() {
             </div>
           </div>
           <div className="adhkar-time-card">
-            <span className="adhkar-time-emoji">🌙</span>
+            <Moon className="size-4 shrink-0" aria-hidden="true" />
             <div className="adhkar-time-info">
               <div className="adhkar-time-label">المساء</div>
               <input

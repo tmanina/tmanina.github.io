@@ -77,15 +77,15 @@ export function AdhkarList() {
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" role="tablist">
                     {/* اذكار الصباح */}
                     <div>
-                        <div className="group transition-all duration-300 ease-out border-0 overflow-hidden h-full shadow-md bg-card rounded-2xl hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]" onClick={() => handleCardClick('morning')} style={{ cursor: 'pointer' }}>
-                            <div className="text-center p-10 max-md:p-8 bg-gradient-to-br from-amber-300 to-amber-500 border-0">
-                                <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md">
+                        <div className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]" onClick={() => handleCardClick('morning')}>
+                            <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                     <i className="fas fa-sun"></i>
                                 </div>
-                                <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">اذكار الصباح</h3>
-                                <p className="text-white/95 text-sm mt-2 font-medium mb-4">أذكار الصباح والحماية</p>
-                                <button className="bg-white border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg text-amber-500" type="button">
-                                    <i className="fas fa-book-open ms-2"></i>
+                                <h3 className="text-xl font-bold text-foreground">اذكار الصباح</h3>
+                                <p className="text-muted-foreground text-sm mt-2 font-medium mb-4">أذكار الصباح والحماية</p>
+                                <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                    <i className="fas fa-book-open"></i>
                                     عرض الأذكار
                                 </button>
                             </div>
@@ -94,15 +94,15 @@ export function AdhkarList() {
 
                     {/* اذكار المساء */}
                     <div>
-                        <div className="group transition-all duration-300 ease-out border-0 overflow-hidden h-full shadow-md bg-card rounded-2xl hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]" onClick={() => handleCardClick('evening')} style={{ cursor: 'pointer' }}>
-                            <div className="text-center p-10 max-md:p-8 bg-gradient-to-br from-purple-400 to-purple-600 border-0">
-                                <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md">
+                        <div className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]" onClick={() => handleCardClick('evening')}>
+                            <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                     <i className="fas fa-moon"></i>
                                 </div>
-                                <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">اذكار المساء</h3>
-                                <p className="text-white/95 text-sm mt-2 font-medium mb-4">أذكار المساء والسكينة</p>
-                                <button className="bg-white border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg text-purple-600" type="button">
-                                    <i className="fas fa-book-open ms-2"></i>
+                                <h3 className="text-xl font-bold text-foreground">اذكار المساء</h3>
+                                <p className="text-muted-foreground text-sm mt-2 font-medium mb-4">أذكار المساء والسكينة</p>
+                                <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                    <i className="fas fa-book-open"></i>
                                     عرض الأذكار
                                 </button>
                             </div>
@@ -111,15 +111,15 @@ export function AdhkarList() {
 
                     {/* اذكار ما بعد الصلاة */}
                     <div>
-                        <div className="group transition-all duration-300 ease-out border-0 overflow-hidden h-full shadow-md bg-card rounded-2xl hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]" onClick={() => handleCardClick('prayer')} style={{ cursor: 'pointer' }}>
-                            <div className="text-center p-10 max-md:p-8 bg-gradient-to-br from-emerald-400 to-emerald-600 border-0">
-                                <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md">
+                        <div className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]" onClick={() => handleCardClick('prayer')}>
+                            <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                     <i className="fas fa-mosque"></i>
                                 </div>
-                                <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">اذكار بعد الصلاة</h3>
-                                <p className="text-white/95 text-sm mt-2 font-medium mb-4">أذكار وتسبيح بعد الصلاة</p>
-                                <button className="bg-white border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg text-emerald-600" type="button">
-                                    <i className="fas fa-book-open ms-2"></i>
+                                <h3 className="text-xl font-bold text-foreground">اذكار بعد الصلاة</h3>
+                                <p className="text-muted-foreground text-sm mt-2 font-medium mb-4">أذكار وتسبيح بعد الصلاة</p>
+                                <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                    <i className="fas fa-book-open"></i>
                                     عرض الأذكار
                                 </button>
                             </div>
@@ -128,15 +128,15 @@ export function AdhkarList() {
 
                     {/* اذكار النوم */}
                     <div>
-                        <div className="group transition-all duration-300 ease-out border-0 overflow-hidden h-full shadow-md bg-card rounded-2xl hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]" onClick={() => handleCardClick('sleep')} style={{ cursor: 'pointer' }}>
-                            <div className="text-center p-10 max-md:p-8 bg-gradient-to-br from-indigo-400 to-indigo-600 border-0">
-                                <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md">
+                        <div className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]" onClick={() => handleCardClick('sleep')}>
+                            <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                     <i className="fas fa-bed"></i>
                                 </div>
-                                <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">اذكار النوم</h3>
-                                <p className="text-white/95 text-sm mt-2 font-medium mb-4">أذكار قبل النوم والراحة</p>
-                                <button className="bg-white border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg text-indigo-600" type="button">
-                                    <i className="fas fa-book-open ms-2"></i>
+                                <h3 className="text-xl font-bold text-foreground">اذكار النوم</h3>
+                                <p className="text-muted-foreground text-sm mt-2 font-medium mb-4">أذكار قبل النوم والراحة</p>
+                                <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                    <i className="fas fa-book-open"></i>
                                     عرض الأذكار
                                 </button>
                             </div>
@@ -150,7 +150,7 @@ export function AdhkarList() {
                             variant="outline"
                             className="rounded-full mb-4"
                         >
-                            <i className="fas fa-arrow-right ms-2"></i>
+                            <i className="fas fa-arrow-right"></i>
                             رجوع للأذكار
                         </Button>
 

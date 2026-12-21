@@ -86,35 +86,31 @@ export function HadithSearch() {
         .hadith-search-card {
           border-radius: 1rem;
           overflow: hidden;
-          box-shadow: 0 4px 20px rgba(0,0,0,0.08);
           background: hsl(var(--card));
           border: 1px solid hsl(var(--border));
         }
-        .dark .hadith-search-card {
-          box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-        }
         .search-header {
-          background: var(--hero-gradient);
-          padding: 1rem 1.25rem;
+          color: hsl(var(--primary));
+          padding: 1rem 1.25rem 0;
           display: flex;
           align-items: center;
           gap: 0.75rem;
         }
         .search-header-icon { font-size: 1.5rem; }
         .search-header-text h3 {
-          margin: 0; font-size: 1rem; font-weight: 700; color: white;
+          margin: 0; font-size: 1rem; font-weight: 700; color: hsl(var(--foreground));
         }
         .search-header-text p {
-          margin: 0; font-size: 0.75rem; color: rgba(255,255,255,0.8);
+          margin: 0; font-size: 0.75rem; color: hsl(var(--muted-foreground));
         }
         .search-form {
           padding: 1rem 1.25rem;
           display: flex; gap: 0.5rem;
         }
         .search-input {
-          flex: 1; padding: 0.75rem 1rem;
-          border: 2px solid hsl(var(--border));
-          border-radius: 50px; font-size: 0.95rem;
+          flex: 1; min-width: 0; padding: 0.65rem 1rem;
+          border: 1px solid hsl(var(--border));
+          border-radius: 0.75rem; font-size: 0.95rem;
           background: hsl(var(--background));
           color: hsl(var(--foreground));
           transition: border-color 0.2s;
@@ -122,15 +118,15 @@ export function HadithSearch() {
         .search-input:focus { outline: none; border-color: hsl(var(--primary)); }
         .search-input::placeholder { color: hsl(var(--muted-foreground)); }
         .search-btn {
-          width: 46px; height: 46px; border-radius: 50%; border: none;
-          background: var(--primary-gradient);
+          width: 46px; height: 46px; border-radius: 0.75rem; border: none;
+          background: var(--action);
           color: white; font-size: 1rem; cursor: pointer;
           display: flex; align-items: center; justify-content: center;
           flex-shrink: 0; transition: transform 0.2s, box-shadow 0.2s;
         }
         .search-btn:hover {
           transform: scale(1.05);
-          box-shadow: 0 4px 12px rgba(44, 110, 124, 0.4);
+          box-shadow: 0 4px 12px rgba(25, 47, 76, 0.12);
         }
         .search-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
         .spinner {
@@ -199,7 +195,7 @@ export function HadithSearch() {
       `}</style>
 
       <div className="search-header">
-        <span className="search-header-icon">🔍</span>
+        <i className="fas fa-book-open search-header-icon" aria-hidden="true" />
         <div className="search-header-text">
           <h3>البحث في الأحاديث النبوية</h3>
           <p>بحث مباشر من الموسوعة الحديثية (الدرر السنية)</p>
@@ -218,6 +214,7 @@ export function HadithSearch() {
         <button
           type="submit"
           className="search-btn"
+          aria-label="بحث"
           disabled={loading || !query.trim()}
         >
           {loading ? <span className="spinner"></span> : <i className="fas fa-search"></i>}

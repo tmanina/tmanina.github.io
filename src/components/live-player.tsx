@@ -58,7 +58,7 @@ export function LivePlayer({ onBack }: LivePlayerProps) {
             )}
 
             {/* Header Banner */}
-            <div className="bg-gradient-to-r from-red-600 via-rose-600 to-amber-700 text-white p-6 md:p-8 rounded-2xl mb-6 shadow-lg shadow-red-500/20 relative overflow-hidden">
+            <div className="bg-[var(--action)] text-white p-6 md:p-8 rounded-2xl mb-6 shadow-lg shadow-red-500/20 relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
                     <div>

@@ -18,7 +18,6 @@ import {
   LIMIT,
   DORAR_SEARCH_BASE_URL,
   DORAR_PROXY_URL,
-  colorOf,
   getFavs,
   toggleFav,
   hKey,
@@ -181,7 +180,7 @@ export function DorarHadithSearch() {
 
   return (
     <section className="mb-5 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-      <div className="bg-gradient-to-br from-amber-600 via-orange-600 to-emerald-700 p-5 text-white">
+      <div className="bg-[var(--action)] p-5 text-white">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
             <h2 className="mb-1 text-xl font-extrabold">بحث الدرر السنية</h2>
@@ -477,7 +476,7 @@ export function HadithLibrary({ onBack }: HadithLibraryProps) {
           <i className="fas fa-arrow-right ms-2" /> رجوع للمكتبة
         </Button>
         <div className="text-center mb-6">
-          <div className="rounded-2xl p-8 text-white mb-6" style={{ background: "linear-gradient(135deg, #f59e0b, #d97706)" }}>
+          <div className="rounded-2xl p-8 text-white mb-6" style={{ background: "var(--ink)" }}>
             <i className="fas fa-book-open text-5xl mb-3 opacity-75 block" />
             <h1 className="text-2xl font-bold">الموسوعة الحديثية الكبرى</h1>
             <p className="opacity-90">كتب الحديث النبوي الشريف والشروح الموثقة وبحث الدرر السنية</p>
@@ -498,7 +497,6 @@ export function HadithLibrary({ onBack }: HadithLibraryProps) {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {collections.map((col) => {
-              const c = colorOf(col.slug)
               const isForty = col.slug === "forty"
               const isRiyad = col.slug === "riyadussalihin"
               return (
@@ -507,7 +505,7 @@ export function HadithLibrary({ onBack }: HadithLibraryProps) {
                   className="rounded-2xl overflow-hidden shadow-md bg-card border border-border cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-xl"
                   onClick={() => pickCollection(col)}
                 >
-                  <div className="p-6 text-white text-center relative" style={{ background: c.gradient }}>
+                  <div className="p-6 text-white text-center relative" style={{ background: "var(--action)" }}>
                     {isForty && (
                       <span className="absolute top-3 end-3 bg-white/25 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full backdrop-blur-sm">
                         شرح كامل وفوائد
@@ -547,14 +545,13 @@ export function HadithLibrary({ onBack }: HadithLibraryProps) {
 
   // --- Books screen ---
   if (screen === "books") {
-    const c = selCol ? colorOf(selCol.slug) : colorOf("bukhari")
     return (
       <div className="animate__animated animate__fadeIn">
         <Button onClick={backToCols} variant="outline" className="rounded-full mb-4">
           <i className="fas fa-arrow-right ms-2" /> رجوع للمجموعات
         </Button>
         {selCol && (
-          <div className="rounded-2xl p-6 text-white mb-6 text-center" style={{ background: c.gradient }}>
+          <div className="rounded-2xl p-6 text-white mb-6 text-center" style={{ background: "var(--action)" }}>
             <h2 className="text-xl font-bold mb-1">{selCol.name.ar}</h2>
             <p className="opacity-90 text-sm">{COL_DESC[selCol.slug] || selCol.name.ar}</p>
             <p className="opacity-80 text-xs mt-1">{selCol.totalAvailable.toLocaleString()} حديث</p>
@@ -581,14 +578,13 @@ export function HadithLibrary({ onBack }: HadithLibraryProps) {
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
             {books.map((b) => {
-              const bc = colorOf(b.collection)
               return (
                 <div
                   key={b.bookNumber}
                   className="rounded-2xl overflow-hidden shadow-sm bg-card border border-border cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-lg"
                   onClick={() => pickBook(b)}
                 >
-                  <div className="p-4 text-white text-center" style={{ background: bc.gradient }}>
+                  <div className="p-4 text-white text-center" style={{ background: "var(--action)" }}>
                     <h4 className="font-bold text-lg mb-0.5">{arBookName(b)}</h4>
                   </div>
                   <div className="p-3 text-center">
@@ -610,7 +606,6 @@ export function HadithLibrary({ onBack }: HadithLibraryProps) {
 
   // --- Hadiths screen ---
   const col = selCol!
-  const c = colorOf(col.slug)
 
   return (
     <div className="animate__animated animate__fadeIn">
@@ -623,7 +618,7 @@ export function HadithLibrary({ onBack }: HadithLibraryProps) {
         </Button>
       </div>
 
-      <div className="rounded-2xl p-6 text-white mb-6 text-center" style={{ background: c.gradient }}>
+      <div className="rounded-2xl p-6 text-white mb-6 text-center" style={{ background: "var(--action)" }}>
         <span className="text-sm opacity-80">{col.name.ar} / {selBook ? arBookName(selBook) : ""}</span>
         <h2 className="text-xl font-bold mt-1">
           {selBook ? arBookName(selBook) : ""}
@@ -711,7 +706,7 @@ export function HadithLibrary({ onBack }: HadithLibraryProps) {
               return (
                 <div key={key} className="bg-card rounded-xl shadow-sm border border-border p-4 md:p-5 transition-all hover:shadow-md">
                   <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold text-white" style={{ background: c.color }}>
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold text-white" style={{ background: "var(--action)" }}>
                       <i className="fas fa-hashtag" />{h.hadithNumber}
                     </span>
                     <div className="flex items-center gap-2 flex-wrap">

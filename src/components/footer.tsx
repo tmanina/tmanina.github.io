@@ -6,7 +6,7 @@ export function Footer() {
   const year = new Date().getFullYear()
 
   return (
-    <footer className="bg-neutral-900 text-white/50 mt-auto py-3 border-t border-white/10">
+    <footer className="bg-[var(--ink)] text-white/80 mt-auto py-3 border-t border-white/10">
       <div className="w-full">
         <div className="text-center">
           <small>

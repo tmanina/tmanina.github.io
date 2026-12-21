@@ -102,7 +102,7 @@ export function IslamicCalendar() {
               تاريخ اليوم (ميلادي): <span className="text-foreground">{todayGregorianFull}</span>
             </div>
             <br></br>
-            <div className="font-semibold text-emerald-600">
+            <div className="font-semibold text-[hsl(var(--primary))]">
               تاريخ اليوم (هجري): <span className="text-foreground">{todayHijriFull}</span>
             </div>
           </div>

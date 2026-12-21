@@ -21,7 +21,7 @@ export function About() {
                         {/* من نحن */}
                         <div>
                             <div className="mb-4">
-                                <h3 className="text-lg font-bold mb-3 text-gold-500">
+                                <h3 className="text-lg font-bold mb-3 text-[hsl(var(--primary))]">
                                     <i className="fas fa-heart ms-2"></i>
                                     من نحن
                                 </h3>
@@ -61,7 +61,7 @@ export function About() {
 
                         {/* مميزات التطبيق */}
                         <div>
-                            <h3 className="text-lg font-bold mb-4 mt-3 text-gold-500">
+                            <h3 className="text-lg font-bold mb-4 mt-3 text-[hsl(var(--primary))]">
                                 <i className="fas fa-star ms-2"></i>
                                 مميزات التطبيق
                             </h3>
@@ -99,7 +99,7 @@ export function About() {
 
                         {/* تواصل معنا */}
                         <div>
-                            <div className="text-center p-4 md:p-5 rounded-xl" style={{ background: "var(--primary-gradient)" }}>
+                            <div className="text-center p-4 md:p-5 rounded-xl" style={{ background: "var(--action)" }}>
                                 <i className="fas fa-hands-praying text-4xl text-white mb-3"></i>
                                 <h4 className="text-base font-bold text-white mb-2">دعواتكم</h4>
                                 <p className="text-white mb-0 opacity-90">

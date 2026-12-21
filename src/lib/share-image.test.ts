@@ -68,7 +68,9 @@ describe("shareTextAsImage Luxury Islamic Design", () => {
     expect(result).toBe("downloaded")
     expect(mockCanvas.width).toBe(1080)
     expect(mockCanvas.height).toBe(1350)
-    expect(mockContext.createRadialGradient).toHaveBeenCalled()
+    expect(mockContext.fillRect).toHaveBeenCalledWith(0, 0, 1080, 1350)
+    expect(mockContext.createRadialGradient).not.toHaveBeenCalled()
+    expect(mockContext.createLinearGradient).not.toHaveBeenCalled()
     expect(mockContext.fillText).toHaveBeenCalled()
   })
 

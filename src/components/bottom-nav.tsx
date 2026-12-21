@@ -145,7 +145,7 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
   return (
     <>
       <nav
-        className="fixed bottom-0 left-0 right-0 z-[9999] bg-background/95 backdrop-blur-xl saturate-180 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.3)]"
+        className="fixed bottom-0 left-0 right-0 z-[9999] bg-card"
         style={{
           paddingBottom: "max(env(safe-area-inset-bottom, 0px), 0.375rem)",
           paddingLeft: "env(safe-area-inset-left, 0px)",
@@ -168,26 +168,25 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
                 className={cn(
                   "relative flex-col gap-0.5 min-w-0 flex-1 h-full rounded-xl",
                   isActive
-                    ? "text-gold-600 dark:text-gold-400"
+                    ? "text-[hsl(var(--primary))]"
                     : "text-muted-foreground hover:text-foreground active:scale-95"
                 )}
                 aria-current={isActive ? "page" : undefined}
                 aria-label={item.label}
               >
                 {isActive && (
-                  <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-8 h-1 rounded-full bg-gradient-to-r from-gold-400 to-gold-600" />
+                  <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-8 h-1 rounded-full bg-current" />
                 )}
                 <div className="relative inline-flex items-center justify-center">
                   <Icon className={cn("size-5", isActive ? "drop-shadow-sm" : "")} />
                   {item.id === "media" && hasLibraryBadge && (
                     <span className="absolute -top-1 -end-1 flex h-2.5 w-2.5" aria-label="محتوى جديد في المكتبة">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 border border-background shadow-sm" />
+                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[hsl(var(--primary))] border border-background shadow-sm" />
                     </span>
                   )}
                 </div>
                 <span className={cn(
-                  "text-[0.6rem] font-medium leading-tight",
+                  "text-[0.7rem] font-medium leading-tight",
                   isActive ? "font-semibold" : ""
                 )}>
                   {item.label}
@@ -202,7 +201,7 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
             className={cn(
               "relative flex-col gap-0.5 min-w-0 flex-1 h-full rounded-xl",
               moreOpen
-                ? "text-gold-600 dark:text-gold-400"
+                ? "text-[hsl(var(--primary))]"
                 : "text-muted-foreground hover:text-foreground active:scale-95"
             )}
             aria-expanded={moreOpen}
@@ -210,10 +209,10 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
             aria-label="المزيد"
           >
             {moreOpen && (
-              <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-8 h-1 rounded-full bg-gradient-to-r from-gold-400 to-gold-600" />
+              <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-8 h-1 rounded-full bg-current" />
             )}
             <MoreHorizontal className="size-5" />
-            <span className="text-[0.6rem] font-medium leading-tight">المزيد</span>
+            <span className="text-[0.7rem] font-medium leading-tight">المزيد</span>
           </Button>
         </div>
       </nav>
@@ -248,11 +247,11 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
                   className={cn(
                     "w-full justify-start gap-3 rounded-xl px-4 py-3 text-right h-auto",
                     isActive
-                      ? "bg-gold-500/10 text-gold-700 dark:text-gold-300 font-medium"
+                      ? "bg-[var(--tint)] text-[hsl(var(--primary))] font-medium"
                       : "text-foreground hover:bg-muted active:scale-[0.98]"
                   )}
                 >
-                  <Icon className={cn("size-5 shrink-0", isActive ? "text-gold-500" : "text-muted-foreground")} />
+                  <Icon className={cn("size-5 shrink-0", isActive ? "text-[hsl(var(--primary))]" : "text-muted-foreground")} />
                   <span>{item.label}</span>
                 </Button>
               )

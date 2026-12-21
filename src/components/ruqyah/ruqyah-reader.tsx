@@ -192,8 +192,8 @@ export function RuqyahReader() {
                         className={cn(
                             "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold transition-all",
                             filter === tab.id
-                                ? "bg-purple-600 text-white shadow-md"
-                                : "bg-card border border-border text-muted-foreground hover:text-purple-600 dark:hover:text-purple-400 hover:border-purple-500/40"
+                                ? "bg-[var(--action)] text-white shadow-md"
+                                : "bg-card border border-border text-muted-foreground hover:text-[hsl(var(--primary))] hover:border-[hsl(var(--primary))]"
                         )}
                     >
                         <span>{tab.label}</span>
@@ -202,7 +202,7 @@ export function RuqyahReader() {
                                 "inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full text-xs",
                                 filter === tab.id
                                     ? "bg-white/20 text-white"
-                                    : "bg-purple-500/10 text-purple-600 dark:text-purple-400"
+                                    : "bg-[var(--tint)] text-[hsl(var(--primary))]"
                             )}
                         >
                             {tab.badge}
@@ -215,17 +215,17 @@ export function RuqyahReader() {
             <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
                 <div className="flex items-center justify-between mb-2 text-sm font-bold">
                     <span className="text-foreground">
-                        <i className="fas fa-chart-line ms-1 text-purple-500"></i>
+                        <i className="fas fa-chart-line ms-1 text-[hsl(var(--primary))]"></i>
                         التقدم في القراءة
                     </span>
-                    <span data-testid="ruqyah-progress-label" className="text-purple-600 dark:text-purple-400">
+                    <span data-testid="ruqyah-progress-label" className="text-[hsl(var(--primary))]">
                         {completedCount} / {RUQYAH_TOTAL_COUNT} ({progressPercent}%)
                     </span>
                 </div>
                 <div className="h-2.5 bg-muted rounded-full overflow-hidden mb-4">
                     <div
                         data-testid="ruqyah-progress-bar"
-                        className="h-full bg-gradient-to-l from-purple-500 to-purple-700 rounded-full transition-all duration-500"
+                        className="h-full bg-[var(--action)] rounded-full transition-all duration-500"
                         style={{ width: `${progressPercent}%` }}
                     ></div>
                 </div>
@@ -248,8 +248,8 @@ export function RuqyahReader() {
                                 className={cn(
                                     "w-9 h-9 rounded-lg text-sm font-bold transition-colors",
                                     fontSize === option.level
-                                        ? "bg-purple-600 text-white"
-                                        : "bg-muted text-muted-foreground hover:bg-purple-500/10 hover:text-purple-600 dark:hover:text-purple-400"
+                                        ? "bg-[var(--action)] text-white"
+                                        : "bg-muted text-muted-foreground hover:bg-[var(--tint)] hover:text-[hsl(var(--primary))]"
                                 )}
                             >
                                 {option.label}
@@ -302,7 +302,7 @@ export function RuqyahReader() {
                                     >
                                         {item.category === "quran" ? "آية قرآنية" : "دعاء نبوي"}
                                     </span>
-                                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400">
+                                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[var(--tint)] text-[hsl(var(--primary))]">
                                         {item.targetCount} مرات
                                     </span>
                                 </div>
@@ -337,7 +337,7 @@ export function RuqyahReader() {
                                             "flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all",
                                             isComplete
                                                 ? "bg-emerald-600 text-white"
-                                                : "bg-purple-600 hover:bg-purple-700 text-white"
+                                                : "bg-[var(--action)] hover:bg-[var(--ink)] text-white"
                                         )}
                                     >
                                         {isComplete && <i className="fas fa-check-circle"></i>}
@@ -369,7 +369,7 @@ export function RuqyahReader() {
                                             data-testid="ruqyah-copy"
                                             aria-label={`نسخ ${item.title}`}
                                             onClick={() => copyItem(item)}
-                                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-muted text-muted-foreground hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
+                                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-muted text-muted-foreground hover:text-[hsl(var(--primary))] transition-colors"
                                         >
                                             <i className="fas fa-copy"></i>
                                             نسخ
@@ -379,7 +379,7 @@ export function RuqyahReader() {
                                             data-testid="ruqyah-share"
                                             aria-label={`مشاركة ${item.title}`}
                                             onClick={() => shareItem(item)}
-                                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-muted text-muted-foreground hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
+                                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-muted text-muted-foreground hover:text-[hsl(var(--primary))] transition-colors"
                                         >
                                             <i className="fas fa-share-alt"></i>
                                             مشاركة

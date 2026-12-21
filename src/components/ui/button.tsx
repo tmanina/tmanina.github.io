@@ -10,21 +10,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default:
-          "bg-gold-500 text-gold-900 shadow-md hover:bg-gold-600 hover:shadow-lg hover:shadow-gold-500/30 hover:-translate-y-0.5",
-        primary:
-          "bg-gold-500 text-gold-900 shadow-md hover:bg-gold-600 hover:shadow-lg hover:shadow-gold-500/30 hover:-translate-y-0.5",
-        secondary:
-          "bg-sage-400 text-white shadow-md hover:bg-sage-500 hover:shadow-lg hover:shadow-sage-400/30 hover:-translate-y-0.5",
-        accent:
-          "bg-teal-600 text-white shadow-md hover:bg-teal-700 hover:shadow-lg hover:shadow-teal-600/30 hover:-translate-y-0.5",
-        destructive:
-          "bg-red-500 text-white shadow-md hover:bg-red-600 hover:shadow-lg hover:shadow-red-500/30 hover:-translate-y-0.5",
+        default: "bg-[var(--action)] text-white hover:bg-[var(--ink)]",
+        primary: "bg-[var(--action)] text-white hover:bg-[var(--ink)]",
+        secondary: "bg-[var(--tint)] text-foreground hover:bg-[hsl(var(--muted))]",
+        accent: "bg-[var(--ink)] text-white hover:bg-[var(--action)]",
+        destructive: "bg-red-700 text-white hover:bg-red-800",
         outline:
-          "border-2 border-gold-500/30 text-gold-700 dark:text-gold-300 bg-transparent hover:bg-gold-500/10 hover:border-gold-500/60",
-        ghost:
-          "text-foreground hover:bg-accent/10 hover:text-accent-foreground",
-        link: "text-gold-600 dark:text-gold-400 underline-offset-4 hover:underline",
+          "border border-border text-[hsl(var(--primary))] bg-transparent hover:bg-[var(--tint)] hover:border-[hsl(var(--primary))]",
+        ghost: "text-foreground hover:bg-[var(--tint)]",
+        link: "text-[hsl(var(--primary))] underline-offset-4 hover:underline",
       },
       size: {
         sm: "h-9 px-3 text-xs rounded-lg",

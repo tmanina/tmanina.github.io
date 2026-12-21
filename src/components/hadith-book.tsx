@@ -129,7 +129,7 @@ export function HadithBook({ onBack }: HadithBookProps) {
             </Button>
 
             {/* Header & Search */}
-            <div className="bg-gradient-to-br from-amber-500 to-amber-700 p-8 rounded-xl text-white mb-8 shadow-[0_10px_25px_rgba(245,158,11,0.2)] text-center">
+            <div className="bg-[var(--action)] p-8 rounded-xl text-white mb-8 shadow-sm text-center">
                 <div className="mb-3">
                     <i className="fas fa-book text-4xl mb-2 opacity-75 block"></i>
                     <h1 className="font-bold mb-1">صحيح البخاري</h1>

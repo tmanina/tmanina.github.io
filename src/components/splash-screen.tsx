@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { TmaninaMark } from "@/components/tmanina-mark"
 import styles from "./splash-screen.module.css"
 
 interface SplashScreenProps {
@@ -43,12 +44,9 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
 
   return (
     <div className={`${styles.splashContainer} ${isExiting ? styles.splashExit : ""}`}>
-      <div className={styles.bgPattern}></div>
-
       <div className={styles.contentWrapper}>
         <div className={styles.iconWrapper}>
-          <div className={styles.iconGlow}></div>
-          <i className={`fas fa-mosque ${styles.mainIcon}`}></i>
+          <TmaninaMark className={styles.mainIcon} />
         </div>
 
         <h1 className={styles.title}>طمأنينة</h1>

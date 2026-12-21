@@ -497,7 +497,7 @@ export function AudioQuran({ onBack }: AudioQuranProps) {
             </Button>
 
             {/* Header */}
-            <div className="bg-gradient-to-br from-emerald-400 to-emerald-600 p-8 rounded-xl text-white mb-8 shadow-[0_10px_25px_rgba(16,185,129,0.2)]">
+            <div className="bg-[var(--action)] p-8 rounded-xl text-white mb-8 shadow-sm">
                 <div className="flex flex-col items-center md:flex-row md:justify-between md:items-start gap-4 mb-4">
                     <div className="flex-1 text-center md:text-start">
                         <i className="fas fa-volume-up text-[2.5rem] mb-2 opacity-75"></i>
@@ -565,7 +565,7 @@ export function AudioQuran({ onBack }: AudioQuranProps) {
             {/* Player Page - Shown when surah is selected */}
             {showPlayer && audioUrl && selectedSurah ? (
                 <div>
-                    <div className="mt-8 p-6 md:p-10 bg-gradient-to-br from-white to-gray-50 rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.08)] border border-emerald-500/10">
+                    <div className="mt-8 p-6 md:p-10 bg-[var(--tint)] rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.08)] border border-emerald-500/10">
                         {/* Player Header */}
                         <div className="text-center mb-8">
                             <div className="text-2xl md:text-3xl font-bold text-emerald-500 mb-2">سورة {surahNames[selectedSurah]}</div>
@@ -646,7 +646,7 @@ export function AudioQuran({ onBack }: AudioQuranProps) {
 
                                 {/* Play/Pause Button */}
                                 <button
-                                    className="w-[60px] h-[60px] md:w-[70px] md:h-[70px] text-2xl md:text-3xl rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 border-none text-white flex items-center justify-center cursor-pointer transition-all duration-300 shadow-[0_8px_20px_rgba(16,185,129,0.3)] hover:scale-110 hover:shadow-[0_12px_30px_rgba(16,185,129,0.4)] active:scale-95 shrink-0"
+                                    className="w-[60px] h-[60px] md:w-[70px] md:h-[70px] text-2xl md:text-3xl rounded-full bg-[var(--action)] border-none text-white flex items-center justify-center cursor-pointer transition-all duration-300 shadow-[0_8px_20px_rgba(16,185,129,0.3)] hover:scale-110 hover:shadow-[0_12px_30px_rgba(16,185,129,0.4)] active:scale-95 shrink-0"
                                     onClick={togglePlayPause}
                                     title={isPlaying ? "إيقاف مؤقت" : "تشغيل"}
                                 >
@@ -686,7 +686,7 @@ export function AudioQuran({ onBack }: AudioQuranProps) {
                                 >
                                     <div className="w-full h-full rounded-lg relative overflow-visible">
                                         <div
-                                            className="progress-fill h-full bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-[10px] absolute right-0 top-0"
+                                            className="progress-fill h-full bg-[var(--action)] rounded-[10px] absolute right-0 top-0"
                                             style={{ width: `${duration > 0 ? (currentTime / duration) * 100 : 0}%` }}
                                         />
                                     </div>
@@ -726,7 +726,7 @@ export function AudioQuran({ onBack }: AudioQuranProps) {
                             onClick={() => handleReciterSelect(reciter)}
                         >
                             <div className="flex items-center gap-4">
-                                <div className="w-[50px] h-[50px] rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white text-2xl mb-4 shrink-0">
+                                <div className="w-[50px] h-[50px] rounded-full bg-[var(--action)] flex items-center justify-center text-white text-2xl mb-4 shrink-0">
                                     <i className="fas fa-microphone"></i>
                                 </div>
                                 <div className="flex-1">

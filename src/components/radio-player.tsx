@@ -317,7 +317,7 @@ export function RadioPlayer({ onBack }: RadioPlayerProps) {
                     left: 0;
                     right: 0;
                     height: 5px;
-                    background: var(--gradient);
+                    background: var(--action);
                 }
 
                 .volume-slider::-webkit-slider-thumb {
@@ -366,7 +366,7 @@ export function RadioPlayer({ onBack }: RadioPlayerProps) {
             />
 
             {/* Header */}
-            <div className="bg-gradient-to-br from-blue-500 to-blue-700 text-white px-8 py-10 rounded-[20px] mb-8">
+            <div className="bg-[var(--action)] text-white px-8 py-10 rounded-[20px] mb-8">
                 <h2 className="text-2xl md:text-3xl font-bold m-0 mb-2 flex items-center gap-4">
                     <i className="fas fa-broadcast-tower"></i>
                     {selectedCategoryObj ? selectedCategoryObj.name : "مكتبة الإذاعات"}
@@ -423,12 +423,11 @@ export function RadioPlayer({ onBack }: RadioPlayerProps) {
                         return (
                             <div
                                 key={category.id}
-                                className="bg-white rounded-[20px] p-6 md:p-8 shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition-all duration-300 cursor-pointer border-2 border-transparent relative overflow-hidden hover:-translate-y-2 hover:shadow-[0_12px_28px_rgba(0,0,0,0.15)] hover:border-rose-300/30"
-                                style={{ '--gradient': category.gradient } as React.CSSProperties}
+                                className="bg-white rounded-[20px] p-6 md:p-8 shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition-all duration-300 cursor-pointer border-2 border-transparent relative overflow-hidden hover:-translate-y-2 hover:shadow-[0_12px_28px_rgba(0,0,0,0.15)] hover:border-[hsl(var(--primary))]"
                                 onClick={() => handleCategorySelect(category.id)}
                             >
                                 <div className="flex items-center gap-5 mb-4">
-                                    <div className="w-[60px] h-[60px] rounded-[15px] flex items-center justify-center text-white text-2xl shrink-0" style={{ background: category.gradient }}>
+                                    <div className="w-[60px] h-[60px] rounded-[15px] flex items-center justify-center text-white text-2xl shrink-0" style={{ background: "var(--action)" }}>
                                         <i className={`fas ${category.icon}`}></i>
                                     </div>
                                     <div className="flex-1">
@@ -470,17 +469,17 @@ export function RadioPlayer({ onBack }: RadioPlayerProps) {
                             {filteredRadios.map((radio) => (
                                 <div
                                     key={radio.id}
-                                    className={`bg-card rounded-[15px] p-6 shadow-sm transition-all duration-300 cursor-pointer border-2 hover:-translate-y-1 hover:shadow-md hover:border-blue-500 ${playingRadio?.id === radio.id ? 'border-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/30 dark:to-blue-900/20' : 'border-transparent'}`}
+                                    className={`bg-card rounded-[15px] p-6 shadow-sm transition-all duration-300 cursor-pointer border-2 hover:-translate-y-1 hover:shadow-md hover:border-blue-500 ${playingRadio?.id === radio.id ? 'border-blue-500 bg-[var(--tint)]' : 'border-transparent'}`}
                                     onClick={() => playRadio(radio)}
                                 >
                                     <div className="flex items-center gap-4 mb-4">
-                                        <div className={`w-[50px] h-[50px] bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl flex items-center justify-center text-white text-xl shrink-0 overflow-hidden ${playingRadio?.id === radio.id ? 'animate-pulse' : ''}`}>
+                                        <div className={`w-[50px] h-[50px] bg-[var(--action)] rounded-xl flex items-center justify-center text-white text-xl shrink-0 overflow-hidden ${playingRadio?.id === radio.id ? 'animate-pulse' : ''}`}>
                                             <i className={playingRadio?.id === radio.id && isPlaying ? "fas fa-volume-up" : "fas fa-radio"}></i>
                                         </div>
                                         <h3 className="text-lg font-semibold text-foreground m-0 leading-relaxed">{radio.name}</h3>
                                     </div>
                                     <div className="flex gap-2">
-                                        <button className="flex-1 px-3 py-3 rounded-xl border-none font-semibold text-sm transition-all duration-300 flex items-center justify-center gap-2 bg-gradient-to-br from-blue-500 to-blue-700 text-white hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(236,72,153,0.4)]" type="button">
+                                        <button className="flex-1 px-3 py-3 rounded-xl border-none font-semibold text-sm transition-all duration-300 flex items-center justify-center gap-2 bg-[var(--action)] text-white hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(236,72,153,0.4)]" type="button">
                                             <i className={`fas ${playingRadio?.id === radio.id && isPlaying ? 'fa-pause' : 'fa-play'}`}></i>
                                             {playingRadio?.id === radio.id && isPlaying ? 'إيقاف مؤقت' : 'استماع'}
                                         </button>
@@ -513,7 +512,7 @@ export function RadioPlayer({ onBack }: RadioPlayerProps) {
                 <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] left-0 right-0 bg-card border-t-2 border-blue-500 p-4 md:px-8 md:py-5 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] z-[1000] animate-slide-up">
                     <div className="max-w-[1200px] mx-auto flex flex-col md:flex-row items-center gap-4 md:gap-6">
                         <div className="flex-1 w-full md:w-auto flex items-center gap-4">
-                            <div className="w-[50px] h-[50px] bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl flex items-center justify-center text-white text-xl animate-pulse shrink-0 overflow-hidden">
+                            <div className="w-[50px] h-[50px] bg-[var(--action)] rounded-xl flex items-center justify-center text-white text-xl animate-pulse shrink-0 overflow-hidden">
                                 {playingRadio.img ? (
                                     <img src={playingRadio.img} alt={playingRadio.name} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '12px' }} />
                                 ) : (
@@ -530,7 +529,7 @@ export function RadioPlayer({ onBack }: RadioPlayerProps) {
                         </div>
                         <div className="flex items-center gap-4">
                             <button
-                                className="w-[50px] h-[50px] rounded-full border-none bg-gradient-to-br from-blue-500 to-blue-700 text-white text-xl flex items-center justify-center cursor-pointer transition-all duration-300 hover:scale-110 hover:shadow-lg"
+                                className="w-[50px] h-[50px] rounded-full border-none bg-[var(--action)] text-white text-xl flex items-center justify-center cursor-pointer transition-all duration-300 hover:scale-110 hover:shadow-lg"
                                 onClick={togglePlayPause}
                                 type="button"
                                 title={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
@@ -538,7 +537,7 @@ export function RadioPlayer({ onBack }: RadioPlayerProps) {
                                 <i className={`fas ${isPlaying ? 'fa-pause' : 'fa-play'}`}></i>
                             </button>
                             <button
-                                className="w-[50px] h-[50px] rounded-full border-none bg-gradient-to-br from-blue-500 to-blue-700 text-white text-xl flex items-center justify-center cursor-pointer transition-all duration-300 hover:scale-110 hover:shadow-lg"
+                                className="w-[50px] h-[50px] rounded-full border-none bg-[var(--action)] text-white text-xl flex items-center justify-center cursor-pointer transition-all duration-300 hover:scale-110 hover:shadow-lg"
                                 onClick={stopRadio}
                                 type="button"
                                 title="إيقاف"

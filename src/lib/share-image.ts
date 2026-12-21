@@ -1,3 +1,5 @@
+import { colors } from "@/lib/design-tokens"
+
 interface ShareImageOptions {
   title: string
   text: string
@@ -54,11 +56,11 @@ function drawCornerFlourish(
   size: number,
   dirX: 1 | -1,
   dirY: 1 | -1,
-  goldColor: string
+  lineColor: string
 ) {
   ctx.save()
-  ctx.strokeStyle = goldColor
-  ctx.fillStyle = goldColor
+  ctx.strokeStyle = lineColor
+  ctx.fillStyle = lineColor
   ctx.lineWidth = 2
 
   // Outer L-lines
@@ -78,7 +80,7 @@ function drawCornerFlourish(
   ctx.stroke()
 
   // Star finial at apex
-  drawIslamicStar(ctx, x + dirX * (inset + 12), y + dirY * (inset + 12), 8, 4, goldColor)
+  drawIslamicStar(ctx, x + dirX * (inset + 12), y + dirY * (inset + 12), 8, 4, lineColor)
   ctx.restore()
 }
 
@@ -90,35 +92,25 @@ function drawIslamicDivider(
   cx: number,
   cy: number,
   width: number,
-  goldColor: string
+  lineColor: string
 ) {
   ctx.save()
   const half = width / 2
 
   // Center 8-pointed star
-  drawIslamicStar(ctx, cx, cy, 14, 7, goldColor)
+  drawIslamicStar(ctx, cx, cy, 14, 7, lineColor)
 
   // Side diamonds
-  drawIslamicStar(ctx, cx - 36, cy, 6, 3, goldColor)
-  drawIslamicStar(ctx, cx + 36, cy, 6, 3, goldColor)
+  drawIslamicStar(ctx, cx - 36, cy, 6, 3, lineColor)
+  drawIslamicStar(ctx, cx + 36, cy, 6, 3, lineColor)
 
-  // Left fading line
-  const gradLeft = ctx.createLinearGradient(cx - 55, cy, cx - half, cy)
-  gradLeft.addColorStop(0, goldColor)
-  gradLeft.addColorStop(1, "rgba(212, 175, 55, 0)")
-  ctx.strokeStyle = gradLeft
+  ctx.strokeStyle = lineColor
   ctx.lineWidth = 1.5
   ctx.beginPath()
   ctx.moveTo(cx - 55, cy)
   ctx.lineTo(cx - half, cy)
   ctx.stroke()
 
-  // Right fading line
-  const gradRight = ctx.createLinearGradient(cx + 55, cy, cx + half, cy)
-  gradRight.addColorStop(0, goldColor)
-  gradRight.addColorStop(1, "rgba(212, 175, 55, 0)")
-  ctx.strokeStyle = gradRight
-  ctx.lineWidth = 1.5
   ctx.beginPath()
   ctx.moveTo(cx + 55, cy)
   ctx.lineTo(cx + half, cy)
@@ -207,19 +199,7 @@ export async function shareTextAsImage({
 
   context.direction = "rtl"
 
-  // 1. Deep Royal Islamic Emerald Velvet Gradient
-  const bgGrad = context.createRadialGradient(
-    width / 2,
-    height * 0.42,
-    80,
-    width / 2,
-    height * 0.5,
-    width * 0.9
-  )
-  bgGrad.addColorStop(0, "#0e3427")    // luminous deep emerald center
-  bgGrad.addColorStop(0.5, "#082218")  // regal dark emerald
-  bgGrad.addColorStop(1, "#03100b")    // obsidian emerald borders
-  context.fillStyle = bgGrad
+  context.fillStyle = colors.primary.dark
   context.fillRect(0, 0, width, height)
 
   // 2. Subtle Background Geometric Stars Pattern
@@ -228,38 +208,38 @@ export async function shareTextAsImage({
   const stepY = 180
   for (let gx = stepX / 2; gx < width; gx += stepX) {
     for (let gy = stepY / 2; gy < height; gy += stepY) {
-      drawIslamicStar(context, gx, gy, 18, 9, undefined, "rgba(212, 175, 55, 0.025)", 1)
+      drawIslamicStar(context, gx, gy, 18, 9, undefined, "rgba(149, 182, 217, 0.025)", 1)
     }
   }
   context.restore()
 
-  const goldPrimary = "#d4af37"
-  const goldLight = "#f7e7ce"
-  const goldSoft = "#e0c99f"
+  const accent = colors.accent.light
+  const heading = colors.primary.light
+  const caption = colors.secondary.light
 
-  // 3. Ornate Double Gold Borders
+  // 3. Ornate Double Borders
   // Outer fine pinstripe
-  context.strokeStyle = "rgba(212, 175, 55, 0.45)"
+  context.strokeStyle = "rgba(149, 182, 217, 0.45)"
   context.lineWidth = 1.5
   context.strokeRect(38, 38, width - 76, height - 76)
 
-  // Inner rounded gold border
-  context.strokeStyle = "rgba(212, 175, 55, 0.75)"
+  // Inner rounded border
+  context.strokeStyle = "rgba(149, 182, 217, 0.75)"
   context.lineWidth = 2
   roundRect(context, 52, 52, width - 104, height - 104, 22)
   context.stroke()
 
   // 4 Corner Flourishes with Stars
-  drawCornerFlourish(context, 52, 52, 56, 1, 1, goldPrimary)
-  drawCornerFlourish(context, width - 52, 52, 56, -1, 1, goldPrimary)
-  drawCornerFlourish(context, 52, height - 52, 56, 1, -1, goldPrimary)
-  drawCornerFlourish(context, width - 52, height - 52, 56, -1, -1, goldPrimary)
+  drawCornerFlourish(context, 52, 52, 56, 1, 1, accent)
+  drawCornerFlourish(context, width - 52, 52, 56, -1, 1, accent)
+  drawCornerFlourish(context, 52, height - 52, 56, 1, -1, accent)
+  drawCornerFlourish(context, width - 52, height - 52, 56, -1, -1, accent)
 
   // 4. Header: Basmala
   context.textAlign = "center"
-  context.fillStyle = goldLight
+  context.fillStyle = heading
   context.font = '500 32px "Amiri", "Traditional Arabic", "Scheherazade", serif'
-  context.shadowColor = "rgba(212, 175, 55, 0.35)"
+  context.shadowColor = "rgba(149, 182, 217, 0.35)"
   context.shadowBlur = 8
   context.fillText("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", width / 2, 125)
   context.shadowBlur = 0
@@ -270,14 +250,14 @@ export async function shareTextAsImage({
   const cartoucheX = (width - cartoucheWidth) / 2
   const cartoucheY = 160
 
-  context.fillStyle = "rgba(12, 42, 32, 0.85)"
-  context.strokeStyle = "rgba(212, 175, 55, 0.6)"
+  context.fillStyle = "rgba(32, 57, 88, 0.85)"
+  context.strokeStyle = "rgba(149, 182, 217, 0.6)"
   context.lineWidth = 1.5
   roundRect(context, cartoucheX, cartoucheY, cartoucheWidth, cartoucheHeight, 28)
   context.fill()
   context.stroke()
 
-  context.fillStyle = "#fce8c3"
+  context.fillStyle = "#e8eff7"
   context.font = '700 24px "Cairo", "Amiri", sans-serif'
   context.fillText(`✦  ${title}  ✦`, width / 2, cartoucheY + 36)
 
@@ -288,14 +268,14 @@ export async function shareTextAsImage({
   const cardH = 810
 
   context.fillStyle = "rgba(255, 255, 255, 0.025)"
-  context.strokeStyle = "rgba(212, 175, 55, 0.22)"
+  context.strokeStyle = "rgba(149, 182, 217, 0.22)"
   context.lineWidth = 1
   roundRect(context, cardX, cardY, cardW, cardH, 26)
   context.fill()
   context.stroke()
 
   // Opening Decorative Quotation Mark
-  context.fillStyle = "rgba(212, 175, 55, 0.45)"
+  context.fillStyle = "rgba(149, 182, 217, 0.45)"
   context.font = '700 70px "Georgia", serif'
   context.fillText("❝", width / 2, cardY + 75)
 
@@ -340,7 +320,7 @@ export async function shareTextAsImage({
   const totalTextHeight = lines.length * lineHeight
   const textStartY = cardY + 110 + Math.max(0, (maxAvailableHeight - totalTextHeight) / 2)
 
-  context.fillStyle = "#fffcf2"
+  context.fillStyle = "#ffffff"
   context.shadowColor = "rgba(0, 0, 0, 0.65)"
   context.shadowBlur = 6
   context.shadowOffsetY = 2
@@ -354,19 +334,19 @@ export async function shareTextAsImage({
   context.shadowOffsetY = 0
 
   // Closing Decorative Quotation Mark
-  context.fillStyle = "rgba(212, 175, 55, 0.45)"
+  context.fillStyle = "rgba(149, 182, 217, 0.45)"
   context.font = '700 60px "Georgia", serif'
   context.fillText("❞", width / 2, curY + 25)
 
   // 8. Islamic Divider
   const dividerY = Math.min(cardY + cardH - 100, Math.max(curY + 65, cardY + cardH - 120))
-  drawIslamicDivider(context, width / 2, dividerY, 440, goldPrimary)
+  drawIslamicDivider(context, width / 2, dividerY, 440, accent)
 
   // 9. Source Attribution Badge
   if (source) {
     const sourceY = dividerY + 45
-    context.fillStyle = "rgba(212, 175, 55, 0.1)"
-    context.strokeStyle = "rgba(212, 175, 55, 0.3)"
+    context.fillStyle = "rgba(149, 182, 217, 0.1)"
+    context.strokeStyle = "rgba(149, 182, 217, 0.3)"
     context.lineWidth = 1
 
     const sourceText = `المصدر: ${source}`
@@ -380,23 +360,23 @@ export async function shareTextAsImage({
     context.fill()
     context.stroke()
 
-    context.fillStyle = goldSoft
+    context.fillStyle = caption
     context.fillText(sourceText, width / 2, sourceY)
   }
 
   // 10. Royal Footer & Branding
   const footerY = height - 145
 
-  // Center gold star icon
-  drawIslamicStar(context, width / 2, footerY - 32, 11, 5.5, goldPrimary)
+  // Center star icon
+  drawIslamicStar(context, width / 2, footerY - 32, 11, 5.5, accent)
 
   // App Name
-  context.fillStyle = "#fae8c8"
+  context.fillStyle = "#e8eff7"
   context.font = '800 32px "Cairo", sans-serif'
   context.fillText(footer, width / 2, footerY)
 
   // Subtitle
-  context.fillStyle = "#c0ae94"
+  context.fillStyle = "#c3d7ee"
   context.font = '500 20px "Cairo", sans-serif'
   context.fillText("tmanina • رفيقك اليومي في الذكر والدعاء", width / 2, footerY + 36)
 

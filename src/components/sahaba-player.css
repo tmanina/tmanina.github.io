@@ -4,7 +4,7 @@
 }
 
 .sahaba-header {
-    background: linear-gradient(135deg, #fdba74 0%, #fb923c 100%);
+    background: var(--action);
     color: white;
     padding: 2.5rem 2rem;
     border-radius: 20px;
@@ -58,16 +58,16 @@
 
 .favorites-toggle-btn.active {
     background: white;
-    color: #fb923c;
+    color: hsl(var(--primary));
     border-color: white;
 }
 
 .favorites-toggle-btn.active i {
-    color: #fb923c;
+    color: hsl(var(--primary));
 }
 
 .favorites-count {
-    background: #fb923c;
+    background: var(--action);
     color: white;
     border-radius: 50%;
     width: 24px;
@@ -81,8 +81,8 @@
 
 .favorites-toggle-btn.active .favorites-count {
     background: white;
-    color: #fb923c;
-    border: 2px solid #fb923c;
+    color: hsl(var(--primary));
+    border: 2px solid var(--action);
 }
 
 .search-box {
@@ -103,8 +103,8 @@
 }
 
 .search-input:focus {
-    border-color: #fb923c;
-    box-shadow: 0 0 0 4px rgba(251, 146, 60, 0.1);
+    border-color: hsl(var(--primary));
+    box-shadow: 0 0 0 4px rgba(54, 95, 138, 0.1);
     outline: none;
 }
 
@@ -128,12 +128,12 @@
 .sahaba-card:hover {
     transform: translateY(-5px);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    border-color: #fb923c;
+    border-color: hsl(var(--primary));
 }
 
 .sahaba-card.playing {
-    border-color: #fb923c;
-    background: linear-gradient(135deg, #fed7aa 0%, #fdba74 100%);
+    border-color: hsl(var(--primary));
+    background: var(--tint);
 }
 
 .sahaba-card-header {
@@ -146,7 +146,7 @@
 .sahaba-icon {
     width: 50px;
     height: 50px;
-    background: linear-gradient(135deg, #fdba74 0%, #fb923c 100%);
+    background: var(--action);
     border-radius: 12px;
     display: flex;
     align-items: center;
@@ -206,13 +206,13 @@
 }
 
 .favorite-btn:hover {
-    background: rgba(251, 146, 60, 0.1);
-    color: #fb923c;
+    background: rgba(54, 95, 138, 0.1);
+    color: hsl(var(--primary));
     transform: scale(1.1);
 }
 
 .favorite-btn.active {
-    color: #fb923c;
+    color: hsl(var(--primary));
     animation: heartBeat 0.3s ease-in-out;
 }
 
@@ -257,13 +257,13 @@
 }
 
 .play-btn {
-    background: linear-gradient(135deg, #fdba74 0%, #fb923c 100%);
+    background: var(--action);
     color: white;
 }
 
 .play-btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(251, 146, 60, 0.4);
+    box-shadow: 0 4px 12px rgba(54, 95, 138, 0.4);
 }
 
 .time-display {
@@ -359,7 +359,7 @@
 
 .progress-fill {
     height: 100%;
-    background: #fb923c;
+    background: var(--action);
     border-radius: 10px;
     position: relative;
 }
@@ -386,8 +386,8 @@
 }
 
 .action-btn:hover {
-    color: #fb923c;
-    background: rgba(251, 146, 60, 0.1);
+    color: hsl(var(--primary));
+    background: rgba(54, 95, 138, 0.1);
 }
 
 .action-btn:disabled {
@@ -396,11 +396,11 @@
 }
 
 .heart-btn.active {
-    color: #fb923c;
+    color: hsl(var(--primary));
 }
 
 .heart-btn.active:hover {
-    color: #f97316;
+    color: hsl(var(--primary));
 }
 
 .secondary-btn {
@@ -487,12 +487,12 @@
 }
 
 .speed-option.active {
-    background: #fb923c;
+    background: var(--action);
     color: white;
 }
 
 .speed-option.active:hover {
-    background: #f97316;
+    background: var(--action);
 }
 
 .speed-option i {
@@ -504,8 +504,8 @@
 }
 
 .timer-active {
-    color: #fb923c !important;
-    background: rgba(251, 146, 60, 0.1) !important;
+    color: hsl(var(--primary)) !important;
+    background: rgba(54, 95, 138, 0.1) !important;
 }
 
 .timer-dropdown {
@@ -554,12 +554,12 @@
 }
 
 .timer-option.active {
-    background: #fb923c;
+    background: var(--action);
     color: white;
 }
 
 .timer-option.active:hover {
-    background: #f97316;
+    background: var(--action);
 }
 
 .timer-option.cancel-timer {
@@ -583,7 +583,7 @@
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    background: #fb923c;
+    background: var(--action);
     color: white;
     border: none;
     display: flex;
@@ -592,12 +592,12 @@
     font-size: 1.25rem;
     cursor: pointer;
     transition: all 0.2s;
-    box-shadow: 0 4px 12px rgba(251, 146, 60, 0.3);
+    box-shadow: 0 4px 12px rgba(54, 95, 138, 0.3);
 }
 
 .play-pause-btn:hover {
     transform: scale(1.05);
-    background: #f97316;
+    background: var(--action);
 }
 
 @media (max-width: 768px) {

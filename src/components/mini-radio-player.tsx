@@ -211,7 +211,8 @@ export function MiniRadioPlayer() {
             <button
                 key={radio.id}
                 type="button"
-                className={`flex-1 border-0 bg-transparent text-white/50 text-xs font-semibold px-2 py-1 rounded-lg cursor-pointer transition-all duration-300 whitespace-nowrap hover:text-white/80 max-[400px]:text-[0.65rem] max-[400px]:px-[0.35rem] max-[400px]:py-[0.25rem] ${currentRadioIndex === index ? 'bg-amber-500/20 text-[#ffd700] shadow-[0_2px_8px_rgba(255,215,0,0.15)]' : ''}`}
+                aria-pressed={currentRadioIndex === index}
+                className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold whitespace-nowrap max-[360px]:text-[0.68rem] ${currentRadioIndex === index ? 'bg-[var(--action)] text-white' : 'text-muted-foreground hover:text-foreground'}`}
                 onClick={() => selectRadio(index)}
             >
                 {radio.shortName}
@@ -350,23 +351,6 @@ export function MiniRadioPlayer() {
                     0%, 100% { height: 30%; }
                     50% { height: 85%; }
                 }
-                .volume-slider-mini::-webkit-slider-thumb {
-                    -webkit-appearance: none;
-                    width: 14px;
-                    height: 14px;
-                    border-radius: 50%;
-                    background: #ffd700;
-                    cursor: pointer;
-                    box-shadow: 0 2px 6px rgba(255, 215, 0, 0.4);
-                }
-                .volume-slider-mini::-moz-range-thumb {
-                    width: 14px;
-                    height: 14px;
-                    border-radius: 50%;
-                    background: #ffd700;
-                    cursor: pointer;
-                    border: none;
-                }
             `}</style>
 
             <audio
@@ -381,114 +365,59 @@ export function MiniRadioPlayer() {
                 preload="metadata"
             />
 
-            <div className="bg-gradient-to-br from-[#1a3a2a] to-[#2d5a4b] rounded-2xl p-3 relative overflow-hidden shadow-[0_8px_32px_rgba(26,58,42,0.3)] border border-white/10 md:rounded-[20px] md:px-6 md:py-5">
-                {/* Gradient overlay */}
-                <div className="absolute -top-1/2 -left-1/2 w-[200%] h-[200%] pointer-events-none" style={{ background: 'radial-gradient(circle at 30% 50%, rgba(255,215,0,0.03) 0%, transparent 50%)' }}></div>
-                {/* Mobile layout */}
-                <div className="md:hidden">
-                    <div className="flex w-full flex-col items-center gap-1 text-center sm:w-auto sm:flex-row sm:items-center sm:gap-4 sm:text-right">
-                        <div className="mb-0.5 flex w-full max-w-sm gap-1 bg-white/10 rounded-[10px] p-[3px] [direction:ltr]">
-                            {renderRadioButtons()}
-                        </div>
-                        <h4 className="m-0 max-w-full truncate text-sm font-bold text-white md:max-w-none md:text-base">{currentRadio.name}</h4>
-                        <div className="flex items-center justify-center gap-1.5 text-xs text-white/50 md:justify-start">
-                            <span className={`w-1.5 h-1.5 rounded-full inline-block ${audioError ? 'bg-red-500' : isBuffering ? 'bg-amber-500 animate-pulse' : isPlaying ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></span>
-                            {audioError
-                                ? 'تعذر الاتصال - اضغط لإعادة المحاولة'
-                                : isBuffering
-                                    ? 'جاري التحميل...'
-                                    : isPlaying
-                                        ? 'يتم البث الآن'
-                                        : 'محتاج تفاعل للتشغيل'
-                            }
-                        </div>
-                    </div>
-                    <div className="mt-2 flex shrink-0 items-center justify-center gap-3">
-                        <button
-                            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-gradient-to-br from-[#ffd700] to-[#f59e0b] text-[#1a3a2a] shadow-[0_4px_12px_rgba(255,215,0,0.3)] transition-all duration-300 hover:scale-110 hover:shadow-[0_6px_20px_rgba(255,215,0,0.5)] active:scale-95 max-[400px]:h-9 max-[400px]:w-9 max-[400px]:text-sm md:h-10 md:w-10"
-                            onClick={togglePlay}
-                            type="button"
-                            title={isPlaying || isBuffering ? 'إيقاف' : 'تشغيل'}
-                            aria-label={isPlaying || isBuffering ? 'إيقاف الراديو' : 'تشغيل الراديو'}
-                        >
-                            <i className={`fas ${isPlaying || isBuffering ? 'fa-pause' : 'fa-play'}`} style={{ marginRight: isPlaying || isBuffering ? 0 : '2px' }}></i>
-                        </button>
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-3 lg:gap-5 lg:px-5">
+                <div className="flex w-full gap-1 rounded-xl bg-background p-1 [direction:ltr] md:order-2 md:w-auto">
+                    {renderRadioButtons()}
+                </div>
+                <i className="fas fa-broadcast-tower text-xl text-[hsl(var(--primary))] max-md:!hidden" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                    <h4 className="text-sm font-bold lg:text-base">{currentRadio.name}</h4>
+                    <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <span className={`size-1.5 rounded-full ${audioError ? 'bg-red-500' : isBuffering || isPlaying ? 'bg-[hsl(var(--primary))] animate-pulse' : 'bg-current'}`} />
+                        {audioError
+                            ? 'تعذر الاتصال - اضغط لإعادة المحاولة'
+                            : isBuffering
+                                ? 'جاري التحميل...'
+                                : isPlaying
+                                    ? 'يتم البث الآن'
+                                    : 'محتاج تفاعل للتشغيل'
+                        }
                     </div>
                 </div>
-
-                {/* Desktop layout */}
-                <div className="hidden md:flex md:items-center md:gap-4">
-                    {/* Wave Visualization */}
-                    <div className="absolute top-1/2 left-5 w-9 h-9 -translate-y-1/2 pointer-events-none">
-                        {[
-                            { left: 0, height: isPlaying ? '60%' : '30%', delay: 0 },
-                            { left: 8, height: isPlaying ? '80%' : '30%', delay: 0.2 },
-                            { left: 16, height: isPlaying ? '50%' : '30%', delay: 0.4 },
-                            { left: 24, height: isPlaying ? '70%' : '30%', delay: 0.6 },
-                            { left: 32, height: isPlaying ? '45%' : '30%', delay: 0.8 },
-                        ].map((bar, i) => (
-                            <div
-                                key={i}
-                                className="absolute bottom-0 w-[4px] bg-gradient-to-t from-[#ffd700] to-[#ffa500] rounded-[2px] transition-all duration-300"
-                                style={{
-                                    left: bar.left,
-                                    height: bar.height,
-                                    animation: isPlaying ? `wave 1.2s ease-in-out ${bar.delay}s infinite` : 'none',
-                                }}
-                            ></div>
-                        ))}
-                    </div>
-
-                    {/* Radio Info */}
-                    <div className="flex flex-col items-center text-center gap-1 w-full sm:flex-row sm:items-center sm:text-right sm:gap-4 sm:w-auto">
-                        <div className="hidden md:flex md:w-11 md:h-11 md:bg-amber-500/15 md:rounded-xl md:items-center md:justify-center md:shrink-0 md:border md:border-amber-500/20">
-                            <i className="fas fa-broadcast-tower text-[#ffd700] text-xl"></i>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <div className="flex gap-1.5 bg-white/10 rounded-[10px] p-[3px] mb-1 sm:mb-0 [direction:ltr]">
-                                {renderRadioButtons()}
-                            </div>
-                            <h4 className="text-sm md:text-base font-bold text-white m-0 truncate max-w-full md:max-w-none">{currentRadio.name}</h4>
-                            <div className="text-xs text-white/50 flex items-center justify-center gap-1.5 md:justify-start">
-                            <span className={`w-1.5 h-1.5 rounded-full inline-block ${audioError ? 'bg-red-500' : isBuffering ? 'bg-amber-500 animate-pulse' : isPlaying ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></span>
-                                {audioError
-                                    ? 'تعذر الاتصال - اضغط لإعادة المحاولة'
-                                    : isBuffering
-                                        ? 'جاري التحميل...'
-                                        : isPlaying
-                                            ? 'يتم البث الآن'
-                                            : 'محتاج تفاعل للتشغيل'
-                                }
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Controls */}
-                    <div className="flex items-center justify-center gap-3 mt-1 shrink-0">
-                        <button
-                            className="w-[42px] h-[42px] md:w-10 md:h-10 rounded-full border-0 bg-gradient-to-br from-[#ffd700] to-[#f59e0b] text-[#1a3a2a] flex items-center justify-center cursor-pointer transition-all duration-300 shadow-[0_4px_12px_rgba(255,215,0,0.3)] hover:scale-110 hover:shadow-[0_6px_20px_rgba(255,215,0,0.5)] active:scale-95 shrink-0 max-[400px]:w-[38px] max-[400px]:h-[38px] max-[400px]:text-sm"
-                            onClick={togglePlay}
-                            type="button"
-                            title={isPlaying || isBuffering ? 'إيقاف' : 'تشغيل'}
-                            aria-label={isPlaying || isBuffering ? 'إيقاف الراديو' : 'تشغيل الراديو'}
-                        >
-                            <i className={`fas ${isPlaying || isBuffering ? 'fa-pause' : 'fa-play'}`} style={{ marginRight: isPlaying || isBuffering ? 0 : '2px' }}></i>
-                        </button>
-                        <div className="items-center gap-2 hidden md:flex">
-                            <i className="fas fa-volume-up text-white/50 text-sm"></i>
-                            <input
-                                type="range"
-                                className="w-[70px] h-1 rounded bg-white/15 cursor-pointer appearance-none outline-none"
-                                min="0"
-                                max="1"
-                                step="0.05"
-                                value={volume}
-                                onChange={(e) => setVolume(parseFloat(e.target.value))}
-                                title="مستوى الصوت"
-                            />
-                        </div>
-                    </div>
+                <div className="order-3 hidden items-center gap-2 text-muted-foreground md:flex">
+                    <i className="fas fa-volume-up text-sm" aria-hidden="true" />
+                    <input
+                        type="range"
+                        className="w-[70px] cursor-pointer accent-[var(--action)]"
+                        min="0"
+                        max="1"
+                        step="0.05"
+                        value={volume}
+                        onChange={(e) => setVolume(parseFloat(e.target.value))}
+                        title="مستوى الصوت"
+                    />
                 </div>
+                <div className="order-4 hidden h-7 items-center gap-1 md:flex" aria-hidden="true">
+                    {[30, 65, 90, 55, 30].map((height, i) => (
+                        <span
+                            key={i}
+                            className="w-0.5 rounded-full bg-[hsl(var(--primary))]"
+                            style={{
+                                height: height + '%',
+                                animation: isPlaying ? `wave 1.2s ease-in-out ${i * 0.2}s infinite` : 'none',
+                            }}
+                        />
+                    ))}
+                </div>
+                <button
+                    className="order-5 flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--ink)] text-white hover:bg-[var(--action)] dark:bg-[var(--action)]"
+                    onClick={togglePlay}
+                    type="button"
+                    title={isPlaying || isBuffering ? 'إيقاف' : 'تشغيل'}
+                    aria-label={isPlaying || isBuffering ? 'إيقاف الراديو' : 'تشغيل الراديو'}
+                >
+                    <i className={`fas ${isPlaying || isBuffering ? 'fa-pause' : 'fa-play'}`} />
+                </button>
             </div>
 
             <FloatingToast

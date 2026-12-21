@@ -116,10 +116,7 @@ export function AdhkarDisplay({ config, prefix }: AdhkarDisplayProps) {
         }
     }
 
-    // Extract gradient color for accents
-    const gradientColor = config.gradient.includes('#f59e0b') ? '#f59e0b' :
-        config.gradient.includes('#8b5cf6') ? '#8b5cf6' :
-            config.gradient.includes('#10b981') ? '#10b981' : '#6366f1'
+    const accentColor = "hsl(var(--primary))"
 
     const { toast: adhkarToast, handleClose: handleCloseAdhkarToast } = useAdhkarToastListener()
 
@@ -191,7 +188,7 @@ export function AdhkarDisplay({ config, prefix }: AdhkarDisplayProps) {
 
                 {/* Main card */}
                 <div className="bg-card rounded-2xl shadow-lg overflow-hidden border-0">
-                    <div className="p-4 md:p-5 text-white relative" style={{ background: config.gradient }}>
+                    <div className="p-4 md:p-5 text-white relative" style={{ background: "var(--action)" }}>
                         <h2 className="text-xl font-bold mb-0 flex items-center gap-3">
                             <div
                                 className="rounded-full flex items-center justify-center"
@@ -237,7 +234,7 @@ export function AdhkarDisplay({ config, prefix }: AdhkarDisplayProps) {
                                             className="absolute inset-y-0 right-0 rounded-r-xl"
                                             style={{
                                                 width: '5px',
-                                                background: isDone ? '#10b981' : gradientColor,
+                                                background: isDone ? '#10b981' : accentColor,
                                                 opacity: isDone ? 1 : 0.7,
                                                 transition: 'all 0.3s ease',
                                             }}
@@ -317,9 +314,9 @@ export function AdhkarDisplay({ config, prefix }: AdhkarDisplayProps) {
                                                         style={{
                                                             width: "38px",
                                                             height: "38px",
-                                                            border: `2px solid ${isDone ? '#10b981' : gradientColor}`,
+                                                            border: `2px solid ${isDone ? '#10b981' : accentColor}`,
                                                             backgroundColor: isDone ? 'rgba(16, 185, 129, 0.1)' : 'rgba(0, 0, 0, 0.03)',
-                                                            color: isDone ? '#10b981' : gradientColor,
+                                                            color: isDone ? '#10b981' : accentColor,
                                                             fontSize: isDone ? '1.1rem' : '0.95rem',
                                                             transition: 'all 0.3s ease',
                                                         }}

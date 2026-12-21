@@ -187,19 +187,19 @@ export function DhikrCounter() {
                     width: '32px',
                     height: '32px',
                     backgroundColor: 'transparent',
-                    border: `2px solid ${vibrationEnabled ? '#d4a574' : '#9ca3af'}`,
-                    color: vibrationEnabled ? '#d4a574' : '#9ca3af',
+                    border: `2px solid ${vibrationEnabled ? 'hsl(var(--primary))' : '#9ca3af'}`,
+                    color: vibrationEnabled ? 'hsl(var(--primary))' : '#9ca3af',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = vibrationEnabled ? '#d4a574' : '#9ca3af'
+                    e.currentTarget.style.backgroundColor = vibrationEnabled ? 'var(--action)' : '#9ca3af'
                     e.currentTarget.style.color = 'white'
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.backgroundColor = 'transparent'
-                    e.currentTarget.style.color = vibrationEnabled ? '#d4a574' : '#9ca3af'
+                    e.currentTarget.style.color = vibrationEnabled ? 'hsl(var(--primary))' : '#9ca3af'
                   }}
                   title={vibrationEnabled ? "تعطيل الاهتزاز" : "تفعيل الاهتزاز"}
                   aria-label={vibrationEnabled ? "تعطيل الاهتزاز" : "تفعيل الاهتزاز"}

@@ -29,14 +29,6 @@ const prayerIcons: Record<PrayerKey, string> = {
   isha: "fa-moon",
 }
 
-const prayerIconColors: Record<PrayerKey, string> = {
-  fajr: "#6366f1",
-  dhuhr: "#f59e0b",
-  asr: "#f97316",
-  maghrib: "#ef4444",
-  isha: "#8b5cf6",
-}
-
 function parsePrayerMinutes(time: string) {
   const [hours, minutes] = time.split(":").map(Number)
   return (hours || 0) * 60 + (minutes || 0)
@@ -136,13 +128,9 @@ export function NextPrayerWidget() {
           overflow: hidden;
           background: hsl(var(--card));
           border: 1px solid hsl(var(--border));
-          box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-        }
-        .dark .prayer-widget-card {
-          box-shadow: 0 4px 20px rgba(0,0,0,0.3);
         }
         .prayer-top {
-          background: var(--hero-gradient);
+          background: var(--tint);
           padding: 1.25rem;
           display: flex;
           align-items: center;
@@ -158,8 +146,7 @@ export function NextPrayerWidget() {
           width: 48px;
           height: 48px;
           border-radius: 14px;
-          background: rgba(255,255,255,0.18);
-          backdrop-filter: blur(8px);
+          background: hsl(var(--card));
           display: flex;
           align-items: center;
           justify-content: center;
@@ -170,14 +157,14 @@ export function NextPrayerWidget() {
           margin: 0;
           font-size: 0.8rem;
           font-weight: 600;
-          color: rgba(255,255,255,0.75);
+          color: hsl(var(--muted-foreground));
           letter-spacing: 0.02em;
         }
         .prayer-top-text .prayer-name {
           margin: 0;
           font-size: 1.6rem;
           font-weight: 800;
-          color: white;
+          color: hsl(var(--foreground));
           line-height: 1.2;
         }
         .prayer-top-right {
@@ -186,7 +173,7 @@ export function NextPrayerWidget() {
         .prayer-time-big {
           font-size: 2rem;
           font-weight: 800;
-          color: white;
+          color: hsl(var(--foreground));
           font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
           line-height: 1;
           direction: ltr;
@@ -198,17 +185,16 @@ export function NextPrayerWidget() {
           gap: 0.3rem;
           padding: 0.25rem 0.65rem;
           border-radius: 20px;
-          background: rgba(255,255,255,0.2);
-          backdrop-filter: blur(8px);
+          background: hsl(var(--card));
           font-size: 0.72rem;
           font-weight: 700;
-          color: white;
+          color: hsl(var(--foreground));
         }
         .countdown-dot {
           width: 6px;
           height: 6px;
           border-radius: 50%;
-          background: #4ade80;
+          background: hsl(var(--primary));
           animation: pulse-dot 2s ease-in-out infinite;
         }
         @keyframes pulse-dot {
@@ -278,7 +264,7 @@ export function NextPrayerWidget() {
       <div className="prayer-top">
         <div className="prayer-top-left">
           <div className="prayer-icon-wrap">
-            <i className={`fas ${prayerIcons[nextPrayer.key]}`} style={{ color: prayerIconColors[nextPrayer.key] }} />
+            <i className={`fas ${prayerIcons[nextPrayer.key]}`} />
           </div>
           <div className="prayer-top-text">
             <h3>الصلاة القادمة</h3>
@@ -307,7 +293,7 @@ export function NextPrayerWidget() {
       <div className="prayer-times-row">
         {allPrayers.map(([key, time]) => (
           <div key={key} className={`prayer-time-item ${prayers && key === nextPrayer.key ? "is-next" : ""}`}>
-            <span className="prayer-time-emoji"><i className={`fas ${prayerIcons[key]}`} style={{ color: prayerIconColors[key] }} /></span>
+            <span className="prayer-time-emoji"><i className={`fas ${prayerIcons[key]}`} /></span>
             <span className="prayer-time-label">{prayerLabels[key]}</span>
             <span className="prayer-time-value">{time}</span>
           </div>

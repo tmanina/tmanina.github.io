@@ -206,12 +206,12 @@ export function Dashboard({ compact = false }: DashboardProps) {
         </div>
 
         <div className="shadow card-hover h-full bg-card border border-border rounded-xl overflow-hidden">
-          <div style={{ height: "4px", background: "linear-gradient(to right, #3b82f6, #06b6d4)" }}></div>
+          <div style={{ height: "4px", background: "var(--action)" }}></div>
           <div className="p-3">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground mb-1">هذا الأسبوع</p>
-                <h3 className="text-lg mb-0 font-bold text-emerald-600 dark:text-emerald-400">{stats.weeklyDhikr}</h3>
+                <h3 className="text-lg mb-0 font-bold text-[hsl(var(--primary))]">{stats.weeklyDhikr}</h3>
               </div>
               <i className="fas fa-calendar-week text-4xl text-muted-foreground"></i>
             </div>
@@ -219,12 +219,12 @@ export function Dashboard({ compact = false }: DashboardProps) {
         </div>
 
         <div className="shadow card-hover h-full bg-card border border-border rounded-xl overflow-hidden">
-          <div style={{ height: "4px", background: "linear-gradient(to right, #a855f7, #ec4899)" }}></div>
+          <div style={{ height: "4px", background: "var(--action)" }}></div>
           <div className="p-3">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground mb-1">هذا الشهر</p>
-                <h3 className="text-lg mb-0 font-bold text-purple-600 dark:text-purple-400">{stats.monthlyDhikr}</h3>
+                <h3 className="text-lg mb-0 font-bold text-[hsl(var(--primary))]">{stats.monthlyDhikr}</h3>
               </div>
               <i className="fas fa-calendar-alt text-4xl text-muted-foreground"></i>
             </div>
@@ -232,12 +232,12 @@ export function Dashboard({ compact = false }: DashboardProps) {
         </div>
 
         <div className="shadow card-hover h-full bg-card border border-border rounded-xl overflow-hidden">
-          <div style={{ height: "4px", background: "linear-gradient(to right, #f59e0b, #f97316)" }}></div>
+          <div style={{ height: "4px", background: "var(--ink)" }}></div>
           <div className="p-3">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground mb-1">متتالية</p>
-                <h3 className="text-lg mb-0 font-bold text-amber-600 dark:text-amber-400">{stats.streak} يوم</h3>
+                <h3 className="text-lg mb-0 font-bold text-[hsl(var(--primary))]">{stats.streak} يوم</h3>
               </div>
               <i className="fas fa-fire text-4xl text-muted-foreground"></i>
             </div>
@@ -327,15 +327,15 @@ export function Dashboard({ compact = false }: DashboardProps) {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {/* الأذكار المقرؤة */}
         <div className="shadow-lg card-hover bg-card rounded-xl overflow-hidden">
-          <div style={{ height: "4px", background: "linear-gradient(to right, #10b981, #059669)" }}></div>
+          <div style={{ height: "4px", background: "var(--action)" }}></div>
           <div className="p-3 text-center">
             <div className="rounded-full bg-muted inline-flex items-center justify-center mb-2"
               style={{ width: "50px", height: "50px" }}
             >
-              <i className="fas fa-book-open text-emerald-600 dark:text-emerald-400 text-xl"></i>
+              <i className="fas fa-book-open text-[hsl(var(--primary))] text-xl"></i>
             </div>
             <h6 className="text-xs text-muted-foreground mb-1">الأذكار المقرؤة</h6>
-            <h3 className="text-2xl mb-0 font-bold text-emerald-600 dark:text-emerald-400">
+            <h3 className="text-2xl mb-0 font-bold text-[hsl(var(--primary))]">
               {stats.adhkarRead}
             </h3>
             <p className="text-xs text-muted-foreground mb-0">من 3 أذكار</p>
@@ -344,15 +344,15 @@ export function Dashboard({ compact = false }: DashboardProps) {
 
         {/* السور المختومة */}
         <div className="shadow-lg card-hover bg-card rounded-xl overflow-hidden">
-          <div style={{ height: "4px", background: "linear-gradient(to right, #8b5cf6, #6d28d9)" }}></div>
+          <div style={{ height: "4px", background: "var(--action)" }}></div>
           <div className="p-3 text-center">
             <div className="rounded-full bg-muted inline-flex items-center justify-center mb-2"
               style={{ width: "50px", height: "50px" }}
             >
-              <i className="fas fa-quran text-purple-600 dark:text-purple-400 text-xl"></i>
+              <i className="fas fa-quran text-[hsl(var(--primary))] text-xl"></i>
             </div>
             <h6 className="text-xs text-muted-foreground mb-1">السور المختومة</h6>
-            <h3 className="text-2xl mb-0 font-bold text-purple-600 dark:text-purple-400">
+            <h3 className="text-2xl mb-0 font-bold text-[hsl(var(--primary))]">
               {stats.surahsCompleted}
             </h3>
             <p className="text-xs text-muted-foreground mb-0">من 114 سورة</p>
@@ -361,15 +361,15 @@ export function Dashboard({ compact = false }: DashboardProps) {
 
         {/* أيام متتالية */}
         <div className="shadow-lg card-hover bg-card rounded-xl overflow-hidden">
-          <div style={{ height: "4px", background: "linear-gradient(to right, #f59e0b, #f97316)" }}></div>
+          <div style={{ height: "4px", background: "var(--ink)" }}></div>
           <div className="p-3 text-center">
             <div className="rounded-full bg-muted inline-flex items-center justify-center mb-2"
               style={{ width: "50px", height: "50px" }}
             >
-              <i className="fas fa-fire text-amber-500 text-xl"></i>
+              <i className="fas fa-fire text-[hsl(var(--primary))] text-xl"></i>
             </div>
             <h6 className="text-xs text-muted-foreground mb-1">أيام متتالية</h6>
-            <h3 className="text-2xl mb-0 font-bold text-amber-600 dark:text-amber-400">{stats.streak}</h3>
+            <h3 className="text-2xl mb-0 font-bold text-[hsl(var(--primary))]">{stats.streak}</h3>
             <p className="text-xs text-muted-foreground mb-0">يوم</p>
           </div>
         </div>
@@ -414,10 +414,10 @@ export function Dashboard({ compact = false }: DashboardProps) {
             <div className="rounded-full bg-muted inline-flex items-center justify-center mb-3"
               style={{ width: "60px", height: "60px" }}
             >
-              <i className="fas fa-calendar-alt text-2xl text-purple-600 dark:text-purple-400"></i>
+              <i className="fas fa-calendar-alt text-2xl text-[hsl(var(--primary))]"></i>
             </div>
             <h6 className="text-sm text-muted-foreground mb-1">إجمالي هذا الشهر</h6>
-            <h3 className="text-3xl mb-0 font-bold text-purple-600 dark:text-purple-400">
+            <h3 className="text-3xl mb-0 font-bold text-[hsl(var(--primary))]">
               {stats.monthlyDhikr}
             </h3>
             <p className="text-xs text-muted-foreground mb-0">تسبيحة</p>
@@ -458,7 +458,7 @@ export function Dashboard({ compact = false }: DashboardProps) {
                   : "ابدأ اليوم ليظهر تقدمك المتتالي هنا."}
               </p>
             </div>
-            <div className="rounded-full bg-amber-500/10 px-4 py-2 text-sm font-bold text-amber-600 dark:text-amber-400">
+            <div className="rounded-full bg-[var(--tint)] px-4 py-2 text-sm font-bold text-[hsl(var(--primary))]">
               {nextStreakTarget
                 ? `الهدف القادم: ${nextStreakTarget} أيام`
                 : "حققت كل أهداف الاستمرار"}
@@ -479,7 +479,7 @@ export function Dashboard({ compact = false }: DashboardProps) {
                     }`}
                 >
                   <div className="mb-2 flex items-center justify-between">
-                    <span className={`text-sm font-bold ${achieved ? "text-emerald-600 dark:text-emerald-400" : ""}`}>
+                    <span className={`text-sm font-bold ${achieved ? "text-[hsl(var(--primary))]" : ""}`}>
                       {target} أيام
                     </span>
                     <i className={`fas ${achieved ? "fa-check-circle text-emerald-500" : "fa-circle text-muted-foreground"} text-sm`} />
@@ -490,8 +490,8 @@ export function Dashboard({ compact = false }: DashboardProps) {
                       style={{
                         width: `${progress}%`,
                         background: achieved
-                          ? "linear-gradient(to right, #10b981, #059669)"
-                          : "linear-gradient(to right, #f59e0b, #f97316)",
+                          ? "var(--action)"
+                          : "var(--ink)",
                       }}
                     />
                   </div>
@@ -535,8 +535,8 @@ export function Dashboard({ compact = false }: DashboardProps) {
                     style={{
                       height: `${Math.max((item.value / maxValue) * 100, 5)}%`,
                       background: item.value > 0
-                        ? "linear-gradient(to top, #14b8a6, #06b6d4)"
-                        : "linear-gradient(to top, #e5e7eb, #d1d5db)",
+                        ? "var(--action)"
+                        : "hsl(var(--border))",
                       minHeight: "20px",
                       transition: "all 0.3s",
                     }}
@@ -566,7 +566,7 @@ export function Dashboard({ compact = false }: DashboardProps) {
                   className="h-full rounded-full transition-all duration-500"
                   style={{
                     width: `${Math.min((stats.weeklyDhikr / 100) * 100, 100)}%`,
-                    background: "linear-gradient(to right, #14b8a6, #06b6d4)",
+                    background: "var(--action)",
                   }}
                 />
               </div>
@@ -611,7 +611,7 @@ export function Dashboard({ compact = false }: DashboardProps) {
 
         <div className="shadow-lg card-hover bg-card rounded-xl overflow-hidden p-4">
           <h4 className="text-sm font-bold mb-3 flex items-center gap-2">
-            <i className="fas fa-trophy text-amber-500" />
+            <i className="fas fa-trophy text-[hsl(var(--primary))]" />
             السور المختومة
           </h4>
           <div className="text-center py-2">
@@ -624,7 +624,7 @@ export function Dashboard({ compact = false }: DashboardProps) {
                 className="h-full rounded-full transition-all duration-500"
                 style={{
                   width: `${Math.min((stats.surahsCompleted / 114) * 100, 100)}%`,
-                  background: "linear-gradient(to right, #8b5cf6, #6d28d9)",
+                  background: "var(--action)",
                 }}
               />
             </div>

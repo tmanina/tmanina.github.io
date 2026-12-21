@@ -1,6 +1,8 @@
 "use client"
 
 import * as React from "react"
+import { TmaninaMark } from "@/components/tmanina-mark"
+import { Sun, Moon, LibraryBig } from "lucide-react"
 import dynamic from "next/dynamic"
 import { Header } from "@/components/header"
 import { BottomNav } from "@/components/bottom-nav"
@@ -123,36 +125,24 @@ export function HomeClient() {
 
           <div className="tab-content">
             {activeTab === "home" && (
-              <div className="animate-fade-in home-shell">
+              <div className="animate-fade-in">
                 <div className="flex flex-col gap-4">
-                  <div>
-                    <div className="home-hero-card overflow-hidden rounded-xl shadow-lg">
-                      <div className="home-hero-gradient p-4 text-white md:p-5">
-                        <div className="text-center">
-                          <h1 className="mb-3 text-2xl font-extrabold leading-tight md:text-3xl">
-                            مرحباً بك في تطبيق طمأنينة
-                          </h1>
-
-                          <div className="home-ayah-panel my-3 rounded-lg px-3 py-3">
-                            <p className="mb-1 text-lg font-bold md:text-xl" style={{ lineHeight: '1.7' }}>
-                              {currentAyah.ayah}
-                            </p>
-                            <p className="mb-0 text-xs font-semibold opacity-80">
-                              {currentAyah.source}
-                            </p>
-                          </div>
-
-                          <p className="mb-0 text-sm font-semibold opacity-95 md:text-base">
-                            {showAIFirst ? (
-                              "مع مساعد طمأنينة الذكي للرد على جميع أسئلتك الدينية"
-                            ) : (
-                              "تقرّب إلى الله بالأذكار والعبادات، في مكان واحد"
-                            )}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                  <section className="home-hero-card">
+                    <TmaninaMark ornament className="home-ornament" />
+                    <TmaninaMark ornament className="home-ornament" />
+                    <h1 className="text-sm font-semibold text-[#c3d7ee]">
+                      مرحباً بك في تطبيق طمأنينة
+                    </h1>
+                    <p className="home-verse">{currentAyah.ayah}</p>
+                    <p className="text-xs font-semibold text-[#c3d7ee]">{currentAyah.source}</p>
+                    <p className="mt-4 text-xs leading-relaxed text-[#d6e3f2] md:text-sm">
+                      {showAIFirst ? (
+                        "مع مساعد طمأنينة الذكي للرد على جميع أسئلتك الدينية"
+                      ) : (
+                        "تقرّب إلى الله بالأذكار والعبادات، في مكان واحد"
+                      )}
+                    </p>
+                  </section>
 
                   <div>
                     <HadithSearch />
@@ -161,48 +151,43 @@ export function HomeClient() {
                   <div>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
                       <button
-                        className="home-action-card nav-card-btn"
+                        className="home-action-card"
                         onClick={() => router.push('?view=adhkar-list&id=morning')}
                         type="button"
                       >
-                        <div className="text-center">
-                          <i className="fas fa-sun home-action-icon mb-3 block"></i>
-                          <h5 className="mb-0 font-bold">ورد الصباح</h5>
-                        </div>
+                        <Sun aria-hidden="true" />
+                        ورد الصباح
                       </button>
 
                       <button
-                        className="home-action-card nav-card-btn"
+                        className="home-action-card"
                         onClick={() => router.push('?view=adhkar-list&id=evening')}
                         type="button"
                       >
-                        <div className="text-center">
-                          <i className="fas fa-moon home-action-icon mb-3 block"></i>
-                          <h5 className="mb-0 font-bold">ورد المساء</h5>
-                        </div>
+                        <Moon aria-hidden="true" />
+                        ورد المساء
                       </button>
 
                       <button
-                        className="home-action-card nav-card-btn"
+                        className="home-action-card"
                         onClick={() => setActiveTab("tasbih")}
                         type="button"
                       >
-                        <div className="text-center">
-                          <span className="home-action-emoji mb-3 block">📿</span>
-                          <h5 className="mb-0 font-bold">تسبيح</h5>
-                        </div>
+                        <svg viewBox="0 0 32 32" stroke="currentColor" fill="none" aria-hidden="true">
+                          <circle cx="16" cy="14" r="10" strokeWidth="4" strokeDasharray="0.5 4.74" strokeLinecap="round" />
+                          <path d="M16 24v3m-2 3 2-3 2 3" strokeLinecap="round" />
+                        </svg>
+                        تسبيح
                       </button>
 
                       <button
-                        className="home-action-card nav-card-btn"
+                        className="home-action-card"
                         onClick={() => setActiveTab("media")}
                         type="button"
                       >
                         {showLibraryBadge && (<span className="library-new-badge">جديد</span>)}
-                        <div className="text-center">
-                          <i className="fas fa-photo-video home-action-icon mb-3 block"></i>
-                          <h5 className="mb-0 font-bold">المكتبة</h5>
-                        </div>
+                        <LibraryBig aria-hidden="true" />
+                        المكتبة
                       </button>
                     </div>
                   </div>

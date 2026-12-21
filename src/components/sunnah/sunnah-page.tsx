@@ -138,7 +138,7 @@ export function SunnahPage({ onBack }: { onBack?: () => void }) {
     <div className="space-y-5" data-testid="sunnah-page">
       {/* Header */}
       <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-lg">
-        <div className="bg-gradient-to-br from-teal-600 via-emerald-700 to-teal-800 p-5 text-center text-white md:p-7">
+        <div className="bg-[var(--action)] p-5 text-center text-white md:p-7">
           <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/20 text-2xl shadow-sm backdrop-blur">
             <i className="fas fa-seedling"></i>
           </div>
@@ -190,7 +190,7 @@ export function SunnahPage({ onBack }: { onBack?: () => void }) {
               onClick={() => setActiveCategory(category.key)}
               className={
                 isActive
-                  ? "rounded-full border-0 bg-teal-600 px-4 py-2 text-sm font-bold text-white shadow transition-all hover:bg-teal-700"
+                  ? "rounded-full border-0 bg-[var(--action)] px-4 py-2 text-sm font-bold text-white shadow transition-all hover:bg-[var(--ink)]"
                   : "rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-accent"
               }
             >
@@ -282,7 +282,7 @@ function SunnahCard({
             <i className="fas fa-circle-check me-1"></i>
             {item.categoryAr}
           </span>
-          <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+          <span className="rounded-full bg-[var(--tint)] px-3 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
             <i className="fas fa-bookmark me-1"></i>
             {item.source}
           </span>
@@ -294,7 +294,7 @@ function SunnahCard({
         {/* Description */}
         <div className="mb-3">
           <h4 className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-card-foreground">
-            <i className="fas fa-lightbulb text-amber-500"></i>
+            <i className="fas fa-lightbulb text-[hsl(var(--primary))]"></i>
             فضل وأهمية السنة
           </h4>
           <p className="m-0 text-sm leading-7 text-muted-foreground">{item.description}</p>
@@ -302,7 +302,7 @@ function SunnahCard({
 
         {/* Action */}
         <div className="mb-3 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4 dark:bg-emerald-500/10">
-          <h4 className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+          <h4 className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[hsl(var(--primary))]">
             <i className="fas fa-circle-check"></i>
             كيفية التطبيق العملي
           </h4>
@@ -322,11 +322,11 @@ function SunnahCard({
         {/* Footnote */}
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <span>
-            <i className="fas fa-book-atlas me-1 text-teal-600 dark:text-teal-400"></i>
+            <i className="fas fa-book-atlas me-1 text-[hsl(var(--primary))]"></i>
             المصدر: {item.source}
           </span>
           {item.reward && (
-            <span className="font-semibold text-amber-700 dark:text-amber-300">
+            <span className="font-semibold text-[hsl(var(--primary))]">
               <i className="fas fa-gift me-1"></i>
               الأجر: {item.reward}
             </span>
@@ -343,7 +343,7 @@ function SunnahCard({
             data-testid="sunnah-fav-btn"
             className={
               isFav
-                ? "rounded-full border-0 bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-teal-700"
+                ? "rounded-full border-0 bg-[var(--action)] px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-[var(--ink)]"
                 : "rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-accent"
             }
           >
@@ -365,7 +365,7 @@ function SunnahCard({
             onClick={onShare}
             aria-label="مشاركة السنة"
             data-testid="sunnah-share-btn"
-            className="rounded-full border-0 bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition-all hover:scale-105 hover:bg-teal-700 active:scale-95"
+            className="rounded-full border-0 bg-[var(--action)] px-4 py-2 text-sm font-semibold text-white transition-all hover:scale-105 hover:bg-[var(--ink)] active:scale-95"
           >
             <i className="fas fa-share-nodes me-1"></i>
             مشاركة

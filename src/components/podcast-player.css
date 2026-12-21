@@ -27,7 +27,7 @@
 }
 
 .podcast-title i {
-    color: #a855f7;
+    color: hsl(var(--primary));
     font-size: 1.6rem;
 }
 
@@ -47,12 +47,12 @@
 }
 
 .book-card {
-    background: linear-gradient(145deg, #9333ea 0%, #7c3aed 50%, #6d28d9 100%);
+    background: var(--action);
     border-radius: 16px;
     padding: 1.5rem;
     cursor: pointer;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 4px 15px rgba(147, 51, 234, 0.3);
+    box-shadow: 0 4px 15px rgba(54, 95, 138, 0.3);
     min-height: 200px;
     display: flex;
     flex-direction: column;
@@ -61,7 +61,7 @@
 
 .book-card:hover {
     transform: translateY(-5px);
-    box-shadow: 0 12px 30px rgba(147, 51, 234, 0.4);
+    box-shadow: 0 12px 30px rgba(54, 95, 138, 0.4);
 }
 
 .book-card-header {
@@ -132,7 +132,7 @@
 
 .book-btn {
     background: white;
-    color: #7c3aed;
+    color: hsl(var(--primary));
     border: none;
     padding: 0.75rem 1.5rem;
     border-radius: 25px;
@@ -175,8 +175,8 @@
 
 .back-to-books-btn {
     background: transparent;
-    border: 2px solid #a855f7;
-    color: #a855f7;
+    border: 2px solid var(--action);
+    color: hsl(var(--primary));
     padding: 0.6rem 1.2rem;
     border-radius: 25px;
     font-size: 0.95rem;
@@ -190,7 +190,7 @@
 }
 
 .back-to-books-btn:hover {
-    background: #a855f7;
+    background: var(--action);
     color: white;
 }
 
@@ -200,9 +200,9 @@
     align-items: flex-start;
     margin-bottom: 1.5rem;
     padding: 1.5rem;
-    background: linear-gradient(145deg, #9333ea 0%, #7c3aed 100%);
+    background: var(--action);
     border-radius: 16px;
-    box-shadow: 0 4px 20px rgba(147, 51, 234, 0.3);
+    box-shadow: 0 4px 20px rgba(54, 95, 138, 0.3);
 }
 
 .current-book-icon {
@@ -264,8 +264,8 @@
 
 .search-input:focus {
     outline: none;
-    border-color: #a855f7;
-    box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.1);
+    border-color: hsl(var(--primary));
+    box-shadow: 0 0 0 3px rgba(54, 95, 138, 0.1);
 }
 
 .search-input::placeholder {
@@ -301,12 +301,12 @@
 }
 
 .favorites-filter-btn:hover {
-    border-color: #ec4899;
-    color: #ec4899;
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
 }
 
 .favorites-filter-btn.active {
-    background: linear-gradient(135deg, #ec4899 0%, #f43f5e 100%);
+    background: var(--action);
     border-color: transparent;
     color: white;
 }
@@ -332,13 +332,13 @@
 }
 
 .episode-favorite-btn:hover {
-    color: #ec4899;
-    border-color: #ec4899;
+    color: hsl(var(--primary));
+    border-color: hsl(var(--primary));
     transform: scale(1.1);
 }
 
 .episode-favorite-btn.active {
-    background: linear-gradient(135deg, #ec4899 0%, #f43f5e 100%);
+    background: var(--action);
     border-color: transparent;
     color: white;
     animation: heartPulse 0.3s ease;
@@ -383,8 +383,8 @@
 }
 
 .episode-card.playing {
-    border-color: #a855f7;
-    box-shadow: 0 4px 20px rgba(168, 85, 247, 0.2);
+    border-color: hsl(var(--primary));
+    box-shadow: 0 4px 20px rgba(54, 95, 138, 0.2);
 }
 
 .episode-header {
@@ -397,13 +397,13 @@
 }
 
 .episode-header:hover {
-    background: rgba(168, 85, 247, 0.05);
+    background: rgba(54, 95, 138, 0.05);
 }
 
 .episode-number {
     width: 40px;
     height: 40px;
-    background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%);
+    background: var(--action);
     color: white;
     border-radius: 10px;
     display: flex;
@@ -429,7 +429,7 @@
 .episode-play-btn {
     width: 44px;
     height: 44px;
-    background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%);
+    background: var(--action);
     color: white;
     border: none;
     border-radius: 50%;
@@ -443,7 +443,7 @@
 
 .episode-play-btn:hover {
     transform: scale(1.1);
-    box-shadow: 0 4px 15px rgba(168, 85, 247, 0.4);
+    box-shadow: 0 4px 15px rgba(54, 95, 138, 0.4);
 }
 
 .episode-play-btn i {
@@ -451,7 +451,7 @@
 }
 
 .episode-card.playing .episode-play-btn {
-    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    background: #a23e4c;
 }
 
 /* Wrapper to crop the embed and show only progress bar */
@@ -494,7 +494,7 @@
 }
 
 .player-hint i {
-    color: #a855f7;
+    color: hsl(var(--primary));
 }
 
 /* Dark Mode Support - Using theme CSS variables */
@@ -510,7 +510,7 @@
 }
 
 .dark .episode-card.playing {
-    border-color: var(--gold, #d4a574);
+    border-color: hsl(var(--primary));
 }
 
 .dark .search-input {
@@ -520,8 +520,8 @@
 }
 
 .dark .search-input:focus {
-    border-color: #a855f7;
-    box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.1);
+    border-color: hsl(var(--primary));
+    box-shadow: 0 0 0 3px rgba(54, 95, 138, 0.1);
 }
 
 .dark .episode-header:hover {
@@ -535,8 +535,8 @@
 }
 
 .dark .favorites-filter-btn:hover {
-    border-color: #d4a574;
-    color: #d4a574;
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
 }
 
 .dark .episode-favorite-btn {
@@ -545,8 +545,8 @@
 }
 
 .dark .episode-favorite-btn:hover {
-    border-color: #d4a574;
-    color: #d4a574;
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
 }
 
 /* Responsive */

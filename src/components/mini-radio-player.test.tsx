@@ -17,7 +17,7 @@ function OtherRadio() {
 }
 
 async function startRadio() {
-    fireEvent.click(screen.getAllByRole("button", { name: "تشغيل الراديو" })[0])
+    fireEvent.click(screen.getByRole("button", { name: "تشغيل الراديو" }))
     await act(async () => { await Promise.resolve() })
 }
 
@@ -67,7 +67,7 @@ describe("MiniRadioPlayer reconnects live streams", () => {
         await startRadio()
 
         fireEvent.pause(audio)
-        expect(screen.getAllByRole("button", { name: "إيقاف الراديو" })).toHaveLength(2)
+        expect(screen.getByRole("button", { name: "إيقاف الراديو" })).toBeInTheDocument()
         await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
         expect(play).toHaveBeenCalledTimes(2)
     })
@@ -77,14 +77,14 @@ describe("MiniRadioPlayer reconnects live streams", () => {
         await startRadio()
 
         fireEvent.ended(audio)
-        fireEvent.click(screen.getAllByRole("button", { name: "إيقاف الراديو" })[0])
+        fireEvent.click(screen.getByRole("button", { name: "إيقاف الراديو" }))
         await act(async () => { await vi.advanceTimersByTimeAsync(12000) })
         expect(play).toHaveBeenCalledTimes(1)
 
-        fireEvent.click(screen.getAllByRole("button", { name: "تشغيل الراديو" })[0])
+        fireEvent.click(screen.getByRole("button", { name: "تشغيل الراديو" }))
         await act(async () => { await Promise.resolve() })
         fireEvent.ended(audio)
-        fireEvent.click(screen.getAllByRole("button", { name: "المنشاوي" })[0])
+        fireEvent.click(screen.getByRole("button", { name: "المنشاوي" }))
         fireEvent.pause(audio)
         await act(async () => { await vi.advanceTimersByTimeAsync(12000) })
         expect(play).toHaveBeenCalledTimes(3)
@@ -129,7 +129,7 @@ describe("MiniRadioPlayer reconnects live streams", () => {
         await act(async () => { await vi.advanceTimersByTimeAsync(40000) })
         expect(play).toHaveBeenCalledTimes(6)
         expect(screen.getByText("تعذر إعادة الاتصال بالراديو، اضغط للتشغيل مجددًا")).toBeInTheDocument()
-        expect(screen.getAllByRole("button", { name: "تشغيل الراديو" })).toHaveLength(2)
+        expect(screen.getByRole("button", { name: "تشغيل الراديو" })).toBeInTheDocument()
     })
 
     it("lets the lock screen pause cancel a pending reconnect", async () => {
@@ -144,6 +144,6 @@ describe("MiniRadioPlayer reconnects live streams", () => {
 
         await act(async () => { await vi.advanceTimersByTimeAsync(12000) })
         expect(play).toHaveBeenCalledTimes(1)
-        expect(screen.getAllByRole("button", { name: "تشغيل الراديو" })).toHaveLength(2)
+        expect(screen.getByRole("button", { name: "تشغيل الراديو" })).toBeInTheDocument()
     })
 })

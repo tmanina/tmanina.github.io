@@ -84,18 +84,18 @@ export function MediaPage() {
                         {/* رقية شرعية */}
                         <div>
                             <div
-                                className="transition-all duration-300 ease-out border-0 overflow-hidden h-full cursor-pointer group shadow bg-card rounded-2xl hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+                                className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]"
                                 onClick={() => handleSectionChange('ruqyah')}
                             >
-                                <div className="p-10 max-md:p-8 border-0 relative text-center bg-gradient-to-br from-purple-500 to-purple-700">
-                                    {showNewBadge && (<span className="absolute top-2 end-2 bg-red-500 text-white text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>)}
-                                    <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md">
+                                <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                    {showNewBadge && (<span className="absolute top-2 end-2 bg-[var(--tint)] text-[hsl(var(--primary))] text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>)}
+                                    <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                         <i className="fas fa-book-medical"></i>
                                     </div>
-                                    <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">رقية شرعية</h3>
-                                    <p className="text-white/95 text-sm mt-1.5 font-medium mb-4">آيات وأدعية الرقية الشرعية</p>
-                                    <button className="bg-white text-purple-700 border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50" type="button">
-                                        <i className="fas fa-folder-open ms-2"></i>
+                                    <h3 className="text-xl font-bold text-foreground">رقية شرعية</h3>
+                                    <p className="text-muted-foreground text-sm mt-1.5 font-medium mb-4">آيات وأدعية الرقية الشرعية</p>
+                                    <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                        <i className="fas fa-folder-open"></i>
                                         عرض المحتوى
                                     </button>
                                 </div>
@@ -105,18 +105,18 @@ export function MediaPage() {
                         {/* صوتيات */}
                         <div>
                             <div
-                                className="transition-all duration-300 ease-out border-0 overflow-hidden h-full cursor-pointer group shadow bg-card rounded-2xl hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+                                className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]"
                                 onClick={() => handleSectionChange('audio')}
                             >
-                                <div className="p-10 max-md:p-8 border-0 relative text-center bg-gradient-to-br from-emerald-400 to-emerald-600">
-                                    {showNewBadge && (<span className="absolute top-2 end-2 bg-red-500 text-white text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>)}
-                                    <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md">
+                                <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                    {showNewBadge && (<span className="absolute top-2 end-2 bg-[var(--tint)] text-[hsl(var(--primary))] text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>)}
+                                    <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                         <i className="fas fa-headphones"></i>
                                     </div>
-                                    <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">قرآن كريم - صوتي</h3>
-                                    <p className="text-white/95 text-sm mt-1.5 font-medium mb-4">استمع للقرآن بأصوات القراء</p>
-                                    <button className="bg-white text-emerald-600 border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50" type="button">
-                                        <i className="fas fa-play ms-2"></i>
+                                    <h3 className="text-xl font-bold text-foreground">قرآن كريم - صوتي</h3>
+                                    <p className="text-muted-foreground text-sm mt-1.5 font-medium mb-4">استمع للقرآن بأصوات القراء</p>
+                                    <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                        <i className="fas fa-play"></i>
                                         استماع الآن
                                     </button>
                                 </div>
@@ -126,33 +126,33 @@ export function MediaPage() {
                         {/* موسوعة الأحاديث النبوية */}
                         <div>
                             <div
-                                className="transition-all duration-300 ease-out border-0 overflow-hidden h-full cursor-pointer group shadow bg-card rounded-2xl hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+                                className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]"
                                 onClick={() => handleSectionChange('hadiths')}
                             >
-                                <div className="p-10 max-md:p-8 border-0 relative text-center bg-gradient-to-br from-amber-500 via-amber-600 to-amber-700">
-                                    <span className="absolute top-2 end-2 bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-lg z-10 shadow-sm">
+                                <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                    <span className="absolute top-2 end-2 bg-[var(--tint)] text-foreground text-xs font-bold px-2.5 py-1 rounded-lg z-10 shadow-sm">
                                         موسوعة شاملة
                                     </span>
-                                    <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-4 backdrop-blur-md shadow-md group-hover:scale-105 transition-transform duration-300">
+                                    <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                         <i className="fas fa-book-quran"></i>
                                     </div>
-                                    <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">موسوعة الأحاديث النبوية</h3>
-                                    <p className="text-white/95 text-xs sm:text-sm mt-2 font-medium mb-3 leading-relaxed">
+                                    <h3 className="text-xl font-bold text-foreground">موسوعة الأحاديث النبوية</h3>
+                                    <p className="text-muted-foreground text-xs sm:text-sm mt-2 font-medium mb-3 leading-relaxed">
                                         صحيح البخاري ومسلم، رياض الصالحين، الأربعون النووية بالشرح، وبحث الدرر السنية
                                     </p>
                                     <div className="flex flex-wrap items-center justify-center gap-1.5 mb-4">
-                                        <span className="bg-white/20 text-white text-[11px] px-2.5 py-0.5 rounded-full font-semibold backdrop-blur-sm">
+                                        <span className="bg-[var(--tint)] text-foreground text-[11px] px-2.5 py-0.5 rounded-full font-semibold backdrop-blur-sm">
                                             39,000+ حديث
                                         </span>
-                                        <span className="bg-white/20 text-white text-[11px] px-2.5 py-0.5 rounded-full font-semibold backdrop-blur-sm">
+                                        <span className="bg-[var(--tint)] text-foreground text-[11px] px-2.5 py-0.5 rounded-full font-semibold backdrop-blur-sm">
                                             الأربعون النووية
                                         </span>
-                                        <span className="bg-white/20 text-white text-[11px] px-2.5 py-0.5 rounded-full font-semibold backdrop-blur-sm">
+                                        <span className="bg-[var(--tint)] text-foreground text-[11px] px-2.5 py-0.5 rounded-full font-semibold backdrop-blur-sm">
                                             الشرح والفوائد
                                         </span>
                                     </div>
-                                    <button className="bg-white text-amber-700 border-0 rounded-full px-6 py-2.5 font-bold text-sm shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50" type="button">
-                                        <i className="fas fa-book-open ms-2"></i>
+                                    <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                        <i className="fas fa-book-open"></i>
                                         تصفح الموسوعة
                                     </button>
                                 </div>
@@ -162,18 +162,18 @@ export function MediaPage() {
                         {/* القرآن الكريم - Hidden until update */}
                         {/* <div className="col-12 col-md-6 col-xl-3">
                             <div
-                                className="transition-all duration-300 ease-out border-0 overflow-hidden h-full cursor-pointer group shadow hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+                                className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]"
                                 onClick={() => handleSectionChange('quran')}
                             >
-                                <div className="p-10 max-md:p-8 border-0 relative text-center bg-gradient-to-br from-emerald-400 to-emerald-600">
-                                    {showNewBadge && (<span className="absolute top-2 end-2 bg-red-500 text-white text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>)}
-                                    <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md">
+                                <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                    {showNewBadge && (<span className="absolute top-2 end-2 bg-[var(--tint)] text-[hsl(var(--primary))] text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>)}
+                                    <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                         <i className="fas fa-quran"></i>
                                     </div>
-                                    <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">المصحف الشريف</h3>
-                                    <p className="text-white/95 text-sm mt-1.5 font-medium mb-4">قراءة بنظام الصفحات</p>
-                                    <button className="bg-white text-emerald-600 border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50" type="button">
-                                        <i className="fas fa-folder-open ms-2"></i>
+                                    <h3 className="text-xl font-bold text-foreground">المصحف الشريف</h3>
+                                    <p className="text-muted-foreground text-sm mt-1.5 font-medium mb-4">قراءة بنظام الصفحات</p>
+                                    <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                        <i className="fas fa-folder-open"></i>
                                         عرض المحتوى
                                     </button>
                                 </div>
@@ -183,18 +183,18 @@ export function MediaPage() {
                         {/* المصحف الرقمي - صور */}
                         <div>
                             <div
-                                className="transition-all duration-300 ease-out border-0 overflow-hidden h-full cursor-pointer group shadow bg-card rounded-2xl hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+                                className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]"
                                 onClick={() => handleSectionChange('mushaf')}
                             >
-                                <div className="p-10 max-md:p-8 border-0 relative text-center bg-gradient-to-br from-emerald-600 to-emerald-800">
-                                    <span className="absolute top-2 end-2 bg-red-500 text-white text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>
-                                    <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md">
+                                <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                    <span className="absolute top-2 end-2 bg-[var(--tint)] text-[hsl(var(--primary))] text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>
+                                    <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                         <i className="fas fa-image"></i>
                                     </div>
-                                    <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">المصحف الرقمي</h3>
-                                    <p className="text-white/95 text-sm mt-1.5 font-medium mb-4">صور 100% مطابقة للمطبوع</p>
-                                    <button className="bg-white text-emerald-800 border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50" type="button">
-                                        <i className="fas fa-eye ms-2"></i>
+                                    <h3 className="text-xl font-bold text-foreground">المصحف الرقمي</h3>
+                                    <p className="text-muted-foreground text-sm mt-1.5 font-medium mb-4">صور 100% مطابقة للمطبوع</p>
+                                    <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                        <i className="fas fa-eye"></i>
                                         عرض المصحف
                                     </button>
                                 </div>
@@ -204,18 +204,18 @@ export function MediaPage() {
                         {/* مصحف مع التفسير */}
                         <div>
                             <div
-                                className="transition-all duration-300 ease-out border-0 overflow-hidden h-full cursor-pointer group shadow bg-card rounded-2xl hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+                                className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]"
                                 onClick={() => handleSectionChange('mushaf-tafsir')}
                             >
-                                <div className="p-10 max-md:p-8 border-0 relative text-center bg-gradient-to-br from-[#1a5c3a] to-[#0d3d24]">
-                                    <span className="absolute top-2 end-2 bg-red-500 text-white text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>
-                                    <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md">
+                                <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                    <span className="absolute top-2 end-2 bg-[var(--tint)] text-[hsl(var(--primary))] text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>
+                                    <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                         <i className="fas fa-book"></i>
                                     </div>
-                                    <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">مصحف مع التفسير</h3>
-                                    <p className="text-white/95 text-sm mt-1.5 font-medium mb-4">تفسير ابن كثير، الطبري، السعدي، الميسّر</p>
-                                    <button className="bg-white text-[#1a5c3a] border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50" type="button">
-                                        <i className="fas fa-book-open ms-2"></i>
+                                    <h3 className="text-xl font-bold text-foreground">مصحف مع التفسير</h3>
+                                    <p className="text-muted-foreground text-sm mt-1.5 font-medium mb-4">تفسير ابن كثير، الطبري، السعدي، الميسّر</p>
+                                    <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                        <i className="fas fa-book-open"></i>
                                         قراءة مع التفسير
                                     </button>
                                 </div>
@@ -225,18 +225,18 @@ export function MediaPage() {
                         {/* مكتبة الأدعية */}
                         <div>
                             <div
-                                className="transition-all duration-300 ease-out border-0 overflow-hidden h-full cursor-pointer group shadow bg-card rounded-2xl hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+                                className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]"
                                 onClick={() => handleSectionChange('dua')}
                             >
-                                <div className="p-10 max-md:p-8 border-0 relative text-center bg-gradient-to-br from-[#d4a574] to-[#7d9d7f]">
-                                    <span className="absolute top-2 end-2 bg-red-500 text-white text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>
-                                    <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md">
+                                <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                    <span className="absolute top-2 end-2 bg-[var(--tint)] text-[hsl(var(--primary))] text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>
+                                    <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                         <i className="fas fa-hands-praying"></i>
                                     </div>
-                                    <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">مكتبة الأدعية</h3>
-                                    <p className="text-white/95 text-sm mt-1.5 font-medium mb-4">أدعية مأثورة مقسمة (السفر، المطر، الطعام، الإفطار)</p>
-                                    <button className="bg-white text-[#7d9d7f] border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50" type="button">
-                                        <i className="fas fa-book-open ms-2"></i>
+                                    <h3 className="text-xl font-bold text-foreground">مكتبة الأدعية</h3>
+                                    <p className="text-muted-foreground text-sm mt-1.5 font-medium mb-4">أدعية مأثورة مقسمة (السفر، المطر، الطعام، الإفطار)</p>
+                                    <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                        <i className="fas fa-book-open"></i>
                                         عرض الأدعية
                                     </button>
                                 </div>
@@ -246,18 +246,18 @@ export function MediaPage() {
                         {/* أسماء الله الحسنى */}
                         <div>
                             <div
-                                className="transition-all duration-300 ease-out border-0 overflow-hidden h-full cursor-pointer group shadow bg-card rounded-2xl hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+                                className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]"
                                 onClick={() => handleSectionChange('asmaa')}
                             >
-                                <div className="p-10 max-md:p-8 border-0 relative text-center bg-gradient-to-br from-[#667eea] to-[#764ba2]">
-                                    <span className="absolute top-2 end-2 bg-red-500 text-white text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>
-                                    <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md">
+                                <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                    <span className="absolute top-2 end-2 bg-[var(--tint)] text-[hsl(var(--primary))] text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>
+                                    <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                         <i className="fas fa-dove"></i>
                                     </div>
-                                    <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">أسماء الله الحسنى</h3>
-                                    <p className="text-white/95 text-sm mt-1.5 font-medium mb-4">99 اسماً مع معانيها وتسبيح</p>
-                                    <button className="bg-white text-[#764ba2] border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50" type="button">
-                                        <i className="fas fa-book-open ms-2"></i>
+                                    <h3 className="text-xl font-bold text-foreground">أسماء الله الحسنى</h3>
+                                    <p className="text-muted-foreground text-sm mt-1.5 font-medium mb-4">99 اسماً مع معانيها وتسبيح</p>
+                                    <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                        <i className="fas fa-book-open"></i>
                                         عرض الأسماء
                                     </button>
                                 </div>
@@ -267,20 +267,20 @@ export function MediaPage() {
                         {/* السنن المهجورة */}
                         <div>
                             <div
-                                className="transition-all duration-300 ease-out border-0 overflow-hidden h-full cursor-pointer group shadow bg-card rounded-2xl hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+                                className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]"
                                 onClick={() => handleSectionChange('sunnah')}
                             >
-                                <div className="p-10 max-md:p-8 border-0 relative text-center bg-gradient-to-br from-teal-600 via-emerald-700 to-teal-800">
-                                    <span className="absolute top-2 end-2 bg-amber-500 text-white text-xs font-bold px-2.5 py-1 rounded-lg z-10 shadow-sm">
+                                <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                    <span className="absolute top-2 end-2 bg-[var(--tint)] text-foreground text-xs font-bold px-2.5 py-1 rounded-lg z-10 shadow-sm">
                                         إحياء السنة
                                     </span>
-                                    <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md group-hover:scale-105 transition-transform duration-300">
+                                    <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                         <i className="fas fa-seedling"></i>
                                     </div>
-                                    <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">السنن المهجورة</h3>
-                                    <p className="text-white/95 text-sm mt-1.5 font-medium mb-4">إحياء السنن النبوية الثابتة في اليوم والليلة مع كيفية تطبيقها وأجرها</p>
-                                    <button className="bg-white text-teal-800 border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50" type="button">
-                                        <i className="fas fa-seedling ms-2"></i>
+                                    <h3 className="text-xl font-bold text-foreground">السنن المهجورة</h3>
+                                    <p className="text-muted-foreground text-sm mt-1.5 font-medium mb-4">إحياء السنن النبوية الثابتة في اليوم والليلة مع كيفية تطبيقها وأجرها</p>
+                                    <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                        <i className="fas fa-seedling"></i>
                                         تصفح السنن
                                     </button>
                                 </div>
@@ -290,18 +290,18 @@ export function MediaPage() {
                         {/* قصص الأنبياء */}
                         <div>
                             <div
-                                className="transition-all duration-300 ease-out border-0 overflow-hidden h-full cursor-pointer group shadow bg-card rounded-2xl hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+                                className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]"
                                 onClick={() => handleSectionChange('prophets')}
                             >
-                                <div className="p-10 max-md:p-8 border-0 relative text-center bg-gradient-to-br from-amber-600 via-amber-700 to-emerald-800">
-                                    <span className="absolute top-2 end-2 bg-emerald-500 text-white text-sm font-semibold px-2 py-1 rounded-lg z-10 shadow-sm">جديد</span>
-                                    <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md">
+                                <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                    <span className="absolute top-2 end-2 bg-[var(--tint)] text-foreground text-sm font-semibold px-2 py-1 rounded-lg z-10 shadow-sm">جديد</span>
+                                    <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                         <i className="fas fa-book-open-reader"></i>
                                     </div>
-                                    <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">قصص الأنبياء</h3>
-                                    <p className="text-white/95 text-sm mt-1.5 font-medium mb-4">سير وعِبر الأنبياء والمرسلين</p>
-                                    <button className="bg-white text-amber-800 border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50" type="button">
-                                        <i className="fas fa-book-open ms-2"></i>
+                                    <h3 className="text-xl font-bold text-foreground">قصص الأنبياء</h3>
+                                    <p className="text-muted-foreground text-sm mt-1.5 font-medium mb-4">سير وعِبر الأنبياء والمرسلين</p>
+                                    <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                        <i className="fas fa-book-open"></i>
                                         تصفح القصص
                                     </button>
                                 </div>
@@ -311,18 +311,18 @@ export function MediaPage() {
                         {/* راديو */}
                         <div>
                             <div
-                                className="transition-all duration-300 ease-out border-0 overflow-hidden h-full cursor-pointer group shadow bg-card rounded-2xl hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+                                className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]"
                                 onClick={() => handleSectionChange('radio')}
                             >
-                                <div className="p-10 max-md:p-8 border-0 relative text-center bg-gradient-to-br from-blue-500 to-blue-700">
-                                    {showNewBadge && (<span className="absolute top-2 end-2 bg-red-500 text-white text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>)}
-                                    <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md">
+                                <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                    {showNewBadge && (<span className="absolute top-2 end-2 bg-[var(--tint)] text-[hsl(var(--primary))] text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>)}
+                                    <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                         <i className="fas fa-broadcast-tower"></i>
                                     </div>
-                                    <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">راديو</h3>
-                                    <p className="text-white/95 text-sm mt-1.5 font-medium mb-4">إذاعات القرآن الكريم مباشرة</p>
-                                    <button className="bg-white text-blue-700 border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50" type="button">
-                                        <i className="fas fa-play ms-2"></i>
+                                    <h3 className="text-xl font-bold text-foreground">راديو</h3>
+                                    <p className="text-muted-foreground text-sm mt-1.5 font-medium mb-4">إذاعات القرآن الكريم مباشرة</p>
+                                    <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                        <i className="fas fa-play"></i>
                                         استماع الآن
                                     </button>
                                 </div>
@@ -332,18 +332,18 @@ export function MediaPage() {
                         {/* صور من حياة الصحابة */}
                         <div>
                             <div
-                                className="transition-all duration-300 ease-out border-0 overflow-hidden h-full cursor-pointer group shadow bg-card rounded-2xl hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+                                className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]"
                                 onClick={() => handleSectionChange('sahaba')}
                             >
-                                <div className="p-10 max-md:p-8 border-0 relative text-center bg-gradient-to-br from-orange-300 to-orange-500">
-                                    {showNewBadge && (<span className="absolute top-2 end-2 bg-red-500 text-white text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>)}
-                                    <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md">
+                                <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                    {showNewBadge && (<span className="absolute top-2 end-2 bg-[var(--tint)] text-[hsl(var(--primary))] text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>)}
+                                    <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                         <i className="fas fa-users"></i>
                                     </div>
-                                    <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">حياه الصحابة</h3>
-                                    <p className="text-white/95 text-sm mt-1.5 font-medium mb-4">قصص ومواقف من حياة الصحابة</p>
-                                    <button className="bg-white text-orange-500 border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50" type="button">
-                                        <i className="fas fa-play ms-2"></i>
+                                    <h3 className="text-xl font-bold text-foreground">حياه الصحابة</h3>
+                                    <p className="text-muted-foreground text-sm mt-1.5 font-medium mb-4">قصص ومواقف من حياة الصحابة</p>
+                                    <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                        <i className="fas fa-play"></i>
                                         استماع الآن
                                     </button>
                                 </div>
@@ -353,18 +353,18 @@ export function MediaPage() {
                         {/* بودكاست */}
                         <div>
                             <div
-                                className="transition-all duration-300 ease-out border-0 overflow-hidden h-full cursor-pointer group shadow bg-card rounded-2xl hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+                                className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]"
                                 onClick={() => handleSectionChange('podcast')}
                             >
-                                <div className="p-10 max-md:p-8 border-0 relative text-center bg-gradient-to-br from-purple-500 to-purple-700">
-                                    <span className="absolute top-2 end-2 bg-red-500 text-white text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>
-                                    <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md">
+                                <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                    <span className="absolute top-2 end-2 bg-[var(--tint)] text-[hsl(var(--primary))] text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>
+                                    <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                         <i className="fas fa-podcast"></i>
                                     </div>
-                                    <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">بودكاست</h3>
-                                    <p className="text-white/95 text-sm mt-1.5 font-medium mb-4">مناقشة و تبسيط كتب التراث الديني</p>
-                                    <button className="bg-white text-purple-700 opacity-70 border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50" type="button">
-                                        <i className="fas fa-play ms-2"></i>
+                                    <h3 className="text-xl font-bold text-foreground">بودكاست</h3>
+                                    <p className="text-muted-foreground text-sm mt-1.5 font-medium mb-4">مناقشة و تبسيط كتب التراث الديني</p>
+                                    <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                        <i className="fas fa-play"></i>
                                         استماع الآن
                                     </button>
                                 </div>
@@ -374,16 +374,16 @@ export function MediaPage() {
                         {/* فيديو - قريباً */}
                         <div>
                             <div className="transition-all duration-300 ease-out border-0 overflow-hidden h-full cursor-not-allowed opacity-60 shadow bg-card rounded-2xl">
-                                <div className="p-10 max-md:p-8 border-0 relative text-center bg-gradient-to-br from-gray-500 to-gray-700">
-                                    {showNewBadge && (<span className="absolute top-2 end-2 bg-red-500 text-white text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>)}
+                                <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                    {showNewBadge && (<span className="absolute top-2 end-2 bg-[var(--tint)] text-[hsl(var(--primary))] text-sm font-semibold px-2 py-1 rounded-lg z-10">جديد</span>)}
                                     <span className="absolute top-4 end-4 bg-white/90 text-gray-500 px-4 py-1.5 rounded-full text-xs font-semibold">قريباً</span>
-                                    <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md">
+                                    <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                         <i className="fas fa-video"></i>
                                     </div>
-                                    <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">فيديو</h3>
-                                    <p className="text-white/95 text-sm mt-1.5 font-medium mb-4">مقاطع فيديو إسلامية</p>
-                                    <button className="bg-white text-gray-700 border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50" type="button" disabled>
-                                        <i className="fas fa-folder ms-2"></i>
+                                    <h3 className="text-xl font-bold text-foreground">فيديو</h3>
+                                    <p className="text-muted-foreground text-sm mt-1.5 font-medium mb-4">مقاطع فيديو إسلامية</p>
+                                    <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button" disabled>
+                                        <i className="fas fa-folder"></i>
                                         قريباً
                                     </button>
                                 </div>
@@ -393,17 +393,17 @@ export function MediaPage() {
                         {/* بث مباشر */}
                         <div>
                             <div
-                                className="transition-all duration-300 ease-out border-0 overflow-hidden h-full cursor-pointer group shadow bg-card rounded-2xl hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+                                className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]"
                                 onClick={() => handleSectionChange('live')}
                             >
-                                <div className="p-10 max-md:p-8 border-0 relative text-center bg-gradient-to-br from-red-500 to-red-700">
-                                    <div className="w-20 h-20 max-md:w-[70px] max-md:h-[70px] bg-white/25 rounded-full flex items-center justify-center text-3xl max-md:text-2xl mx-auto mb-5 backdrop-blur-md shadow-md">
+                                <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
+                                    <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
                                         <i className="fas fa-video"></i>
                                     </div>
-                                    <h3 className="text-white text-2xl max-md:text-xl font-bold m-0 shadow-[0_2px_4px_rgba(0,0,0,0.15)]">بث مباشر</h3>
-                                    <p className="text-white/95 text-sm mt-1.5 font-medium mb-4">الحرم المكي - بث مباشر على مدار الساعة</p>
-                                    <button className="bg-white text-red-600 border-0 rounded-full px-5 py-3 font-semibold text-base shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50" type="button">
-                                        <i className="fas fa-play ms-2"></i>
+                                    <h3 className="text-xl font-bold text-foreground">بث مباشر</h3>
+                                    <p className="text-muted-foreground text-sm mt-1.5 font-medium mb-4">الحرم المكي - بث مباشر على مدار الساعة</p>
+                                    <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
+                                        <i className="fas fa-play"></i>
                                         مشاهدة الآن
                                     </button>
                                 </div>
@@ -420,7 +420,7 @@ export function MediaPage() {
                         variant="outline"
                         className="rounded-full mb-4"
                     >
-                        <i className="fas fa-arrow-right ms-2"></i>
+                        <i className="fas fa-arrow-right"></i>
                         رجوع للمكتبة
                     </Button>
 

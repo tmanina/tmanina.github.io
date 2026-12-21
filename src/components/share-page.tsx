@@ -123,7 +123,7 @@ export function SharePage() {
                                     type="button"
                                     onClick={handleShareImage}
                                     disabled={isCreatingImage}
-                                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full border-0 bg-gradient-to-r from-[#2b5a4b] to-[#d4a574] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-70"
+                                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full border-0 bg-[var(--action)] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-70"
                                 >
                                     <i className={`fas ${isCreatingImage ? "fa-spinner fa-spin" : "fa-image"}`} />
                                     <span>{isCreatingImage ? "جاري إنشاء الصورة..." : "إنشاء ومشاركة الصورة"}</span>

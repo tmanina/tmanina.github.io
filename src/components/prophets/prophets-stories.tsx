@@ -179,7 +179,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
         /* ================= OVERVIEW LIST VIEW ================= */
         <>
           {/* Hero Banner */}
-          <div className="rounded-2xl p-6 md:p-8 text-white mb-8 shadow-lg text-center relative overflow-hidden bg-gradient-to-br from-amber-600 via-amber-700 to-emerald-800">
+          <div className="rounded-2xl p-6 md:p-8 text-white mb-8 shadow-lg text-center relative overflow-hidden bg-[var(--action)]">
             <div className="absolute -top-10 -left-10 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
             <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
 
@@ -281,7 +281,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
                     {/* Top Decor Line */}
                     <div
                       className="absolute top-0 inset-x-0 h-1.5 opacity-80 group-hover:opacity-100 transition-opacity"
-                      style={{ background: prophet.gradient }}
+                      style={{ background: "var(--action)" }}
                     ></div>
 
                     <div>
@@ -290,7 +290,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
                         <div className="flex items-center gap-3">
                           <div
                             className="size-12 rounded-xl flex items-center justify-center text-white text-xl shadow-md shrink-0"
-                            style={{ background: prophet.gradient }}
+                            style={{ background: "var(--action)" }}
                           >
                             <i className={`fas ${prophet.icon}`}></i>
                           </div>
@@ -323,10 +323,10 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
                     {/* Footer Info */}
                     <div className="pt-3 border-t border-border/60 flex items-center justify-between text-xs font-semibold text-muted-foreground">
                       <span className="flex items-center gap-1.5">
-                        <i className="fas fa-quran text-amber-500"></i>
+                        <i className="fas fa-quran text-[hsl(var(--primary))]"></i>
                         <span>ذُكر {prophet.quranMentionCount} مرة</span>
                       </span>
-                      <span className="text-amber-600 dark:text-amber-400 flex items-center gap-1 group-hover:translate-x-[-2px] transition-transform">
+                      <span className="text-[hsl(var(--primary))] flex items-center gap-1 group-hover:translate-x-[-2px] transition-transform">
                         قراءة القصة <i className="fas fa-chevron-left text-[10px]"></i>
                       </span>
                     </div>
@@ -342,7 +342,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
           {/* Hero Banner for Selected Prophet */}
           <div
             className="rounded-2xl p-6 md:p-8 text-white shadow-xl relative overflow-hidden"
-            style={{ background: selectedProphet.gradient }}
+            style={{ background: "var(--action)" }}
           >
             <div className="absolute top-0 end-0 translate-x-8 -translate-y-8 size-48 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
 
@@ -392,7 +392,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
           {selectedProphet.heritageSources && selectedProphet.heritageSources.length > 0 && (
             <div className="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs">
               <div className="flex items-center gap-3">
-                <div className="size-10 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 text-lg">
+                <div className="size-10 rounded-xl bg-amber-500/15 text-[hsl(var(--primary))] flex items-center justify-center shrink-0 text-lg">
                   <i className="fas fa-book-bookmark"></i>
                 </div>
                 <div>
@@ -406,7 +406,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
                     key={idx}
                     className="inline-flex items-center gap-1.5 bg-card border border-border/80 px-2.5 py-1 rounded-lg text-xs font-semibold text-foreground shadow-2xs"
                   >
-                    <i className="fas fa-feather-pointed text-[10px] text-amber-500"></i>
+                    <i className="fas fa-feather-pointed text-[10px] text-[hsl(var(--primary))]"></i>
                     {source}
                   </span>
                 ))}
@@ -417,7 +417,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
           {/* Key Verses Card */}
           {selectedProphet.keyVerses.length > 0 && (
             <div className="bg-card border border-border rounded-2xl p-5 shadow-sm">
-              <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-bold text-sm mb-3">
+              <div className="flex items-center gap-2 text-[hsl(var(--primary))] font-bold text-sm mb-3">
                 <i className="fas fa-quran"></i>
                 <span>شواهد من آيات الذكر الحكيم</span>
               </div>
@@ -456,7 +456,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
               onClick={() => setActiveTab("milestones")}
               className={`pb-3 px-4 font-bold text-sm transition-all whitespace-nowrap relative ${
                 activeTab === "milestones"
-                  ? "text-amber-600 dark:text-amber-400 border-b-2 border-amber-600 dark:border-amber-400"
+                  ? "text-[hsl(var(--primary))] border-b-2 border-amber-600 dark:border-amber-400"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -468,7 +468,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
               onClick={() => setActiveTab("hadiths")}
               className={`pb-3 px-4 font-bold text-sm transition-all whitespace-nowrap relative ${
                 activeTab === "hadiths"
-                  ? "text-amber-600 dark:text-amber-400 border-b-2 border-amber-600 dark:border-amber-400"
+                  ? "text-[hsl(var(--primary))] border-b-2 border-amber-600 dark:border-amber-400"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -480,7 +480,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
               onClick={() => setActiveTab("lessons")}
               className={`pb-3 px-4 font-bold text-sm transition-all whitespace-nowrap relative ${
                 activeTab === "lessons"
-                  ? "text-amber-600 dark:text-amber-400 border-b-2 border-amber-600 dark:border-amber-400"
+                  ? "text-[hsl(var(--primary))] border-b-2 border-amber-600 dark:border-amber-400"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -492,7 +492,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
               onClick={() => setActiveTab("miracles")}
               className={`pb-3 px-4 font-bold text-sm transition-all whitespace-nowrap relative ${
                 activeTab === "miracles"
-                  ? "text-amber-600 dark:text-amber-400 border-b-2 border-amber-600 dark:border-amber-400"
+                  ? "text-[hsl(var(--primary))] border-b-2 border-amber-600 dark:border-amber-400"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -510,8 +510,8 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
                     key={idx}
                     className="bg-card border border-border rounded-2xl p-5 md:p-6 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden"
                   >
-                    <div className="flex items-center gap-2 text-xs font-bold text-amber-600 dark:text-amber-400 mb-2">
-                      <span className="size-6 rounded-full bg-amber-500/10 flex items-center justify-center">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[hsl(var(--primary))] mb-2">
+                      <span className="size-6 rounded-full bg-[var(--tint)] flex items-center justify-center">
                         {idx + 1}
                       </span>
                       <span>{milestone.stage}</span>
@@ -538,7 +538,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
                       className="bg-card border border-border rounded-2xl p-5 md:p-6 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden"
                     >
                       <div className="flex items-center justify-between gap-3 mb-3">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-bold border border-emerald-500/20">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-[hsl(var(--primary))] text-xs font-bold border border-emerald-500/20">
                           <i className="fas fa-scroll"></i>
                           {hadith.narrator ? hadith.narrator : "حديث نبوي شريف"}
                         </span>
@@ -558,7 +558,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
                       </p>
 
                       <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground pt-3 border-t border-border/60">
-                        <i className="fas fa-book-open text-amber-500"></i>
+                        <i className="fas fa-book-open text-[hsl(var(--primary))]"></i>
                         <span>تخريج الحديث: {hadith.source}</span>
                       </div>
                     </div>
@@ -580,7 +580,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
                     className="bg-card border border-border rounded-xl p-4 md:p-5 shadow-sm flex items-start justify-between gap-3 group hover:border-amber-500/50 transition-colors"
                   >
                     <div className="flex items-start gap-3">
-                      <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                      <div className="size-8 rounded-lg bg-emerald-500/10 text-[hsl(var(--primary))] flex items-center justify-center shrink-0 mt-0.5">
                         <i className="fas fa-check"></i>
                       </div>
                       <p className="text-sm md:text-base font-medium text-foreground m-0 leading-relaxed">
@@ -608,7 +608,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
                     key={idx}
                     className="bg-card border border-border rounded-xl p-4 shadow-sm flex items-center gap-3.5"
                   >
-                    <div className="size-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center text-lg shrink-0">
+                    <div className="size-10 rounded-xl bg-[var(--tint)] text-[hsl(var(--primary))] flex items-center justify-center text-lg shrink-0">
                       <i className="fas fa-wand-magic-sparkles"></i>
                     </div>
                     <span className="text-sm md:text-base font-semibold text-foreground">

@@ -147,7 +147,7 @@ export default function SurahList() {
     }
 
     return (
-        <div className="bg-gradient-to-br from-[#f6f1e7] to-[#e8dfc8] dark:from-background dark:to-background min-h-screen p-5">
+        <div className="bg-[var(--tint)] min-h-screen p-5">
 
             {/* Header */}
             <div className="max-w-5xl mx-auto mb-8 bg-card dark:bg-card rounded-2xl p-8 shadow-[0_4px_20px_rgba(0,0,0,0.1)] border-2 border-[#c9a961]">
@@ -202,7 +202,7 @@ export default function SurahList() {
                         className="bg-card rounded-xl p-5 cursor-pointer transition-all duration-300 border-2 border-[#e8dfc8] dark:border-border shadow-[0_2px_8px_rgba(0,0,0,0.08)] hover:-translate-y-1 hover:shadow-[0_8px_20px_rgba(0,0,0,0.15)] hover:border-[#c9a961]"
                         onClick={() => navigateToSurah(surah.number)}
                     >
-                        <div className="inline-flex w-10 h-10 bg-gradient-to-br from-[#c9a961] to-[#8b6914] text-white rounded-full items-center justify-center font-bold text-lg mb-3">{surah.number}</div>
+                        <div className="inline-flex w-10 h-10 bg-[var(--action)] text-white rounded-full items-center justify-center font-bold text-lg mb-3">{surah.number}</div>
                         <div className="text-xl font-bold text-[#2c1810] dark:text-foreground mb-1" dir="rtl">{surah.name}</div>
                         <div className="text-sm text-muted-foreground mb-2">{surah.englishName}</div>
                         <div className="flex justify-between mt-3 pt-3 border-t border-[#e8dfc8] dark:border-border">

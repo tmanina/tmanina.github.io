@@ -105,7 +105,7 @@ export function RuqyahPlayer({ onBack }: RuqyahPlayerProps) {
             </Button>
 
             {/* Header */}
-            <div className="bg-gradient-to-br from-purple-500 to-purple-700 p-8 rounded-xl text-white mb-8 shadow-[0_10px_25px_rgba(139,92,246,0.2)] text-center">
+            <div className="bg-[var(--action)] p-8 rounded-xl text-white mb-8 shadow-sm text-center">
                 <div className="mb-3">
                     <i className="fas fa-book-medical text-4xl mb-2 opacity-75 block"></i>
                     <h1 className="font-bold mb-1">رقية شرعية</h1>
@@ -125,8 +125,8 @@ export function RuqyahPlayer({ onBack }: RuqyahPlayerProps) {
                     className={cn(
                         "flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-bold transition-all",
                         activeTab === "reader"
-                            ? "bg-purple-600 text-white shadow-md"
-                            : "bg-card border border-border text-muted-foreground hover:text-purple-600 dark:hover:text-purple-400"
+                            ? "bg-[var(--action)] text-white shadow-md"
+                            : "bg-card border border-border text-muted-foreground hover:text-[hsl(var(--primary))]"
                     )}
                 >
                     <i className="fas fa-book-open"></i>
@@ -142,8 +142,8 @@ export function RuqyahPlayer({ onBack }: RuqyahPlayerProps) {
                     className={cn(
                         "flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-bold transition-all",
                         activeTab === "audio"
-                            ? "bg-purple-600 text-white shadow-md"
-                            : "bg-card border border-border text-muted-foreground hover:text-purple-600 dark:hover:text-purple-400"
+                            ? "bg-[var(--action)] text-white shadow-md"
+                            : "bg-card border border-border text-muted-foreground hover:text-[hsl(var(--primary))]"
                     )}
                 >
                     <i className="fas fa-headphones"></i>
@@ -163,16 +163,16 @@ export function RuqyahPlayer({ onBack }: RuqyahPlayerProps) {
                 <div role="tabpanel" id="ruqyah-panel-audio" aria-labelledby="ruqyah-tab-audio" className="animate-fade-in">
                     <div className="grid gap-6">
                         {tracks.map((track, index) => (
-                            <div key={index} className="bg-card border border-border rounded-xl p-6 shadow-sm border-2 border-transparent transition-all duration-300 hover:border-purple-500 hover:shadow-[0_8px_16px_rgba(139,92,246,0.15)] hover:-translate-y-0.5">
+                            <div key={index} className="bg-card border border-border rounded-xl p-6 shadow-sm border-2 border-transparent transition-all duration-300 hover:border-[hsl(var(--primary))] hover:-translate-y-0.5">
                                 <div className="flex items-center gap-4 mb-4">
-                                    <div className="w-[50px] h-[50px] max-md:w-[45px] max-md:h-[45px] bg-gradient-to-br from-purple-500 to-purple-700 rounded-xl flex items-center justify-center text-white text-2xl max-md:text-xl shrink-0">
+                                    <div className="w-[50px] h-[50px] max-md:w-[45px] max-md:h-[45px] bg-[var(--action)] rounded-xl flex items-center justify-center text-white text-2xl max-md:text-xl shrink-0">
                                         <i className="fas fa-play"></i>
                                     </div>
                                     <div className="flex-1">
                                         <h3 className="text-lg max-md:text-base font-bold text-foreground m-0 mb-1">{track.title}</h3>
                                         <p className="text-sm text-muted-foreground m-0">{track.description}</p>
                                         {track.reciter && (
-                                            <div className="text-xs text-purple-600 dark:text-purple-400 font-semibold mt-1">
+                                            <div className="text-xs text-[hsl(var(--primary))] font-semibold mt-1">
                                                 <i className="fas fa-microphone-alt ms-1"></i>
                                                 {track.reciter}
                                             </div>
@@ -205,7 +205,7 @@ export function RuqyahPlayer({ onBack }: RuqyahPlayerProps) {
                                     <button
                                         type="button"
                                         onClick={() => setActiveTrackIndex(index)}
-                                        className="w-full py-3 px-4 rounded-xl border border-purple-500/20 bg-purple-50/60 dark:bg-purple-950/20 hover:bg-purple-100 dark:hover:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-bold text-sm flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
+                                        className="w-full py-3 px-4 rounded-xl border border-border bg-[var(--tint)] hover:border-[hsl(var(--primary))] text-[hsl(var(--primary))] font-bold text-sm flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
                                     >
                                         <i className="fas fa-play text-xs"></i>
                                         <span>استماع للمقطع الصوتي</span>
@@ -218,7 +218,7 @@ export function RuqyahPlayer({ onBack }: RuqyahPlayerProps) {
             )}
 
             {/* Info Section */}
-            <div className="bg-gradient-to-br from-purple-100 to-purple-200 dark:from-purple-900/20 dark:to-purple-800/20 rounded-xl p-6 mt-8">
+            <div className="bg-[var(--tint)] rounded-xl p-6 mt-8">
                 <div className="text-purple-800 dark:text-purple-300 font-bold text-xl mb-4 flex items-center gap-2">
                     <i className="fas fa-info-circle"></i>
                     <span>عن الرقية الشرعية</span>

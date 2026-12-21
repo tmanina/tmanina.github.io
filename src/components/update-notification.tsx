@@ -68,7 +68,7 @@ export function UpdateNotification() {
     if (!showUpdate) return null;
 
     return (
-        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-gradient-to-br from-[#2b5a4b] to-[#1a3830] text-white px-5 py-3 rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.3)] z-[10001] flex items-center gap-3 animate-slide-up-notification max-w-[90%]">
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-[var(--action)] text-white px-5 py-3 rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.3)] z-[10001] flex items-center gap-3 animate-slide-up-notification max-w-[90%]">
             <i className="fas fa-sync-alt text-2xl"></i>
             <div className="flex-1">
                 <div className="font-semibold text-sm mb-0.5">تحديث جديد متاح {newVersion && `(${newVersion})`}</div>

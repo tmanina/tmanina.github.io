@@ -6,25 +6,6 @@ import { asmaaData } from "./asmaa-data"
 import type { AsmaaItem } from "./asmaa-data"
 import { FloatingToast } from "@/components/floating-toast"
 
-const gradients = [
-  "linear-gradient(135deg, #667eea, #764ba2)",
-  "linear-gradient(135deg, #f093fb, #f5576c)",
-  "linear-gradient(135deg, #4facfe, #00f2fe)",
-  "linear-gradient(135deg, #43e97b, #38f9d7)",
-  "linear-gradient(135deg, #fa709a, #fee140)",
-  "linear-gradient(135deg, #a18cd1, #fbc2eb)",
-  "linear-gradient(135deg, #fccb90, #d57eeb)",
-  "linear-gradient(135deg, #e0c3fc, #8ec5fc)",
-  "linear-gradient(135deg, #f5576c, #ff6f91)",
-  "linear-gradient(135deg, #667eea, #764ba2)",
-  "linear-gradient(135deg, #89f7fe, #66a6ff)",
-  "linear-gradient(135deg, #fddb92, #d1fdff)",
-]
-
-function nameGradient(id: number) {
-  return gradients[id % gradients.length]
-}
-
 const trustedSources = [
   {
     title: "شرح حديث: إن لله تسعة وتسعين اسمًا",
@@ -157,7 +138,7 @@ function AsmaaGrid({ onSelect }: { onSelect: (id: number) => void }) {
   return (
     <div className="space-y-5">
       <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-lg">
-        <div className="relative bg-gradient-to-br from-[#143f39] via-[#1f6f61] to-[#d4a574] p-5 text-center text-white md:p-7">
+        <div className="relative bg-[var(--action)] p-5 text-center text-white md:p-7">
           <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/18 text-2xl shadow-sm backdrop-blur">
             <i className="fas fa-gem"></i>
           </div>
@@ -228,7 +209,7 @@ function AsmaaGrid({ onSelect }: { onSelect: (id: number) => void }) {
             >
               <div
                 className="relative p-5 text-white text-center"
-                style={{ background: nameGradient(item.id) }}
+                style={{ background: "var(--action)" }}
               >
                 <span className="absolute end-3 top-3 rounded-full bg-white/20 px-2 py-1 text-xs font-bold backdrop-blur">
                   {item.id}
@@ -238,7 +219,7 @@ function AsmaaGrid({ onSelect }: { onSelect: (id: number) => void }) {
               </div>
               <div className="p-4">
                 <p className="mb-3 text-sm leading-7 text-card-foreground">{item.meaning}</p>
-                <span className="inline-flex items-center gap-2 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                <span className="inline-flex items-center gap-2 text-xs font-semibold text-[hsl(var(--primary))]">
                   <i className="fas fa-arrow-left-long transition-transform group-hover:-translate-x-1"></i>
                   اقرأ الشرح
                 </span>
@@ -294,7 +275,6 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
     setShareToastVisible(true)
   }
 
-  const bgGrad = nameGradient(item.id)
   const nameInsights = buildNameInsights(item)
 
   return (
@@ -307,7 +287,7 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
       {/* Header card */}
       <div
         className="rounded-2xl overflow-hidden shadow-lg mb-4 text-white text-center"
-        style={{ background: bgGrad }}
+        style={{ background: "var(--action)" }}
       >
         <div className="p-8 md:p-10">
           <div className="text-5xl md:text-6xl font-bold mb-3 leading-relaxed">{item.name}</div>
@@ -321,7 +301,7 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
         <div className="space-y-4">
           <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">
-              <i className="fas fa-book-open text-amber-600 dark:text-amber-300"></i>
+              <i className="fas fa-book-open text-[hsl(var(--primary))]"></i>
               مختصر المعنى
             </h3>
             <p className="mb-0 text-sm leading-8 text-card-foreground">{item.meaning}</p>
@@ -329,7 +309,7 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
 
           <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <h3 className="mb-4 flex items-center gap-2 text-lg font-bold">
-              <i className="fas fa-layer-group text-emerald-600 dark:text-emerald-300"></i>
+              <i className="fas fa-layer-group text-[hsl(var(--primary))]"></i>
               شرح أعمق للاسم
             </h3>
             <div className="space-y-3">
@@ -352,7 +332,7 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
           {item.verse && (
             <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
               <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">
-                <i className="fas fa-quote-right text-emerald-600 dark:text-emerald-300"></i>
+                <i className="fas fa-quote-right text-[hsl(var(--primary))]"></i>
                 شاهد من القرآن
               </h3>
               <p className="mb-0 text-sm leading-8 text-card-foreground">{item.verse}</p>
@@ -371,7 +351,7 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
 
           <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <h3 className="mb-4 flex items-center gap-2 text-lg font-bold">
-              <i className="fas fa-compass text-amber-600 dark:text-amber-300"></i>
+              <i className="fas fa-compass text-[hsl(var(--primary))]"></i>
               منهج موثوق في الفهم
             </h3>
             <div className="grid gap-3 md:grid-cols-3">
@@ -412,7 +392,7 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
                   type="button"
                   onClick={handleCount}
                   className="rounded-full px-6 py-2 text-sm font-medium text-white border-0 transition-all hover:scale-105 active:scale-95"
-                  style={{ background: bgGrad }}
+                  style={{ background: "var(--action)" }}
                 >
                   <i className="fas fa-plus ms-1" />
                   تسبيحة
@@ -433,7 +413,7 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
 
           <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">
-              <i className="fas fa-shield-halved text-amber-600 dark:text-amber-300"></i>
+              <i className="fas fa-shield-halved text-[hsl(var(--primary))]"></i>
               مصادر موثوقة
             </h3>
             <div className="space-y-2">
@@ -443,7 +423,7 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
                   href={source.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block rounded-xl border border-border bg-background p-3 text-sm transition hover:border-amber-500/50 hover:bg-amber-500/10"
+                  className="block rounded-xl border border-border bg-background p-3 text-sm transition hover:border-amber-500/50 hover:bg-[var(--tint)]"
                 >
                   <span className="block font-bold text-card-foreground">{source.title}</span>
                   <span className="mt-1 block text-xs text-muted-foreground">{source.publisher}</span>
@@ -468,7 +448,7 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
           type="button"
           onClick={handleShare}
           className="rounded-full px-5 py-2.5 text-sm font-medium border-0 text-white transition-all hover:scale-105 active:scale-95"
-          style={{ background: bgGrad }}
+          style={{ background: "var(--action)" }}
         >
           <i className="fas fa-share-nodes ms-1" />
           مشاركة

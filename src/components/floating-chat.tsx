@@ -533,11 +533,11 @@ export function FloatingChat() {
         ref={toggleBtnRef}
         type="button"
         onClick={handleToggle}
-        className={`group fixed left-4 bottom-[calc(4.875rem+env(safe-area-inset-bottom,0px))] z-[10001] size-14 items-center justify-center rounded-full border-0 bg-gradient-to-br from-gold-500 to-sage-400 p-0 text-white shadow-[0_8px_24px_rgba(0,0,0,0.15)] transition-all duration-300 hover:-translate-y-[3px] hover:scale-105 hover:shadow-[0_12px_32px_rgba(212,165,116,0.3)] active:-translate-y-px active:scale-[1.02] md:left-5 md:bottom-[70px] md:flex md:size-[60px] ${isOpen ? "hidden" : "flex"}`}
+        className={`group fixed left-[6.5rem] lg:left-[calc(50%_-_25.5rem)] top-3 z-[10001] size-10 items-center justify-center rounded-full border-0 bg-[var(--action)] p-0 text-white shadow-sm outline-offset-2 outline-[hsl(var(--primary))] hover:bg-[var(--ink)] xl:left-5 xl:top-auto xl:bottom-[82px] xl:size-14 ${isOpen ? "hidden" : "flex"}`}
         aria-label="المساعد الديني"
         aria-expanded={isOpen}
       >
-        <i className={`fas ${isOpen ? "fa-times" : "fa-comment-dots"} text-xl transition-transform duration-300 group-hover:scale-110 group-hover:rotate-[5deg] md:text-2xl`}></i>
+        <i className={`fas ${isOpen ? "fa-times" : "fa-comment-dots"} text-base xl:text-2xl`}></i>
       </button>
 
     </>

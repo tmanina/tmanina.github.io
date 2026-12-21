@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { Sun, Moon, Bell, Heart } from "lucide-react"
+import { TmaninaMark } from "@/components/tmanina-mark"
+import { Sun, Moon, Bell } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/theme-toggle"
@@ -118,9 +119,9 @@ export function Header() {
   }
 
   const notificationConfig = {
-    morning: { text: "لا تنسَ أذكار الصباح", icon: Sun, color: "#f59e0b", time: "وقت الصباح" },
-    evening: { text: "لا تنسَ أذكار المساء", icon: Moon, color: "#8b5cf6", time: "وقت المساء" },
-    sleep: { text: "لا تنسَ أذكار النوم", icon: Moon, color: "#6366f1", time: "وقت النوم" },
+    morning: { text: "لا تنسَ أذكار الصباح", icon: Sun, color: "var(--action)", time: "وقت الصباح" },
+    evening: { text: "لا تنسَ أذكار المساء", icon: Moon, color: "var(--action)", time: "وقت المساء" },
+    sleep: { text: "لا تنسَ أذكار النوم", icon: Moon, color: "var(--action)", time: "وقت النوم" },
   } as const
 
   const notif = adhkarNotification ? notificationConfig[adhkarNotification] : null
@@ -138,13 +139,11 @@ export function Header() {
         WebkitBackdropFilter: scrolled ? "blur(16px)" : "none",
       }}
     >
-      <div className="flex items-center justify-between h-14 px-4 max-w-5xl mx-auto">
+      <div className="flex items-center justify-between h-16 px-4 max-w-5xl mx-auto">
         <a href="#" className="flex items-center gap-2.5 no-underline" aria-label="طمأنينة - الرئيسية">
-          <div className="flex items-center justify-center size-10 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 shadow-md shadow-gold-500/20">
-            <Heart className="size-5 text-white" />
-          </div>
+          <TmaninaMark className="size-10 text-[hsl(var(--primary))]" />
           <div className="flex flex-col">
-            <h1 className="text-lg font-bold leading-none bg-gradient-to-l from-gold-600 to-gold-400 bg-clip-text text-transparent">
+            <h1 className="text-3xl font-bold leading-none text-foreground" style={{ fontFamily: "var(--font-amiri), serif" }}>
               طمأنينة
             </h1>
             <span className="text-[0.6rem] text-muted-foreground leading-tight hidden sm:block">

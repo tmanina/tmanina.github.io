@@ -209,43 +209,31 @@ export function PrayerTimes({ city }: PrayerTimesProps) {
       name: "الفجر",
       time: times.fajr,
       icon: "fa-star-and-crescent", // Fajr - dawn with stars
-      color: "#4c1d95",
-      gradient: "linear-gradient(135deg, #1e1b4b, #4c1d95)", // ليل يقترب للصبح - بنفسجي داكن
     },
     {
       name: "الشروق",
       time: times.sunrise,
       icon: "fa-sun", // Sunrise - sun rising
-      color: "#f97316",
-      gradient: "linear-gradient(135deg, #f97316, #fb923c)", // برتقالي - شروق الشمس
     },
     {
       name: "الظهر",
       time: times.dhuhr,
       icon: "fa-sun", // Dhuhr - noon sun at peak
-      color: "#fbbf24",
-      gradient: "linear-gradient(135deg, #fbbf24, #fcd34d)", // أصفر ذهبي - شمس الظهيرة
     },
     {
       name: "العصر",
       time: times.asr,
       icon: "fa-cloud-sun", // Asr - afternoon sun with clouds
-      color: "#ea580c",
-      gradient: "linear-gradient(135deg, #ea580c, #f97316)", // برتقالي داكن - يقارب الغروب
     },
     {
       name: "المغرب",
       time: times.maghrib,
       icon: "fa-cloud-moon", // Maghrib - sunset with moon appearing
-      color: "#dc2626",
-      gradient: "linear-gradient(135deg, #dc2626, #f97316)", // أحمر-برتقالي - غروب
     },
     {
       name: "العشاء",
       time: times.isha,
       icon: "fa-moon", // Isha - night moon
-      color: "#312e81",
-      gradient: "linear-gradient(135deg, #1e3a8a, #312e81)", // أزرق داكن - ليلاً
     },
   ]
 
@@ -270,8 +258,6 @@ export function PrayerTimes({ city }: PrayerTimesProps) {
   const nextPrayer = nextPrayerIndex >= 0 ? upcomingPrayers[nextPrayerIndex] : {
     name: "غير متاح",
     time: "--:--",
-    color: "#6b7280",
-    gradient: "linear-gradient(135deg, #6b7280, #4b5563)",
   }
 
   // Calculate time remaining until next prayer
@@ -297,27 +283,27 @@ export function PrayerTimes({ city }: PrayerTimesProps) {
           {/* Current Time Card */}
           <div>
             <div className="shadow-lg rounded-xl overflow-hidden card-hover bg-card border border-border">
-              <div className="bg-gradient-to-br from-amber-50 via-white to-emerald-50 p-4 text-foreground dark:from-background dark:via-background dark:to-background">
+              <div className="bg-card p-4 text-foreground">
                 <div className="md:flex items-center">
                   <div className="md:w-1/3 text-center md:text-right mb-3 md:mb-0">
                     <h2 className="mb-2 flex items-center justify-center gap-2 text-2xl font-extrabold leading-tight tracking-normal md:justify-start">
-                      <i className="fas fa-mosque text-amber-600 dark:text-amber-400"></i>
+                      <i className="fas fa-mosque text-[hsl(var(--primary))]"></i>
                       <span>مواقيت الصلاة</span>
                     </h2>
                     <p className="mb-0 flex items-center justify-center gap-2 text-sm font-semibold text-muted-foreground md:justify-start">
-                      <i className="fas fa-map-marker-alt text-emerald-600 dark:text-emerald-400"></i>
+                      <i className="fas fa-map-marker-alt text-[hsl(var(--primary))]"></i>
                       <span>{cityData.name}, مصر</span>
                     </p>
                     {loading && (
                       <p className="mb-0 mt-2 text-sm font-medium text-muted-foreground">
-                        <i className="fas fa-spinner fa-spin ms-1 text-amber-600 dark:text-amber-400"></i>
+                        <i className="fas fa-spinner fa-spin ms-1 text-[hsl(var(--primary))]"></i>
                         <span>جاري التحديث...</span>
                       </p>
                     )}
                     {timingsError && (
                       <button
                         type="button"
-                        className="mt-2 rounded-lg border border-amber-600 px-3 py-1 text-sm font-semibold text-amber-700 dark:text-amber-300"
+                        className="mt-2 rounded-lg border border-[hsl(var(--primary))] px-3 py-1 text-sm font-semibold text-[hsl(var(--primary))]"
                         onClick={() => setRetryToken((token) => token + 1)}
                       >
                         إعادة تحميل المواقيت
@@ -328,7 +314,7 @@ export function PrayerTimes({ city }: PrayerTimesProps) {
                     {/* City Selector */}
                     <div className="flex flex-col gap-2">
                       <select
-                        className="flex h-12 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-bold text-foreground shadow-sm outline-none transition focus:border-amber-600 focus:ring-2 focus:ring-amber-500/25"
+                        className="flex h-12 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-bold text-foreground shadow-sm outline-none transition focus:border-[hsl(var(--primary))] focus:ring-2 focus:ring-slate-400/25"
                         value={selectedCity}
                         onChange={(e) => handleCityChange(e.target.value as City)}
                         aria-label="اختيار محافظة مواقيت الصلاة"
@@ -343,7 +329,7 @@ export function PrayerTimes({ city }: PrayerTimesProps) {
                         type="button"
                         onClick={handleUseCurrentLocation}
                         disabled={detectingLocation}
-                        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-emerald-700/25 bg-emerald-700 px-3 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 disabled:cursor-not-allowed disabled:opacity-70"
+                        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-transparent bg-[var(--action)] px-3 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-slate-400/30 disabled:cursor-not-allowed disabled:opacity-70"
                       >
                         <i className={`fas ${detectingLocation ? "fa-spinner fa-spin" : "fa-location-crosshairs"}`}></i>
                         <span>{detectingLocation ? "جاري تحديد الموقع..." : "استخدم موقعي بإذن"}</span>
@@ -388,12 +374,12 @@ export function PrayerTimes({ city }: PrayerTimesProps) {
                 <div className="md:flex items-center">
                   <div className="md:w-1/2 text-center md:text-right mb-3 md:mb-0">
                     <p className="text-muted-foreground mb-2">الأذان القادم</p>
-                    <h3 className="text-2xl font-bold mb-2" style={{ color: nextPrayer.color }}>
+                    <h3 className="text-2xl font-bold mb-2" style={{ color: "hsl(var(--primary))" }}>
                       {nextPrayer.name}
                     </h3>
                     <div
                       className="text-4xl font-bold text-white p-3 rounded-lg inline-block font-mono"
-                      style={{ background: nextPrayer.gradient }}
+                      style={{ background: "var(--action)" }}
                     >
                       {nextPrayer.time}
                     </div>
@@ -405,31 +391,31 @@ export function PrayerTimes({ city }: PrayerTimesProps) {
                         <div className="text-center">
                           <div
                             className="text-4xl font-bold text-white rounded-lg flex items-center justify-center font-mono"
-                            style={{ background: nextPrayer.gradient, width: "80px", height: "80px" }}
+                            style={{ background: "var(--action)", width: "80px", height: "80px" }}
                           >
                             {timeRemaining ? String(timeRemaining.hours).padStart(2, "0") : "--"}
                           </div>
                           <small className="text-muted-foreground">ساعة</small>
                         </div>
-                        <div className="text-4xl font-bold" style={{ color: nextPrayer.color }}>
+                        <div className="text-4xl font-bold" style={{ color: "hsl(var(--primary))" }}>
                           :
                         </div>
                         <div className="text-center">
                           <div
                             className="text-4xl font-bold text-white rounded-lg flex items-center justify-center font-mono"
-                            style={{ background: nextPrayer.gradient, width: "80px", height: "80px" }}
+                            style={{ background: "var(--action)", width: "80px", height: "80px" }}
                           >
                             {timeRemaining ? String(timeRemaining.minutes).padStart(2, "0") : "--"}
                           </div>
                           <small className="text-muted-foreground">دقيقة</small>
                         </div>
-                        <div className="text-4xl font-bold" style={{ color: nextPrayer.color }}>
+                        <div className="text-4xl font-bold" style={{ color: "hsl(var(--primary))" }}>
                           :
                         </div>
                         <div className="text-center">
                           <div
                             className="text-4xl font-bold text-white rounded-lg flex items-center justify-center font-mono"
-                            style={{ background: nextPrayer.gradient, width: "80px", height: "80px" }}
+                            style={{ background: "var(--action)", width: "80px", height: "80px" }}
                           >
                             {timeRemaining ? String(timeRemaining.seconds).padStart(2, "0") : "--"}
                           </div>
@@ -455,20 +441,17 @@ export function PrayerTimes({ city }: PrayerTimesProps) {
                       }`}
                     style={
                       prayer.name === nextPrayer.name
-                        ? { borderColor: prayer.color, borderWidth: "3px", borderStyle: "solid" }
+                        ? { borderColor: "hsl(var(--primary))", borderWidth: "3px", borderStyle: "solid" }
                         : {}
                     }
                   >
-                    <div className="p-1" style={{ background: prayer.gradient }}></div>
+                    <div className="p-1" style={{ background: "var(--action)" }}></div>
                     <div className="p-4 text-center">
                       <div className="mb-3">
                         <i
                           className={`fas ${prayer.icon}`}
                           style={{
-                            background: prayer.gradient,
-                            WebkitBackgroundClip: 'text',
-                            WebkitTextFillColor: 'transparent',
-                            backgroundClip: 'text',
+                            color: "hsl(var(--primary))",
                             fontSize: '4rem'
                           }}
                         ></i>
@@ -481,7 +464,7 @@ export function PrayerTimes({ city }: PrayerTimesProps) {
                         <div className="mt-3">
                           <span
                             className="inline-flex items-center rounded-full px-3 py-2 text-xs font-semibold text-white"
-                            style={{ background: prayer.gradient }}
+                            style={{ background: "var(--action)" }}
                           >
                             <i className="fas fa-bell ms-1"></i>
                             الصلاة القادمة

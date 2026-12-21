@@ -4,37 +4,21 @@
  */
 
 export const colors = {
-    // Primary - Warm Gold
     primary: {
-        main: "#d4a574",
-        dark: "#b8885a",
-        light: "#e8d0a0",
-        gradient: "linear-gradient(135deg, #d4a574 0%, #b8885a 100%)",
+        main: "#365f8a",
+        dark: "#192f4c",
+        light: "#e8eff7",
     },
-
-    // Secondary - Sage Green
     secondary: {
-        main: "#7d9d7f",
-        dark: "#5a7c5c",
-        light: "#a8c3ae",
-        gradient: "linear-gradient(135deg, #7d9d7f 0%, #5a7c5c 100%)",
+        main: "#566a84",
+        dark: "#203958",
+        light: "#c3d7ee",
     },
-
-    // Accent - Deep Teal
     accent: {
-        main: "#2c6e7c",
-        dark: "#265a66",
-        light: "#5ab1c2",
+        main: "#3a638c",
+        dark: "#263a52",
+        light: "#95b6d9",
     },
-
-    // Hero gradient
-    hero: {
-        gradient: "linear-gradient(135deg, #4a5d7e 0%, #7d9d7f 100%)",
-        gradientDark: "radial-gradient(circle at top, #5a7c5c, #2d3a3d)",
-    },
-
-    // Combined gradients
-    primaryGradient: "linear-gradient(135deg, #d4a574 0%, #7d9d7f 100%)",
 } as const;
 
 export const typography = {

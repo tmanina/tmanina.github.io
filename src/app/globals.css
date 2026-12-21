@@ -8,113 +8,53 @@
 @tailwind components;
 @tailwind utilities;
 
-/* =============================================
-   Theme Variables - Light Mode
-   Warm, inviting tones with gold & sage accents
-   ============================================= */
+/* Navy ink, cool paper and a single action blue.
+   Ink and action are always paired with light lettering. */
 :root {
-  /* shadcn/ui HSL variables */
-  --background: 40 22% 95%;
-  --foreground: 20 12% 18%;
-  --card: 40 18% 98%;
-  --card-foreground: 20 12% 18%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 20 12% 18%;
-  --primary: 35 55% 55%;
+  --ink: #192f4c;
+  --action: #365f8a;
+  --tint: #e8eff7;
+  --background: 214 27% 96%;
+  --foreground: 214 48% 20%;
+  --card: 0 0% 100%;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: 211 45% 38%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 150 15% 45%;
+  --secondary: 214 24% 35%;
   --secondary-foreground: 0 0% 100%;
-  --muted: 40 12% 90%;
-  --muted-foreground: 30 5% 42%;
-  --accent: 180 28% 32%;
+  --muted: 214 26% 92%;
+  --muted-foreground: 214 17% 40%;
+  --accent: 210 35% 33%;
   --accent-foreground: 0 0% 100%;
-  --destructive: 0 70% 48%;
+  --destructive: 0 64% 43%;
   --destructive-foreground: 0 0% 100%;
-  --border: 30 10% 84%;
-  --input: 30 10% 84%;
-  --ring: 35 55% 55%;
-  --radius: 0.75rem;
-
-  /* Flat color tokens for direct use */
-  --gold: #d4a574;
-  --gold-dark: #b8885a;
-  --gold-light: #e8d0a0;
-  --sage: #7d9d7f;
-  --sage-dark: #5a7c5c;
-  --sage-light: #a8c3ae;
-  --teal: #2c6e7c;
-  --teal-dark: #1f5662;
-  --teal-light: #5ab1c2;
-
-  /* Gradients */
-  --primary-gradient: linear-gradient(135deg, #d4a574 0%, #7d9d7f 100%);
-  --hero-gradient: linear-gradient(135deg, #2c6e7c 0%, #7d9d7f 100%);
-
-  /* Body background */
-  --body-bg: linear-gradient(135deg, #f5f1ea 0%, #e8e3d8 50%, #f0ebe0 100%);
+  --border: 214 25% 87%;
+  --input: var(--border);
+  --ring: var(--primary);
+  --radius: 0.875rem;
 }
 
-/* =============================================
-   Theme Variables - Dark Mode
-   Deep charcoal-slate with warm gold accents
-   ============================================= */
 .dark {
-  --background: 210 10% 8%;
-  --foreground: 40 18% 88%;
-  --card: 210 8% 12%;
-  --card-foreground: 40 15% 85%;
-  --popover: 210 8% 12%;
-  --popover-foreground: 40 15% 85%;
-  --primary: 35 50% 58%;
-  --primary-foreground: 20 15% 12%;
-  --secondary: 150 18% 38%;
-  --secondary-foreground: 0 0% 100%;
-  --muted: 210 6% 16%;
-  --muted-foreground: 35 6% 55%;
-  --accent: 180 22% 30%;
-  --accent-foreground: 0 0% 100%;
-  --destructive: 0 50% 38%;
-  --destructive-foreground: 0 0% 100%;
-  --border: 210 6% 20%;
-  --input: 210 6% 20%;
-  --ring: 35 45% 55%;
-
-  /* Flat colors - adjusted for dark mode */
-  --gold: #e5bc78;
-  --gold-dark: #c9954f;
-  --gold-light: #f1d8a8;
-  --sage: #78a883;
-  --sage-dark: #5a8a64;
-  --sage-light: #a8c3ae;
-  --teal: #5ab1c2;
-  --teal-dark: #3e94a8;
-  --teal-light: #7dc9d8;
-
-  /* Gradients for dark mode */
-  --primary-gradient: linear-gradient(135deg, #d7a85d 0%, #2f7667 100%);
-  --hero-gradient: radial-gradient(circle at 15% 0%, rgba(229, 188, 120, 0.24), transparent 34%),
-    linear-gradient(135deg, #0b1f1d 0%, #12352e 52%, #101722 100%);
-
-  /* Body background */
-  --body-bg: radial-gradient(circle at 80% -10%, rgba(229, 188, 120, 0.16), transparent 30rem),
-    radial-gradient(circle at 12% 12%, rgba(47, 118, 103, 0.22), transparent 28rem),
-    radial-gradient(circle at 50% 100%, rgba(127, 156, 199, 0.1), transparent 30rem),
-    linear-gradient(135deg, #07100f 0%, #0b1816 48%, #0d1119 100%);
-}
-
-/* =============================================
-   Body Styling
-   ============================================= */
-:root body {
-  background: var(--body-bg);
-  background-attachment: fixed;
+  --ink: #203958;
+  --action: #3a638c;
+  --tint: #263a52;
+  --background: 216 40% 10%;
+  --foreground: 214 38% 93%;
+  --card: 215 34% 15%;
+  --primary: 210 62% 76%;
+  --primary-foreground: 216 40% 10%;
+  --secondary: 213 24% 32%;
+  --muted: 215 27% 21%;
+  --muted-foreground: 214 23% 73%;
+  --accent: 212 31% 32%;
+  --destructive: 0 60% 67%;
+  --border: 214 26% 25%;
 }
 
 .dark body {
   color-scheme: dark;
-  color: hsl(var(--foreground));
-  background: var(--body-bg);
-  background-attachment: fixed;
 }
 
 /* =============================================

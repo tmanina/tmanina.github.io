@@ -89,7 +89,7 @@ export function TasbihCircle() {
         <div>
             <div className="shadow-sm rounded-xl overflow-hidden bg-card border border-border text-card-foreground">
                 {/* Header */}
-                <div className="gradient-bg p-3 text-center text-white">
+                <div className="bg-[var(--tint)] p-3 text-center text-foreground">
                     <h4 className="mb-0 flex items-center justify-center gap-2">
                         <i className="fas fa-dharmachakra"></i>
                         <span>حلقة تسبيح</span>
@@ -167,13 +167,6 @@ export function TasbihCircle() {
                                     viewBox="0 0 220 220"
                                     preserveAspectRatio="xMidYMid meet"
                                 >
-                                    <defs>
-                                        <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                                            <stop offset="0%" stopColor="#7d9d7f" />
-                                            <stop offset="100%" stopColor="#d4a574" />
-                                        </linearGradient>
-                                    </defs>
-
                                     {/* Base Arc Segments - Three separate arcs with gaps */}
                                     {[0, 1, 2].map((segmentIndex) => {
                                         const radius = 105
@@ -199,9 +192,9 @@ export function TasbihCircle() {
                                                 key={`base-${segmentIndex}`}
                                                 d={`M ${x1} ${y1} A ${radius} ${radius} 0 0 1 ${x2} ${y2}`}
                                                 fill="none"
-                                                stroke="#e0e0e0"
+                                                stroke="hsl(var(--border))"
                                                 strokeWidth="8"
-                                                opacity="0.3"
+                                                opacity="0.8"
                                                 strokeLinecap="round"
                                             />
                                         )
@@ -234,7 +227,7 @@ export function TasbihCircle() {
                                                 key={`progress-${segmentIndex}`}
                                                 d={`M ${x1} ${y1} A ${radius} ${radius} 0 0 1 ${x2} ${y2}`}
                                                 fill="none"
-                                                stroke="url(#progressGradient)"
+                                                stroke="hsl(var(--primary))"
                                                 strokeWidth="8"
                                                 strokeLinecap="round"
                                                 style={{ transition: "all 0.3s ease" }}

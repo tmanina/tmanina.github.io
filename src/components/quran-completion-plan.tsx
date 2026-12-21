@@ -70,13 +70,9 @@ export function QuranCompletionPlan() {
           overflow: hidden;
           background: hsl(var(--card));
           border: 1px solid hsl(var(--border));
-          box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-        }
-        .dark .quran-plan-card {
-          box-shadow: 0 4px 20px rgba(0,0,0,0.3);
         }
         .plan-header {
-          background: var(--hero-gradient);
+          background: var(--tint);
           padding: 1.1rem 1.25rem;
           display: flex;
           align-items: center;
@@ -91,12 +87,11 @@ export function QuranCompletionPlan() {
           width: 44px;
           height: 44px;
           border-radius: 12px;
-          background: rgba(255,255,255,0.18);
-          backdrop-filter: blur(8px);
+          background: hsl(var(--card));
           display: flex;
           align-items: center;
           justify-content: center;
-          color: white;
+          color: hsl(var(--foreground));
           font-size: 1.1rem;
           flex-shrink: 0;
         }
@@ -104,12 +99,12 @@ export function QuranCompletionPlan() {
           margin: 0;
           font-size: 0.95rem;
           font-weight: 700;
-          color: white;
+          color: hsl(var(--foreground));
         }
         .plan-header-text p {
           margin: 0;
           font-size: 0.72rem;
-          color: rgba(255,255,255,0.7);
+          color: hsl(var(--muted-foreground));
         }
         .plan-progress-ring {
           position: relative;
@@ -121,12 +116,12 @@ export function QuranCompletionPlan() {
         }
         .progress-bg {
           fill: none;
-          stroke: rgba(255,255,255,0.2);
+          stroke: hsl(var(--border));
           stroke-width: 4;
         }
         .progress-fill {
           fill: none;
-          stroke: white;
+          stroke: hsl(var(--primary));
           stroke-width: 4;
           stroke-linecap: round;
           transition: stroke-dashoffset 0.6s ease;
@@ -139,7 +134,7 @@ export function QuranCompletionPlan() {
           justify-content: center;
           font-size: 0.6rem;
           font-weight: 800;
-          color: white;
+          color: hsl(var(--foreground));
         }
         .plan-body {
           padding: 0.85rem 1.25rem 1rem;
@@ -216,20 +211,9 @@ export function QuranCompletionPlan() {
         .plan-progress-fill {
           height: 100%;
           border-radius: 10px;
-          background: var(--primary-gradient);
+          background: var(--action);
           transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
           position: relative;
-        }
-        .plan-progress-fill::after {
-          content: '';
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
-          animation: shimmer-bar 2s infinite;
-        }
-        @keyframes shimmer-bar {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(100%); }
         }
         .plan-footer {
           margin-top: 0.5rem;

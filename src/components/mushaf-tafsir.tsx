@@ -254,7 +254,7 @@ export function MushafWithTafsir({ onBack }: { onBack: () => void }) {
             padding-bottom: 2rem;
           }
           .surah-header {
-            background: linear-gradient(135deg, #1a5c3a 0%, #0d3d24 100%);
+            background: var(--action);
             border-radius: 1rem;
             padding: 1.5rem;
             color: white;
@@ -347,7 +347,7 @@ export function MushafWithTafsir({ onBack }: { onBack: () => void }) {
             margin-bottom: 0.75rem;
           }
           .verse-number-badge {
-            background: linear-gradient(135deg, #1a5c3a, #2d8659);
+            background: var(--action);
             color: white;
             width: 36px;
             height: 36px;
@@ -631,7 +631,7 @@ export function MushafWithTafsir({ onBack }: { onBack: () => void }) {
           padding-bottom: 2rem;
         }
         .section-header {
-          background: linear-gradient(135deg, #1a5c3a 0%, #0d3d24 100%);
+          background: var(--action);
           border-radius: 1rem;
           padding: 1.5rem;
           color: white;
@@ -695,7 +695,7 @@ export function MushafWithTafsir({ onBack }: { onBack: () => void }) {
           box-shadow: 0 4px 12px rgba(26, 92, 58, 0.15);
         }
         .surah-number {
-          background: linear-gradient(135deg, #1a5c3a, #2d8659);
+          background: var(--action);
           color: white;
           width: 32px;
           height: 32px;
