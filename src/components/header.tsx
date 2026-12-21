@@ -2,14 +2,44 @@
 
 import * as React from "react"
 import { TmaninaMark } from "@/components/tmanina-mark"
-import { Sun, Moon, Bell } from "lucide-react"
+import { Sun, Moon, Bell, CalendarDays } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/theme-toggle"
 
+import dynamic from "next/dynamic"
+import { NavigationMenu, type Navigate } from "@/components/navigation-shortcuts"
+
+const FloatingChat = dynamic(() => import("@/components/floating-chat").then(m => m.FloatingChat), { loading: () => null })
+
+function Today() {
+  const [date, setDate] = React.useState(() => new Date())
+  React.useEffect(() => {
+    const interval = window.setInterval(() => setDate(new Date()), 60000)
+    return () => window.clearInterval(interval)
+  }, [])
+
+  const options: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric", numberingSystem: "latn", timeZone: "Africa/Cairo" }
+  return (
+    <div className="mx-auto mt-2 flex w-fit max-w-full items-center gap-1.5 rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3 py-1.5 text-xs font-semibold dark:border-[hsl(var(--warm-border))] dark:bg-[var(--ink)] dark:text-[var(--on-ink)]">
+      <CalendarDays size={15} aria-hidden="true" />
+      {date.toLocaleDateString("ar-EG", { ...options, weekday: "long" })}
+      <span>•</span>
+      {date.toLocaleDateString("ar-SA-u-ca-islamic", options)}
+    </div>
+  )
+}
+
 type AdhkarPeriod = "morning" | "evening" | "sleep" | null
 
-export function Header() {
+interface HeaderProps {
+  activeTab: string
+  sectionId: string | null
+  navigate: Navigate
+}
+
+export function Header({ activeTab, sectionId, navigate }: HeaderProps) {
+  const title = activeTab === "more" ? "المزيد" : activeTab === "adhkar-list" && !sectionId ? "الأذكار" : null
   const [scrolled, setScrolled] = React.useState(false)
   const [adhkarNotification, setAdhkarNotification] = React.useState<AdhkarPeriod>(null)
   const [showNotification, setShowNotification] = React.useState(false)
@@ -96,25 +126,7 @@ export function Header() {
   const handleNotificationClick = () => {
     if (!adhkarNotification) return
 
-    const adhkarListButton = document.querySelector('[data-tab="adhkar-list"]') as HTMLElement
-    if (adhkarListButton) {
-      adhkarListButton.click()
-    }
-
-    setTimeout(() => {
-      let cardClass = ".adhkar-card-morning"
-      if (adhkarNotification === "evening") {
-        cardClass = ".adhkar-card-evening"
-      } else if (adhkarNotification === "sleep") {
-        cardClass = ".adhkar-card-sleep"
-      }
-      const card = document.querySelector(cardClass) as HTMLElement
-      if (card) {
-        card.click()
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-      }
-    }, 150)
-
+    navigate("adhkar-list", adhkarNotification)
     setShowNotification(false)
   }
 
@@ -128,6 +140,7 @@ export function Header() {
   const NotifIcon = notif?.icon
 
   return (
+    <>
     <header
       className={cn(
         "sticky top-0 z-50 w-full transition-all duration-300 bg-background",
@@ -135,27 +148,25 @@ export function Header() {
       )}
       style={{
         borderBottom: scrolled ? "1px solid hsl(var(--border))" : "1px solid transparent",
-        backdropFilter: scrolled ? "blur(16px)" : "none",
-        WebkitBackdropFilter: scrolled ? "blur(16px)" : "none",
       }}
     >
-      <div className="flex items-center justify-between h-16 px-4 max-w-5xl mx-auto">
-        <a href="#" className="flex items-center gap-2.5 no-underline" aria-label="طمأنينة - الرئيسية">
-          <TmaninaMark className="size-10 text-[hsl(var(--primary))]" />
-          <div className="flex flex-col">
-            <h1 className="text-3xl font-bold leading-none text-foreground" style={{ fontFamily: "var(--font-amiri), serif" }}>
+      <div className="relative flex items-center justify-between h-16 px-3 sm:px-4 max-w-5xl mx-auto">
+        <button type="button" onClick={() => navigate("home")} className="flex items-center gap-2 text-right" aria-label="طمأنينة - الرئيسية">
+          <TmaninaMark className={cn("text-[hsl(var(--primary))]", title ? "size-8" : "size-9 sm:size-10")} />
+          {!title && <span className="flex flex-col">
+            <span className="text-3xl font-bold leading-none text-foreground" style={{ fontFamily: "var(--font-amiri), serif" }}>
               طمأنينة
-            </h1>
+            </span>
             <span className="text-[0.6rem] text-muted-foreground leading-tight hidden sm:block">
               رفيقك الروحاني
             </span>
-          </div>
-        </a>
+          </span>}
+        </button>
+        {title && <h1 className="absolute left-1/2 -translate-x-1/2 text-xl font-bold">{title}</h1>}
 
-        <div className="flex items-center gap-1.5">
-          <ThemeToggle />
-
-          <div className="relative">
+        <div className="flex items-center gap-0.5 sm:gap-1.5">
+          {!title && <ThemeToggle />}
+          {!title && <div className="relative">
             <Button
               ref={buttonRef}
               variant="ghost"
@@ -182,7 +193,7 @@ export function Header() {
             {showNotification && adhkarNotification && notificationDropdownOpen && (
               <div
                 ref={dropdownRef}
-                className="absolute top-full left-0 mt-2 w-[320px] max-w-[90vw] rounded-xl shadow-2xl overflow-hidden animate-fade-in-up bg-card"
+                className="absolute top-full -left-20 xl:-left-10 mt-2 w-[320px] max-w-[90vw] rounded-xl shadow-2xl overflow-hidden animate-fade-in-up bg-card"
                 style={{ border: "1px solid hsl(var(--border))" }}
                 role="menu"
               >
@@ -212,9 +223,13 @@ export function Header() {
                 </Button>
               </div>
             )}
-          </div>
+          </div>}
+          <FloatingChat compact={!!title} />
+          <NavigationMenu activeTab={activeTab} sectionId={sectionId} navigate={navigate} />
         </div>
       </div>
     </header>
+    {title && <Today />}
+    </>
   )
 }

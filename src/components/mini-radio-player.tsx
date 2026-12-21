@@ -26,7 +26,7 @@ const RADIOS = [
     },
 ]
 
-export function MiniRadioPlayer() {
+export function MiniRadioPlayer({ hideWhenIdle = false }: { hideWhenIdle?: boolean }) {
     const [isPlaying, setIsPlaying] = React.useState(false)
     const [volume, setVolume] = React.useState(0.7)
     const [audioError, setAudioError] = React.useState(false)
@@ -365,7 +365,7 @@ export function MiniRadioPlayer() {
                 preload="metadata"
             />
 
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-3 lg:gap-5 lg:px-5">
+            <div className={`${hideWhenIdle && !isPlaying && !isBuffering && !audioError ? "hidden" : "flex"} mb-4 flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-3 lg:gap-5 lg:px-5`}>
                 <div className="flex w-full gap-1 rounded-xl bg-background p-1 [direction:ltr] md:order-2 md:w-auto">
                     {renderRadioButtons()}
                 </div>

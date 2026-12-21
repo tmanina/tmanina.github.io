@@ -24,7 +24,6 @@ const AdhkarReminders = dynamic(() => import("@/components/adhkar-reminders").th
 const NextPrayerWidget = dynamic(() => import("@/components/next-prayer-widget").then(m => m.NextPrayerWidget), { loading: L })
 const InstallPrompt = dynamic(() => import("@/components/install-prompt").then(m => m.InstallPrompt), { loading: () => null })
 const SplashScreen = dynamic(() => import("@/components/splash-screen").then(m => m.SplashScreen), { loading: () => null })
-const FloatingChat = dynamic(() => import("@/components/floating-chat").then(m => m.FloatingChat), { loading: () => null })
 const HadithSearch = dynamic(() => import("@/components/hadith-search").then(m => m.HadithSearch), { loading: () => null })
 const UpdateNotification = dynamic(() => import("@/components/update-notification").then(m => m.UpdateNotification), { loading: () => null })
 
@@ -37,6 +36,11 @@ export function HomeClient() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const activeTab = searchParams.get("view") || "home"
+  const sectionId = searchParams.get("id")
+  const [moreOpen, setMoreOpen] = React.useState(false)
+  const [target, setTarget] = React.useState<"reminders" | "qibla" | null>(null)
+  const currentTab = moreOpen ? "more" : activeTab
+  const compact = moreOpen || (activeTab === "adhkar-list" && !sectionId)
   const [showLibraryBadge, setShowLibraryBadge] = React.useState(false)
   React.useEffect(() => {
     const key = 'libraryUpdatesBadge_v2'
@@ -56,12 +60,66 @@ export function HomeClient() {
     }
   }, [])
 
-  const setActiveTab = (tab: string) => {
-    if (tab === "home") {
-      router.push("/")
+  // More is an in-app panel. Keep the existing view/id links underneath it.
+  React.useEffect(() => {
+    const restorePanel = () => setMoreOpen(window.location.hash === "#more")
+    restorePanel()
+    window.addEventListener("popstate", restorePanel)
+    return () => window.removeEventListener("popstate", restorePanel)
+  }, [searchParams])
+
+  const closeMore = React.useCallback(() => {
+    setMoreOpen(false)
+    if (window.history.state?.openedMore) {
+      window.history.back()
     } else {
-      router.push(`?view=${tab}`)
+      router.replace(window.location.pathname + window.location.search, { scroll: false })
     }
+  }, [router])
+
+  React.useEffect(() => {
+    if (!moreOpen) return
+    const closePanel = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector('[role="dialog"]')) {
+        closeMore()
+      }
+    }
+    window.addEventListener("keydown", closePanel)
+    return () => window.removeEventListener("keydown", closePanel)
+  }, [moreOpen, closeMore])
+
+  // The prayer and reminder cards load asynchronously, so wait for their refs.
+  const focusShortcut = React.useCallback((element: HTMLElement | null) => {
+    if (!element) return
+    requestAnimationFrame(() => {
+      element.focus({ preventScroll: true })
+      element.scrollIntoView({ block: "center", behavior: "instant" })
+      setTarget(null)
+    })
+  }, [])
+
+  const setActiveTab = (tab: string, id?: string) => {
+    if (tab === "more") {
+      if (!moreOpen) {
+        window.history.pushState({ ...window.history.state, openedMore: true }, "", "#more")
+        setMoreOpen(true)
+      }
+      window.scrollTo({ top: 0, behavior: "instant" })
+      return
+    }
+
+    const shortcut = tab === "reminders" || tab === "qibla" ? tab : null
+    const view = tab === "reminders" ? "home" : tab === "qibla" ? "prayer-times" : tab
+    setTarget(shortcut)
+    setMoreOpen(false)
+    if (activeTab === view && sectionId === (id ?? null)) {
+      if (moreOpen) closeMore()
+    } else {
+      const params = new URLSearchParams({ view })
+      if (id) params.set("id", id)
+      router.push(view === "home" ? "/" : `?${params}`, { scroll: !shortcut })
+    }
+    if (!shortcut) window.scrollTo({ top: 0, behavior: "instant" })
   }
 
   const randomAyahs = React.useMemo(() => [
@@ -107,7 +165,7 @@ export function HomeClient() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Header />
+      <Header activeTab={currentTab} sectionId={sectionId} navigate={setActiveTab} />
       <UpdateNotification />
 
       <main className="flex-1">
@@ -116,14 +174,11 @@ export function HomeClient() {
           zIndex: activeTab === "media" && searchParams.get("id") === "quran" ? 12000 : undefined,
           position: activeTab === "media" && searchParams.get("id") === "quran" ? 'relative' : undefined
         }}>
-          <BottomNav activeTab={activeTab} onTabChange={setActiveTab} hasLibraryBadge={showLibraryBadge} />
-
           <RadioProvider>
-          <div className="mb-4">
-            <MiniRadioPlayer />
-          </div>
+          <MiniRadioPlayer hideWhenIdle={compact} />
+          <BottomNav activeTab={currentTab} onTabChange={setActiveTab} hasLibraryBadge={showLibraryBadge} />
 
-          <div className="tab-content">
+          <div className="tab-content" hidden={moreOpen}>
             {activeTab === "home" && (
               <div className="animate-fade-in">
                 <div className="flex flex-col gap-4">
@@ -195,7 +250,7 @@ export function HomeClient() {
                   <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
                     <NextPrayerWidget />
                     <QuranCompletionPlan />
-                    <AdhkarReminders />
+                    <AdhkarReminders sectionRef={target === "reminders" ? focusShortcut : undefined} />
                   </div>
 
                   <div>
@@ -207,7 +262,7 @@ export function HomeClient() {
 
             {activeTab === "adhkar-list" && (
               <div className="animate-fade-in">
-                <AdhkarList />
+                <AdhkarList navigate={setActiveTab} />
               </div>
             )}
 
@@ -223,7 +278,7 @@ export function HomeClient() {
 
             {activeTab === "prayer-times" && (
               <div className="animate-fade-in">
-                <PrayerTimes country="EG" city="Cairo" />
+                <PrayerTimes country="EG" city="Cairo" qiblaRef={target === "qibla" ? focusShortcut : undefined} />
               </div>
             )}
 
@@ -261,7 +316,6 @@ export function HomeClient() {
         </div>
       </main>
 
-      <FloatingChat />
       <InstallPrompt />
     </div>
   )

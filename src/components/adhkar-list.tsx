@@ -1,165 +1,80 @@
 "use client"
 
 import * as React from "react"
+import { Bed, Bell, BookOpen, CircleDot, Heart, Moon, Sun } from "lucide-react"
+import { ShortcutCard, type Navigate } from "@/components/navigation-shortcuts"
 import { Button } from "@/components/ui/button"
-import { AdhkarDisplay } from "./adhkar/adhkar-display"
-import { morningAdhkarConfig } from "./adhkar/morning-adhkar-data"
-import { eveningAdhkarConfig } from "./adhkar/evening-adhkar-data"
-import { prayerAdhkarConfig } from "./adhkar/prayer-adhkar-data"
-import { sleepAdhkarConfig } from "./adhkar/sleep-adhkar-data"
-import { useRouter, useSearchParams } from "next/navigation"
+import { AdhkarDisplay } from "@/components/adhkar/adhkar-display"
+import { morningAdhkarConfig } from "@/components/adhkar/morning-adhkar-data"
+import { eveningAdhkarConfig } from "@/components/adhkar/evening-adhkar-data"
+import { prayerAdhkarConfig } from "@/components/adhkar/prayer-adhkar-data"
+import { sleepAdhkarConfig } from "@/components/adhkar/sleep-adhkar-data"
+import { useSearchParams } from "next/navigation"
 
-export function AdhkarList() {
-    const router = useRouter()
+const categories = [
+    { id: "morning", config: morningAdhkarConfig, icon: Sun, tone: "amber" },
+    { id: "evening", config: eveningAdhkarConfig, icon: Moon, tone: "violet" },
+    { id: "sleep", config: sleepAdhkarConfig, icon: Bed, tone: "violet" },
+    { id: "prayer", config: prayerAdhkarConfig, icon: BookOpen, tone: "gold" },
+] as const
+
+export function AdhkarList({ navigate }: { navigate: Navigate }) {
     const searchParams = useSearchParams()
     const selectedAdhkar = searchParams.get("id")
-    const [startTime, setStartTime] = React.useState<number | null>(null)
 
-    const handleCardClick = (adhkarType: string) => {
-        router.push(`?view=adhkar-list&id=${adhkarType}`)
-        setStartTime(Date.now())
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-    }
-
-    const handleBackToCards = () => {
-        router.push('?view=adhkar-list')
-        setStartTime(null)
-    }
-
-    // Track time spent on adhkar page
+    // Preserve the one-minute read threshold for both cards and direct links.
     React.useEffect(() => {
-        if (!selectedAdhkar) {
-            setStartTime(null)
-            return
-        }
+        if (selectedAdhkar !== "morning" && selectedAdhkar !== "evening") return
+        const key = selectedAdhkar === "morning" ? "lastMorningAdhkarRead" : "lastEveningAdhkarRead"
+        const timer = window.setTimeout(() => localStorage.setItem(key, new Date().toDateString()), 60000)
+        return () => window.clearTimeout(timer)
+    }, [selectedAdhkar])
 
-        // If we have a selected adhkar but no start time (e.g. direct link), set it
-        if (!startTime) {
-            setStartTime(Date.now())
-        }
-
-        const checkTimer = setInterval(() => {
-            if (!startTime) return
-
-            const elapsedTime = Date.now() - startTime
-            const oneMinute = 60 * 1000 // 60 seconds
-
-            if (elapsedTime >= oneMinute) {
-                // Mark as read
-                const today = new Date().toDateString()
-
-                if (selectedAdhkar === 'morning') {
-                    localStorage.setItem('lastMorningAdhkarRead', today)
-                } else if (selectedAdhkar === 'evening') {
-                    localStorage.setItem('lastEveningAdhkarRead', today)
-                }
-
-                // Clear interval after marking
-                clearInterval(checkTimer)
-            }
-        }, 1000) // Check every second
-
-        return () => clearInterval(checkTimer)
-    }, [selectedAdhkar, startTime])
+    const selected = categories.find(category => category.id === selectedAdhkar)
+    if (selected) {
+        return (
+            <div className="py-4">
+                <div className="text-center mb-6">
+                    <h2 className="text-2xl font-bold gradient-text mb-2">الأذكار اليومية</h2>
+                    <p className="text-muted-foreground text-lg">تقرّب إلى الله بذكره في كل وقت</p>
+                </div>
+                <Button onClick={() => navigate("adhkar-list")} variant="outline" className="rounded-full mb-4">
+                    <i className="fas fa-arrow-right"></i>
+                    رجوع للأذكار
+                </Button>
+                <AdhkarDisplay key={selected.id} config={selected.config} prefix={`${selected.id}-adhkar`} />
+            </div>
+        )
+    }
 
     return (
-        <div className="py-4">
-
-            {/* Header */}
-            <div className="text-center mb-6">
-                <h2 className="text-2xl font-bold gradient-text mb-2">الأذكار اليومية</h2>
-                <p className="text-muted-foreground text-lg">تقرّب إلى الله بذكره في كل وقت</p>
+        <section className="adhkar-cards">
+            <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-lg font-bold">الأذكار اليومية</h2>
+                <span className="text-xs text-muted-foreground">{categories.length.toLocaleString("ar-EG")} أقسام</span>
             </div>
-
-            {/* Show cards or adhkar content */}
-            {!selectedAdhkar ? (
-                /* Adhkar Cards */
-                <div className="adhkar-cards grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" role="tablist">
-                    {/* اذكار الصباح */}
-                    <div>
-                        <div className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]" onClick={() => handleCardClick('morning')}>
-                            <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
-                                <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
-                                    <i className="fas fa-sun"></i>
-                                </div>
-                                <h3 className="text-xl font-bold text-foreground">اذكار الصباح</h3>
-                                <p className="text-muted-foreground text-sm mt-2 font-medium mb-4">أذكار الصباح والحماية</p>
-                                <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
-                                    <i className="fas fa-book-open"></i>
-                                    عرض الأذكار
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* اذكار المساء */}
-                    <div>
-                        <div className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]" onClick={() => handleCardClick('evening')}>
-                            <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
-                                <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
-                                    <i className="fas fa-moon"></i>
-                                </div>
-                                <h3 className="text-xl font-bold text-foreground">اذكار المساء</h3>
-                                <p className="text-muted-foreground text-sm mt-2 font-medium mb-4">أذكار المساء والسكينة</p>
-                                <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
-                                    <i className="fas fa-book-open"></i>
-                                    عرض الأذكار
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* اذكار ما بعد الصلاة */}
-                    <div>
-                        <div className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]" onClick={() => handleCardClick('prayer')}>
-                            <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
-                                <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
-                                    <i className="fas fa-mosque"></i>
-                                </div>
-                                <h3 className="text-xl font-bold text-foreground">اذكار بعد الصلاة</h3>
-                                <p className="text-muted-foreground text-sm mt-2 font-medium mb-4">أذكار وتسبيح بعد الصلاة</p>
-                                <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
-                                    <i className="fas fa-book-open"></i>
-                                    عرض الأذكار
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* اذكار النوم */}
-                    <div>
-                        <div className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]" onClick={() => handleCardClick('sleep')}>
-                            <div className="relative flex h-full flex-col items-center p-7 pt-10 text-center">
-                                <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint)] text-2xl text-[hsl(var(--primary))]">
-                                    <i className="fas fa-bed"></i>
-                                </div>
-                                <h3 className="text-xl font-bold text-foreground">اذكار النوم</h3>
-                                <p className="text-muted-foreground text-sm mt-2 font-medium mb-4">أذكار قبل النوم والراحة</p>
-                                <button className="mt-auto inline-flex items-center gap-2 rounded-xl bg-[var(--action)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ink)] disabled:opacity-50" type="button">
-                                    <i className="fas fa-book-open"></i>
-                                    عرض الأذكار
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            ) : (
-                /* Adhkar Content with Back Button */
-                <div>                        <Button
-                            onClick={handleBackToCards}
-                            variant="outline"
-                            className="rounded-full mb-4"
-                        >
-                            <i className="fas fa-arrow-right"></i>
-                            رجوع للأذكار
-                        </Button>
-
-                    {selectedAdhkar === 'morning' && <AdhkarDisplay config={morningAdhkarConfig} prefix="morning-adhkar" />}
-                    {selectedAdhkar === 'evening' && <AdhkarDisplay config={eveningAdhkarConfig} prefix="evening-adhkar" />}
-                    {selectedAdhkar === 'prayer' && <AdhkarDisplay config={prayerAdhkarConfig} prefix="prayer-adhkar" />}
-                    {selectedAdhkar === 'sleep' && <AdhkarDisplay config={sleepAdhkarConfig} prefix="sleep-adhkar" />}
-                </div>
-            )}
-        </div>
+            <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-4">
+                {categories.map(({ id, config, icon, tone }) => (
+                    <ShortcutCard
+                        key={id}
+                        icon={icon}
+                        tone={tone}
+                        label={id === "sleep" ? "أذكار النوم" : config.title}
+                        description={`${config.data.length.toLocaleString("ar-EG")} ذكرًا`}
+                        className="min-h-32 md:min-h-40"
+                        onClick={() => navigate("adhkar-list", id)}
+                    />
+                ))}
+            </div>
+            <h2 className="mb-3 mt-5 text-lg font-bold">أدوات الأذكار</h2>
+            <div className="grid gap-2.5 md:grid-cols-2 md:gap-4">
+                <ShortcutCard row label="تذكير الأذكار" description="توقيت الصباح والمساء" icon={Bell} tone="amber" onClick={() => navigate("reminders")} />
+                <ShortcutCard row label="السبحة الإلكترونية" description="اختيار الذكر وعدّ التسبيحات" icon={CircleDot} onClick={() => navigate("tasbih")} />
+            </div>
+            <p className="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                <Heart size={15} aria-hidden="true" />
+                المفضلة والبحث متاحان داخل كل قسم
+            </p>
+        </section>
     )
 }

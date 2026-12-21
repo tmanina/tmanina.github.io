@@ -40,7 +40,7 @@ test.describe("Navigation", () => {
   test("can navigate to prayer times via bottom nav", async ({ page }) => {
     await page.goto("/")
     await page.waitForTimeout(3000)
-    const prayerNav = page.getByRole("button", { name: "الصلاة" }).first()
+    const prayerNav = page.getByRole("button", { name: "المواقيت" }).first()
     await prayerNav.click()
     await page.waitForURL("**/?view=prayer-times", { timeout: 10000 })
     await expect(page.getByText("مواقيت الصلاة")).toBeVisible({ timeout: 10000 })

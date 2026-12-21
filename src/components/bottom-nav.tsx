@@ -3,24 +3,8 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet"
-import {
-  Home,
-  BookOpen,
-  Clock,
-  Calendar,
-  Share2,
-  Library,
-  MoreHorizontal,
-  LayoutDashboard,
-  Download,
-  Info,
-} from "lucide-react"
+import { MoreShortcuts, type Navigate } from "@/components/navigation-shortcuts"
+import { Home, BookOpen, Clock, Library, LayoutGrid } from "lucide-react"
 import { FloatingToast } from "@/components/floating-toast"
 import type { ToastVariant } from "@/components/floating-toast"
 
@@ -33,21 +17,14 @@ interface NavItem {
 const MAIN_ITEMS: NavItem[] = [
   { id: "home", label: "الرئيسية", icon: Home },
   { id: "adhkar-list", label: "الأذكار", icon: BookOpen },
-  { id: "prayer-times", label: "الصلاة", icon: Clock },
+  { id: "prayer-times", label: "المواقيت", icon: Clock },
   { id: "media", label: "المكتبة", icon: Library },
-  { id: "calendar", label: "التقويم", icon: Calendar },
-]
-
-const MORE_ITEMS: NavItem[] = [
-  { id: "dashboard", label: "لوحة النشاط", icon: LayoutDashboard },
-  { id: "share", label: "مشاركة التطبيق", icon: Share2 },
-  { id: "install", label: "تثبيت التطبيق", icon: Download },
-  { id: "about", label: "عن التطبيق", icon: Info },
+  { id: "more", label: "المزيد", icon: LayoutGrid },
 ]
 
 interface BottomNavProps {
   activeTab: string
-  onTabChange: (tab: string) => void
+  onTabChange: Navigate
   hasLibraryBadge?: boolean
 }
 
@@ -57,7 +34,6 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: BottomNavProps) {
-  const [moreOpen, setMoreOpen] = React.useState(false)
   const [toastMsg, setToastMsg] = React.useState<string>("")
   const [toastVariant, setToastVariant] = React.useState<ToastVariant>("info")
   const [toastVisible, setToastVisible] = React.useState(false)
@@ -133,17 +109,9 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
     }
   }
 
-  const handleMoreClick = async (id: string) => {
-    setMoreOpen(false)
-    if (id === "install") {
-      await handleInstallClick()
-      return
-    }
-    onTabChange(id)
-  }
-
   return (
     <>
+      {activeTab === "more" && <MoreShortcuts navigate={onTabChange} onInstall={handleInstallClick} />}
       <nav
         className="bottom-nav fixed bottom-0 left-0 right-0 z-[9999] bg-card"
         style={{
@@ -155,7 +123,7 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
         role="navigation"
         aria-label="التنقل الرئيسي"
       >
-        <div className="flex items-center justify-around h-16 px-1 max-w-lg mx-auto">
+        <div className="flex items-center justify-around h-[68px] px-1 max-w-lg mx-auto">
           {MAIN_ITEMS.map((item) => {
             const Icon = item.icon
             const isActive = activeTab === item.id
@@ -163,12 +131,11 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
               <Button
                 key={item.id}
                 variant="ghost"
-                {...(item.id === "adhkar-list" ? { "data-tab": "adhkar-list" } : {})}
                 onClick={() => onTabChange(item.id)}
                 className={cn(
-                  "relative flex-col gap-0.5 min-w-0 flex-1 h-full rounded-xl",
+                  "relative flex-col gap-2 min-w-0 flex-1 h-full rounded-xl px-0 [&_svg]:size-5",
                   isActive
-                    ? "text-[hsl(var(--primary))]"
+                    ? "text-[hsl(var(--primary))] hover:bg-transparent"
                     : "text-muted-foreground hover:text-foreground active:scale-95"
                 )}
                 aria-current={isActive ? "page" : undefined}
@@ -186,7 +153,7 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
                   )}
                 </div>
                 <span className={cn(
-                  "text-[0.7rem] font-medium leading-tight",
+                  "text-xs font-medium leading-tight",
                   isActive ? "font-semibold" : ""
                 )}>
                   {item.label}
@@ -194,71 +161,8 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
               </Button>
             )
           })}
-
-          <Button
-            variant="ghost"
-            onClick={() => setMoreOpen(!moreOpen)}
-            className={cn(
-              "relative flex-col gap-0.5 min-w-0 flex-1 h-full rounded-xl",
-              moreOpen
-                ? "text-[hsl(var(--primary))]"
-                : "text-muted-foreground hover:text-foreground active:scale-95"
-            )}
-            aria-expanded={moreOpen}
-            aria-haspopup="true"
-            aria-label="المزيد"
-          >
-            {moreOpen && (
-              <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-8 h-1 rounded-full bg-current dark:hidden" />
-            )}
-            <MoreHorizontal className="size-5" />
-            <span className="text-[0.7rem] font-medium leading-tight">المزيد</span>
-          </Button>
         </div>
       </nav>
-
-      <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-        <SheetContent
-          side="bottom"
-          className="more-sheet z-[10000] rounded-t-2xl border-t bg-background px-4 pb-4 pt-3 shadow-2xl"
-          style={{
-            paddingBottom: "calc(max(env(safe-area-inset-bottom, 0px), 0.375rem) + 1rem)",
-          }}
-          aria-label="قائمة المزيد"
-        >
-          <div
-            className="mx-auto mb-4 h-1.5 w-12 rounded-full"
-            style={{ backgroundColor: "hsl(var(--muted-foreground) / 0.3)" }}
-          />
-          <SheetHeader className="mb-3 px-2 text-right">
-            <SheetTitle className="text-sm font-semibold text-muted-foreground">
-              المزيد
-            </SheetTitle>
-          </SheetHeader>
-          <div className="space-y-1">
-            {MORE_ITEMS.map((item) => {
-              const Icon = item.icon
-              const isActive = activeTab === item.id
-              return (
-                <Button
-                  key={item.id}
-                  variant="ghost"
-                  onClick={() => handleMoreClick(item.id)}
-                  className={cn(
-                    "w-full justify-start gap-3 rounded-xl px-4 py-3 text-right h-auto",
-                    isActive
-                      ? "bg-[var(--tint)] text-[hsl(var(--primary))] font-medium"
-                      : "text-foreground hover:bg-muted active:scale-[0.98]"
-                  )}
-                >
-                  <Icon className={cn("size-5 shrink-0", isActive ? "text-[hsl(var(--primary))]" : "text-muted-foreground")} />
-                  <span>{item.label}</span>
-                </Button>
-              )
-            })}
-          </div>
-        </SheetContent>
-      </Sheet>
 
       <FloatingToast
         message={toastMsg}

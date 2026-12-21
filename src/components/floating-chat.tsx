@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { createPortal } from "react-dom"
 import { BookOpen, BookOpenText, Info, MessageCircleMore, MoonStar, Send, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
@@ -213,7 +214,7 @@ async function callDahlAPI(prompt: string): Promise<{ text: string; sources: Sou
   return { text, sources }
 }
 
-export function FloatingChat() {
+export function FloatingChat({ compact = false }: { compact?: boolean }) {
   const [isOpen, setIsOpen] = React.useState(false)
   const [messages, setMessages] = React.useState<ChatMessage[]>([
     {
@@ -360,7 +361,7 @@ export function FloatingChat() {
   return (
     <>
       {/* نافذة الدردشة */}
-      {isOpen && (
+      {isOpen && createPortal(
         <div
           className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] animate-fade-in md:inset-x-auto md:end-3 md:bottom-[108px] md:w-[380px]"
           style={{
@@ -527,18 +528,19 @@ export function FloatingChat() {
               </form>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <button
         ref={toggleBtnRef}
         type="button"
         onClick={handleToggle}
-        className={`fixed left-[6.5rem] lg:left-[calc(50%_-_25.5rem)] top-3 z-[10001] size-10 items-center justify-center rounded-full border-0 bg-[hsl(var(--primary))] p-0 text-[hsl(var(--primary-foreground))] shadow-sm outline-offset-2 outline-[hsl(var(--primary))] hover:brightness-95 xl:left-5 xl:top-auto xl:bottom-[82px] xl:size-14 ${isOpen ? "hidden" : "flex"}`}
+        className={`size-10 items-center justify-center rounded-full outline-offset-2 outline-[hsl(var(--primary))] hover:brightness-95 xl:fixed xl:left-5 xl:bottom-[90px] xl:size-14 ${compact ? "text-[hsl(var(--primary))] xl:bg-[var(--tint)]" : "bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] shadow-sm"} ${isOpen ? "hidden" : "flex"}`}
         aria-label="المساعد الديني"
         aria-expanded={isOpen}
       >
-        <MessageCircleMore className="size-6 xl:size-7" strokeWidth={2.2} aria-hidden="true" />
+        <MessageCircleMore className="size-5 xl:size-7" strokeWidth={1.9} aria-hidden="true" />
       </button>
 
     </>

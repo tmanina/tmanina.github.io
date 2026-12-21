@@ -138,10 +138,10 @@ html { scroll-behavior: smooth; }
   --border: var(--warm-border);
 }
 
-.dark .bottom-nav button:is([aria-current="page"], [aria-expanded="true"])::before {
+.dark .bottom-nav button[aria-current="page"]::before {
   content: "";
   position: absolute;
-  top: 0.35rem;
+  top: 0.5rem;
   width: 2.8rem;
   height: 1.85rem;
   background: #241e11;
@@ -154,20 +154,12 @@ html { scroll-behavior: smooth; }
   isolation: isolate;
 }
 
-.dark .more-sheet {
-  --tint: #404040;
-  --border: var(--warm-border);
-}
-
-.dark .more-sheet button svg {
-  color: hsl(var(--primary)) !important;
-}
-
 .dark .home-hero-card {
   box-shadow: inset 0 0 0 1px hsl(var(--warm-border));
 }
 
 .dark .home-action-card,
+.dark .more-shortcuts,
 .dark .library-cards {
   --card: 44 55.56% 5.3%;
   --border: var(--warm-border);
@@ -180,13 +172,10 @@ html { scroll-behavior: smooth; }
   --tint: #292929;
 }
 
-.dark .home-action-card .lucide-sun,
-.dark .adhkar-cards .fa-sun { color: #f1bc58; }
+.dark .home-action-card .lucide-sun { color: #f1bc58; }
 
-.dark .home-action-card .lucide-moon,
-.dark .adhkar-cards .fa-moon { color: #abb9ff; }
+.dark .home-action-card .lucide-moon { color: #abb9ff; }
 
-.dark .adhkar-cards .fa-bed,
 .dark .library-cards .fa-podcast { color: #c7a4ed; }
 
 .dark .library-cards .fa-broadcast-tower,

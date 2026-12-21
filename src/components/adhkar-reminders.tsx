@@ -74,7 +74,7 @@ function showReminder(title: string, body: string) {
   })
 }
 
-export function AdhkarReminders() {
+export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLElement> }) {
   const [settings, setSettings] = React.useState<ReminderSettings>(() => loadSettings())
   const [permission, setPermission] = React.useState<NotificationPermission | "unsupported">("default")
   const [toast, setToast] = React.useState<{ message: string; variant: ToastVariant } | null>(null)
@@ -163,7 +163,7 @@ export function AdhkarReminders() {
   }
 
   return (
-    <section className="adhkar-card">
+    <section ref={sectionRef} tabIndex={-1} className="adhkar-card">
       <style jsx>{`
         .adhkar-card {
           border-radius: 1rem;

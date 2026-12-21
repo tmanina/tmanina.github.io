@@ -10,7 +10,7 @@
 
 /* Forest green, soft sage and warm paper.
    Ink and action are always paired with light lettering. */
-:root {
+html:root {
   --ink: #2b5a4b;
   --on-ink: #dae9de;
   --ornament: #d9c59b;
@@ -39,7 +39,7 @@
 }
 
 /* Black canvas with charcoal reading surfaces and warm gold controls. */
-.dark {
+html.dark {
   --ink: #151106;
   --on-ink: #e1d7c1;
   --ornament: #dcc18a;
@@ -73,8 +73,8 @@
   * {
     border-color: hsl(var(--border));
   }
-  body {
-    background-color: hsl(var(--background));
+  html body {
+    background: hsl(var(--background));
     color: hsl(var(--foreground));
   }
 }

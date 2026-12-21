@@ -12,6 +12,7 @@ const DEFAULT_CITY: City = "cairo"
 const cityOptions = Object.entries(egyptCities) as Array<[City, CityInfo]>
 
 interface PrayerTimesProps {
+  qiblaRef?: React.Ref<HTMLDivElement>
   country: string
   city: string
 }
@@ -84,7 +85,7 @@ const findNearestCity = (latitude: number, longitude: number): City => {
   ).city
 }
 
-export function PrayerTimes({ city }: PrayerTimesProps) {
+export function PrayerTimes({ city, qiblaRef }: PrayerTimesProps) {
   const [currentTime, setCurrentTime] = React.useState(new Date())
 
   // قراءة المحافظة المحفوظة من localStorage أو استخدام الافتراضية
@@ -277,7 +278,7 @@ export function PrayerTimes({ city }: PrayerTimesProps) {
   const timeRemaining = prayerTimesData ? getTimeRemaining() : null
 
   return (
-    <div className="flex justify-center">
+    <div className="flex justify-center pb-20 lg:pb-0">
       <div className="w-full max-w-5xl">
         <div className="flex flex-col gap-4">
           {/* Current Time Card */}
@@ -504,7 +505,7 @@ export function PrayerTimes({ city }: PrayerTimesProps) {
                 </div>
               </div>
               <div>
-                <div className="shadow card-hover h-full bg-card border border-border rounded-xl">
+                <div ref={qiblaRef} tabIndex={-1} className="shadow card-hover h-full bg-card border border-border rounded-xl">
                   <div className="p-4">
                     <h5 className="flex items-center gap-2 mb-3 font-semibold">
                       <i className="fas fa-compass" style={{ color: 'var(--primary-gold)' }}></i>
