@@ -52,7 +52,7 @@
     padding: 1.5rem;
     cursor: pointer;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 4px 15px rgba(54, 95, 138, 0.3);
+    box-shadow: 0 4px 15px hsl(var(--primary) / 0.3);
     min-height: 200px;
     display: flex;
     flex-direction: column;
@@ -61,7 +61,7 @@
 
 .book-card:hover {
     transform: translateY(-5px);
-    box-shadow: 0 12px 30px rgba(54, 95, 138, 0.4);
+    box-shadow: 0 12px 30px hsl(var(--primary) / 0.4);
 }
 
 .book-card-header {
@@ -202,7 +202,7 @@
     padding: 1.5rem;
     background: var(--action);
     border-radius: 16px;
-    box-shadow: 0 4px 20px rgba(54, 95, 138, 0.3);
+    box-shadow: 0 4px 20px hsl(var(--primary) / 0.3);
 }
 
 .current-book-icon {
@@ -265,7 +265,7 @@
 .search-input:focus {
     outline: none;
     border-color: hsl(var(--primary));
-    box-shadow: 0 0 0 3px rgba(54, 95, 138, 0.1);
+    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.1);
 }
 
 .search-input::placeholder {
@@ -384,7 +384,7 @@
 
 .episode-card.playing {
     border-color: hsl(var(--primary));
-    box-shadow: 0 4px 20px rgba(54, 95, 138, 0.2);
+    box-shadow: 0 4px 20px hsl(var(--primary) / 0.2);
 }
 
 .episode-header {
@@ -397,7 +397,7 @@
 }
 
 .episode-header:hover {
-    background: rgba(54, 95, 138, 0.05);
+    background: hsl(var(--primary) / 0.05);
 }
 
 .episode-number {
@@ -443,7 +443,7 @@
 
 .episode-play-btn:hover {
     transform: scale(1.1);
-    box-shadow: 0 4px 15px rgba(54, 95, 138, 0.4);
+    box-shadow: 0 4px 15px hsl(var(--primary) / 0.4);
 }
 
 .episode-play-btn i {
@@ -521,7 +521,7 @@
 
 .dark .search-input:focus {
     border-color: hsl(var(--primary));
-    box-shadow: 0 0 0 3px rgba(54, 95, 138, 0.1);
+    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.1);
 }
 
 .dark .episode-header:hover {

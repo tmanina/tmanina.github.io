@@ -208,7 +208,7 @@ export async function shareTextAsImage({
   const stepY = 180
   for (let gx = stepX / 2; gx < width; gx += stepX) {
     for (let gy = stepY / 2; gy < height; gy += stepY) {
-      drawIslamicStar(context, gx, gy, 18, 9, undefined, "rgba(149, 182, 217, 0.025)", 1)
+      drawIslamicStar(context, gx, gy, 18, 9, undefined, "rgba(217, 197, 155, 0.025)", 1)
     }
   }
   context.restore()
@@ -219,12 +219,12 @@ export async function shareTextAsImage({
 
   // 3. Ornate Double Borders
   // Outer fine pinstripe
-  context.strokeStyle = "rgba(149, 182, 217, 0.45)"
+  context.strokeStyle = "rgba(217, 197, 155, 0.45)"
   context.lineWidth = 1.5
   context.strokeRect(38, 38, width - 76, height - 76)
 
   // Inner rounded border
-  context.strokeStyle = "rgba(149, 182, 217, 0.75)"
+  context.strokeStyle = "rgba(217, 197, 155, 0.75)"
   context.lineWidth = 2
   roundRect(context, 52, 52, width - 104, height - 104, 22)
   context.stroke()
@@ -239,7 +239,7 @@ export async function shareTextAsImage({
   context.textAlign = "center"
   context.fillStyle = heading
   context.font = '500 32px "Amiri", "Traditional Arabic", "Scheherazade", serif'
-  context.shadowColor = "rgba(149, 182, 217, 0.35)"
+  context.shadowColor = "rgba(217, 197, 155, 0.35)"
   context.shadowBlur = 8
   context.fillText("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", width / 2, 125)
   context.shadowBlur = 0
@@ -250,14 +250,14 @@ export async function shareTextAsImage({
   const cartoucheX = (width - cartoucheWidth) / 2
   const cartoucheY = 160
 
-  context.fillStyle = "rgba(32, 57, 88, 0.85)"
-  context.strokeStyle = "rgba(149, 182, 217, 0.6)"
+  context.fillStyle = "rgba(35, 72, 62, 0.85)"
+  context.strokeStyle = "rgba(217, 197, 155, 0.6)"
   context.lineWidth = 1.5
   roundRect(context, cartoucheX, cartoucheY, cartoucheWidth, cartoucheHeight, 28)
   context.fill()
   context.stroke()
 
-  context.fillStyle = "#e8eff7"
+  context.fillStyle = colors.primary.light
   context.font = '700 24px "Cairo", "Amiri", sans-serif'
   context.fillText(`✦  ${title}  ✦`, width / 2, cartoucheY + 36)
 
@@ -268,14 +268,14 @@ export async function shareTextAsImage({
   const cardH = 810
 
   context.fillStyle = "rgba(255, 255, 255, 0.025)"
-  context.strokeStyle = "rgba(149, 182, 217, 0.22)"
+  context.strokeStyle = "rgba(217, 197, 155, 0.22)"
   context.lineWidth = 1
   roundRect(context, cardX, cardY, cardW, cardH, 26)
   context.fill()
   context.stroke()
 
   // Opening Decorative Quotation Mark
-  context.fillStyle = "rgba(149, 182, 217, 0.45)"
+  context.fillStyle = "rgba(217, 197, 155, 0.45)"
   context.font = '700 70px "Georgia", serif'
   context.fillText("❝", width / 2, cardY + 75)
 
@@ -334,7 +334,7 @@ export async function shareTextAsImage({
   context.shadowOffsetY = 0
 
   // Closing Decorative Quotation Mark
-  context.fillStyle = "rgba(149, 182, 217, 0.45)"
+  context.fillStyle = "rgba(217, 197, 155, 0.45)"
   context.font = '700 60px "Georgia", serif'
   context.fillText("❞", width / 2, curY + 25)
 
@@ -345,8 +345,8 @@ export async function shareTextAsImage({
   // 9. Source Attribution Badge
   if (source) {
     const sourceY = dividerY + 45
-    context.fillStyle = "rgba(149, 182, 217, 0.1)"
-    context.strokeStyle = "rgba(149, 182, 217, 0.3)"
+    context.fillStyle = "rgba(217, 197, 155, 0.1)"
+    context.strokeStyle = "rgba(217, 197, 155, 0.3)"
     context.lineWidth = 1
 
     const sourceText = `المصدر: ${source}`
@@ -371,12 +371,12 @@ export async function shareTextAsImage({
   drawIslamicStar(context, width / 2, footerY - 32, 11, 5.5, accent)
 
   // App Name
-  context.fillStyle = "#e8eff7"
+  context.fillStyle = colors.primary.light
   context.font = '800 32px "Cairo", sans-serif'
   context.fillText(footer, width / 2, footerY)
 
   // Subtitle
-  context.fillStyle = "#c3d7ee"
+  context.fillStyle = colors.secondary.light
   context.font = '500 20px "Cairo", sans-serif'
   context.fillText("tmanina • رفيقك اليومي في الذكر والدعاء", width / 2, footerY + 36)
 

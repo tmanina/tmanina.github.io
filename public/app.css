@@ -39,7 +39,7 @@ html { scroll-behavior: smooth; }
   top: 50%;
   width: clamp(13rem, 28vw, 21rem);
   transform: translateY(-50%);
-  color: #99b9dd;
+  color: var(--ornament);
   opacity: 0.19;
   z-index: -1;
 }
@@ -205,7 +205,7 @@ html { scroll-behavior: smooth; }
 .dark .text-purple-700,
 .dark .text-purple-800,
 .dark .text-purple-900 {
-  color: #c6d4ff !important;
+  color: hsl(var(--primary)) !important;
 }
 
 .dark .text-red-700,
@@ -262,7 +262,7 @@ html { scroll-behavior: smooth; }
 .dark select:focus,
 .dark .form-control:focus {
   border-color: hsl(var(--ring)) !important;
-  box-shadow: 0 0 0 0.2rem rgba(148, 179, 218, 0.18) !important;
+  box-shadow: 0 0 0 0.2rem hsl(var(--primary) / 0.18) !important;
 }
 .dark option {
   background-color: hsl(var(--background));
@@ -275,7 +275,7 @@ html { scroll-behavior: smooth; }
 .dark .btn-light {
   background-color: var(--tint) !important;
   color: hsl(var(--foreground)) !important;
-  border-color: rgba(148, 179, 218, 0.22) !important;
+  border-color: hsl(var(--primary) / 0.22) !important;
 }
 .dark button.bg-white:hover,
 .dark a.bg-white:hover,
@@ -312,7 +312,7 @@ html { scroll-behavior: smooth; }
 }
 .dark .back-to-top-btn {
   background: var(--ink);
-  border-color: rgba(148, 179, 218, 0.24);
+  border-color: hsl(var(--primary) / 0.24);
   box-shadow: 0 16px 32px rgba(0, 0, 0, 0.4);
 }
 @keyframes fadeInScale {
@@ -337,7 +337,7 @@ html { scroll-behavior: smooth; }
 /* Footer */
 .dark footer {
   background: hsl(var(--background)) !important;
-  border-color: rgba(148, 179, 218, 0.12) !important;
+  border-color: hsl(var(--primary) / 0.12) !important;
 }
 
 /* =============================================
@@ -355,14 +355,14 @@ html { scroll-behavior: smooth; }
   transition: all 0.12s ease; font-size: 0.9rem;
 }
 .islamic-calendar .calendar-day:hover {
-  box-shadow: 0 0.35rem 0.75rem rgba(43, 75, 117, 0.25);
+  box-shadow: 0 0.35rem 0.75rem hsl(var(--primary) / 0.25);
   transform: translateY(-1px);
 }
 .islamic-calendar .calendar-day.day-today {
   background: var(--action);
   color: #fff !important;
   border: none;
-  box-shadow: 0 0.55rem 1.2rem rgba(43, 75, 117, 0.45);
+  box-shadow: 0 0.55rem 1.2rem hsl(var(--primary) / 0.45);
 }
 .islamic-calendar .calendar-day.day-today .small {
   color: rgba(255, 255, 255, 0.9) !important;
@@ -437,7 +437,7 @@ html { scroll-behavior: smooth; }
 .text-card-foreground { color: hsl(var(--card-foreground)); }
 .text-muted-foreground { color: hsl(var(--muted-foreground)); }
 .border-border { border-color: hsl(var(--border)); }
-.shadow-gold-lg { box-shadow: 0 20px 60px rgba(43, 75, 117, 0.4); }
+.shadow-gold-lg { box-shadow: 0 20px 60px hsl(var(--primary) / 0.4); }
 .shadow-sage { box-shadow: 0 10px 40px rgba(125, 157, 127, 0.3); }
 .backdrop-blur-xl {
   backdrop-filter: blur(16px);

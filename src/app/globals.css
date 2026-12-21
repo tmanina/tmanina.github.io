@@ -8,49 +8,51 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Navy ink, cool paper and a single action blue.
+/* Forest green, soft sage and warm paper.
    Ink and action are always paired with light lettering. */
 :root {
-  --ink: #192f4c;
-  --action: #365f8a;
-  --tint: #e8eff7;
-  --background: 214 27% 96%;
-  --foreground: 214 48% 20%;
+  --ink: #2b5a4b;
+  --on-ink: #dae9de;
+  --ornament: #d9c59b;
+  --action: #356956;
+  --tint: #e7efe9;
+  --background: 45 20% 96%;
+  --foreground: 157 29% 18%;
   --card: 0 0% 100%;
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --primary: 211 45% 38%;
+  --primary: 158 33% 31%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 214 24% 35%;
+  --secondary: 151 16% 34%;
   --secondary-foreground: 0 0% 100%;
-  --muted: 214 26% 92%;
-  --muted-foreground: 214 17% 40%;
-  --accent: 210 35% 33%;
+  --muted: 130 12% 91%;
+  --muted-foreground: 149 9% 37%;
+  --accent: 156 30% 29%;
   --accent-foreground: 0 0% 100%;
   --destructive: 0 64% 43%;
   --destructive-foreground: 0 0% 100%;
-  --border: 214 25% 87%;
+  --border: 132 11% 86%;
   --input: var(--border);
   --ring: var(--primary);
   --radius: 0.875rem;
 }
 
 .dark {
-  --ink: #203958;
-  --action: #3a638c;
-  --tint: #263a52;
-  --background: 216 40% 10%;
-  --foreground: 214 38% 93%;
-  --card: 215 34% 15%;
-  --primary: 210 62% 76%;
-  --primary-foreground: 216 40% 10%;
-  --secondary: 213 24% 32%;
-  --muted: 215 27% 21%;
-  --muted-foreground: 214 23% 73%;
-  --accent: 212 31% 32%;
+  --ink: #23483e;
+  --action: #376c59;
+  --tint: #253c34;
+  --background: 160 23% 9%;
+  --foreground: 100 17% 93%;
+  --card: 158 19% 14%;
+  --primary: 151 38% 74%;
+  --primary-foreground: 160 23% 9%;
+  --secondary: 153 17% 32%;
+  --muted: 156 16% 20%;
+  --muted-foreground: 141 11% 72%;
+  --accent: 158 26% 32%;
   --destructive: 0 60% 67%;
-  --border: 214 26% 25%;
+  --border: 156 14% 25%;
 }
 
 .dark body {

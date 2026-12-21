@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { TmaninaMark } from "@/components/tmanina-mark"
+import { VerseOrnament } from "@/components/tmanina-mark"
 import { Sun, Moon, LibraryBig } from "lucide-react"
 import dynamic from "next/dynamic"
 import { Header } from "@/components/header"
@@ -128,14 +128,14 @@ export function HomeClient() {
               <div className="animate-fade-in">
                 <div className="flex flex-col gap-4">
                   <section className="home-hero-card">
-                    <TmaninaMark ornament className="home-ornament" />
-                    <TmaninaMark ornament className="home-ornament" />
-                    <h1 className="text-sm font-semibold text-[#c3d7ee]">
+                    <VerseOrnament />
+                    <VerseOrnament />
+                    <h1 className="text-sm font-semibold text-[var(--on-ink)]">
                       مرحباً بك في تطبيق طمأنينة
                     </h1>
                     <p className="home-verse">{currentAyah.ayah}</p>
-                    <p className="text-xs font-semibold text-[#c3d7ee]">{currentAyah.source}</p>
-                    <p className="mt-4 text-xs leading-relaxed text-[#d6e3f2] md:text-sm">
+                    <p className="text-xs font-semibold text-[var(--on-ink)]">{currentAyah.source}</p>
+                    <p className="mt-4 text-xs leading-relaxed text-[var(--on-ink)] md:text-sm">
                       {showAIFirst ? (
                         "مع مساعد طمأنينة الذكي للرد على جميع أسئلتك الدينية"
                       ) : (

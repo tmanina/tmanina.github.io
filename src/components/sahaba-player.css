@@ -104,7 +104,7 @@
 
 .search-input:focus {
     border-color: hsl(var(--primary));
-    box-shadow: 0 0 0 4px rgba(54, 95, 138, 0.1);
+    box-shadow: 0 0 0 4px hsl(var(--primary) / 0.1);
     outline: none;
 }
 
@@ -206,7 +206,7 @@
 }
 
 .favorite-btn:hover {
-    background: rgba(54, 95, 138, 0.1);
+    background: hsl(var(--primary) / 0.1);
     color: hsl(var(--primary));
     transform: scale(1.1);
 }
@@ -263,7 +263,7 @@
 
 .play-btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(54, 95, 138, 0.4);
+    box-shadow: 0 4px 12px hsl(var(--primary) / 0.4);
 }
 
 .time-display {
@@ -387,7 +387,7 @@
 
 .action-btn:hover {
     color: hsl(var(--primary));
-    background: rgba(54, 95, 138, 0.1);
+    background: hsl(var(--primary) / 0.1);
 }
 
 .action-btn:disabled {
@@ -505,7 +505,7 @@
 
 .timer-active {
     color: hsl(var(--primary)) !important;
-    background: rgba(54, 95, 138, 0.1) !important;
+    background: hsl(var(--primary) / 0.1) !important;
 }
 
 .timer-dropdown {
@@ -592,7 +592,7 @@
     font-size: 1.25rem;
     cursor: pointer;
     transition: all 0.2s;
-    box-shadow: 0 4px 12px rgba(54, 95, 138, 0.3);
+    box-shadow: 0 4px 12px hsl(var(--primary) / 0.3);
 }
 
 .play-pause-btn:hover {

@@ -126,7 +126,7 @@ export function HadithSearch() {
         }
         .search-btn:hover {
           transform: scale(1.05);
-          box-shadow: 0 4px 12px rgba(25, 47, 76, 0.12);
+          box-shadow: 0 4px 12px hsl(var(--primary) / 0.12);
         }
         .search-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
         .spinner {

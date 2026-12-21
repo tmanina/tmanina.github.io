@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { BookOpen, BookOpenText, Info, MessageCircleMore, MoonStar, Send, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 type Sender = "user" | "bot"
@@ -373,7 +374,7 @@ export function FloatingChat() {
           <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-2xl md:rounded-xl">
             <div className="gradient-bg text-white flex items-center justify-between p-2.5 md:p-3">
               <div className="flex items-center gap-2">
-                <i className="fas fa-comments"></i>
+                <MessageCircleMore className="size-5" aria-hidden="true" />
                 <div className="flex min-w-0 flex-col">
                   <span className="font-semibold leading-tight">المساعد الديني</span>
                   <small className="truncate text-xs opacity-75">
@@ -388,7 +389,7 @@ export function FloatingChat() {
                 style={{ width: "32px", height: "32px" }}
                 aria-label="إغلاق المساعد الديني"
               >
-                <i className="fas fa-times"></i>
+                <X className="size-5" aria-hidden="true" />
               </button>
             </div>
 
@@ -406,8 +407,8 @@ export function FloatingChat() {
                   >
                     <div
                       className={`p-2 rounded-lg ${msg.sender === "user"
-                        ? "bg-primary text-white rounded-b-none"
-                        : "bg-muted rounded-t-none"
+                        ? "bg-[var(--action)] text-white rounded-b-none"
+                        : "bg-[hsl(var(--muted))] rounded-t-none"
                         }`}
                       style={{ maxWidth: "86%", whiteSpace: "pre-wrap" }}
                     >
@@ -466,7 +467,7 @@ export function FloatingChat() {
                     onClick={() => quickAsk("adhkar")}
                     className="h-9 px-2"
                   >
-                    <i className="fas fa-book-open ms-1"></i>
+                    <BookOpen aria-hidden="true" />
                     <small className="truncate">أذكار</small>
                   </Button>
                   <Button
@@ -475,7 +476,7 @@ export function FloatingChat() {
                     onClick={() => quickAsk("prayer")}
                     className="h-9 px-2"
                   >
-                    <i className="fas fa-mosque ms-1"></i>
+                    <MoonStar aria-hidden="true" />
                     <small className="truncate">الصلاة</small>
                   </Button>
                   <Button
@@ -484,7 +485,7 @@ export function FloatingChat() {
                     onClick={() => quickAsk("quran")}
                     className="h-9 px-2"
                   >
-                    <i className="fas fa-quran ms-1"></i>
+                    <BookOpenText aria-hidden="true" />
                     <small className="truncate">قرآن</small>
                   </Button>
                   <Button
@@ -493,7 +494,7 @@ export function FloatingChat() {
                     onClick={() => quickAsk("help")}
                     className="h-9 px-2"
                   >
-                    <i className="fas fa-info-circle ms-1"></i>
+                    <Info aria-hidden="true" />
                     <small className="truncate">مساعدة</small>
                   </Button>
                 </div>
@@ -521,7 +522,7 @@ export function FloatingChat() {
                   className="h-10 min-w-11 px-3"
                   aria-label="إرسال السؤال"
                 >
-                  <i className="fas fa-paper-plane text-lg"></i>
+                  <Send aria-hidden="true" />
                 </Button>
               </form>
             </div>
@@ -533,11 +534,11 @@ export function FloatingChat() {
         ref={toggleBtnRef}
         type="button"
         onClick={handleToggle}
-        className={`group fixed left-[6.5rem] lg:left-[calc(50%_-_25.5rem)] top-3 z-[10001] size-10 items-center justify-center rounded-full border-0 bg-[var(--action)] p-0 text-white shadow-sm outline-offset-2 outline-[hsl(var(--primary))] hover:bg-[var(--ink)] xl:left-5 xl:top-auto xl:bottom-[82px] xl:size-14 ${isOpen ? "hidden" : "flex"}`}
+        className={`fixed left-[6.5rem] lg:left-[calc(50%_-_25.5rem)] top-3 z-[10001] size-10 items-center justify-center rounded-full border-0 bg-[hsl(var(--primary))] p-0 text-[hsl(var(--primary-foreground))] shadow-sm outline-offset-2 outline-[hsl(var(--primary))] hover:brightness-95 xl:left-5 xl:top-auto xl:bottom-[82px] xl:size-14 ${isOpen ? "hidden" : "flex"}`}
         aria-label="المساعد الديني"
         aria-expanded={isOpen}
       >
-        <i className={`fas ${isOpen ? "fa-times" : "fa-comment-dots"} text-base xl:text-2xl`}></i>
+        <MessageCircleMore className="size-6 xl:size-7" strokeWidth={2.2} aria-hidden="true" />
       </button>
 
     </>

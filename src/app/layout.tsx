@@ -58,7 +58,7 @@ export default function RootLayout({
 
         {/* PWA Manifest */}
         <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#192f4c" id="theme-color-meta" />
+        <meta name="theme-color" content="#2b5a4b" id="theme-color-meta" />
         {/*
           Pre-hydration theme bootstrap — adds the `.dark` class on <html>
           before first paint so dark-mode users never see a flash of light

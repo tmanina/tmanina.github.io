@@ -48,6 +48,25 @@ test.describe("Navigation", () => {
 })
 
 test.describe("Theme toggle", () => {
+  test("chat stays visible in dark mode without the external icon font", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" })
+    await page.route("**/font-awesome/**", route => route.abort())
+    await page.goto("/")
+    await expect(page.locator("html")).toHaveClass(/dark/)
+
+    const chat = page.getByRole("button", { name: "المساعد الديني", exact: true })
+    const icon = chat.locator("svg")
+    await expect(icon).toBeVisible({ timeout: 15000 })
+    await expect(icon).toBeInViewport()
+    const background = await chat.evaluate(button => getComputedStyle(button).backgroundColor)
+    await expect(icon).not.toHaveCSS("stroke", background)
+
+    await chat.click()
+    await expect(page.getByRole("dialog", { name: "المساعد الديني" })).toBeVisible()
+    await page.getByRole("button", { name: "إغلاق المساعد الديني" }).click()
+    await expect(icon).toBeVisible()
+  })
+
   test("can toggle dark mode", async ({ page }) => {
     await page.goto("/")
     await page.waitForTimeout(3000)

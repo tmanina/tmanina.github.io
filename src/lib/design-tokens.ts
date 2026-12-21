@@ -5,19 +5,19 @@
 
 export const colors = {
     primary: {
-        main: "#365f8a",
-        dark: "#192f4c",
-        light: "#e8eff7",
+        main: "#356956",
+        dark: "#2b5a4b",
+        light: "#e7efe9",
     },
     secondary: {
-        main: "#566a84",
-        dark: "#203958",
-        light: "#c3d7ee",
+        main: "#52675d",
+        dark: "#23483e",
+        light: "#dae9de",
     },
     accent: {
-        main: "#3a638c",
-        dark: "#263a52",
-        light: "#95b6d9",
+        main: "#376c59",
+        dark: "#253c34",
+        light: "#d9c59b",
     },
 } as const;
 
