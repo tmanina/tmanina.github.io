@@ -74,7 +74,7 @@ export function AdhkarList() {
             {/* Show cards or adhkar content */}
             {!selectedAdhkar ? (
                 /* Adhkar Cards */
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" role="tablist">
+                <div className="adhkar-cards grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" role="tablist">
                     {/* اذكار الصباح */}
                     <div>
                         <div className="group h-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card hover:border-[hsl(var(--primary))]" onClick={() => handleCardClick('morning')}>

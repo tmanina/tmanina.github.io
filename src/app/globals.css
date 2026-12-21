@@ -38,21 +38,28 @@
   --radius: 0.875rem;
 }
 
+/* Black canvas with charcoal reading surfaces and warm gold controls. */
 .dark {
-  --ink: #23483e;
-  --action: #376c59;
-  --tint: #253c34;
-  --background: 160 23% 9%;
-  --foreground: 100 17% 93%;
-  --card: 158 19% 14%;
-  --primary: 151 38% 74%;
-  --primary-foreground: 160 23% 9%;
-  --secondary: 153 17% 32%;
-  --muted: 156 16% 20%;
-  --muted-foreground: 141 11% 72%;
-  --accent: 158 26% 32%;
+  --ink: #151106;
+  --on-ink: #e1d7c1;
+  --ornament: #dcc18a;
+  --action: #765f30;
+  --tint: #292929;
+  --background: 0 0% 0%;
+  --foreground: 42 20% 96%;
+  --card: 0 0% 12%;
+  --primary: 41 57% 74%;
+  --primary-foreground: 44 56% 5%;
+  --secondary: 40 16% 25%;
+  --muted: 0 0% 20%;
+  --muted-foreground: 0 0% 74%;
+  --accent: 41 32% 28%;
   --destructive: 0 60% 67%;
-  --border: 156 14% 25%;
+  --border: 0 0% 23%;
+  --input: 0 0% 36%;
+  --warm-border: 43 30% 17%;
+  --dhikr-note: hsl(var(--primary) / 0.1);
+  --dhikr-highlight: hsl(var(--primary));
 }
 
 .dark body {

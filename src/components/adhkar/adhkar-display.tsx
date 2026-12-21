@@ -234,7 +234,7 @@ export function AdhkarDisplay({ config, prefix }: AdhkarDisplayProps) {
                                             className="absolute inset-y-0 right-0 rounded-r-xl"
                                             style={{
                                                 width: '5px',
-                                                background: isDone ? '#10b981' : accentColor,
+                                                background: isDone ? 'var(--dhikr-highlight, #10b981)' : accentColor,
                                                 opacity: isDone ? 1 : 0.7,
                                                 transition: 'all 0.3s ease',
                                             }}
@@ -290,8 +290,8 @@ export function AdhkarDisplay({ config, prefix }: AdhkarDisplayProps) {
                                                     <div
                                                         className="p-3 rounded-xl"
                                                         style={{
-                                                            backgroundColor: 'rgba(16, 185, 129, 0.08)',
-                                                            borderLeft: '3px solid #10b981',
+                                                            backgroundColor: 'var(--dhikr-note, rgba(16, 185, 129, 0.08))',
+                                                            borderLeft: '3px solid var(--dhikr-highlight, #10b981)',
                                                         }}
                                                     >
                                                         <p className="mb-0 text-emerald-600 font-medium" style={{ fontSize: '0.95rem' }}>
@@ -314,9 +314,9 @@ export function AdhkarDisplay({ config, prefix }: AdhkarDisplayProps) {
                                                         style={{
                                                             width: "38px",
                                                             height: "38px",
-                                                            border: `2px solid ${isDone ? '#10b981' : accentColor}`,
-                                                            backgroundColor: isDone ? 'rgba(16, 185, 129, 0.1)' : 'rgba(0, 0, 0, 0.03)',
-                                                            color: isDone ? '#10b981' : accentColor,
+                                                            border: `2px solid ${isDone ? 'var(--dhikr-highlight, #10b981)' : accentColor}`,
+                                                            backgroundColor: isDone ? 'var(--dhikr-note, rgba(16, 185, 129, 0.1))' : 'rgba(0, 0, 0, 0.03)',
+                                                            color: isDone ? 'var(--dhikr-highlight, #10b981)' : accentColor,
                                                             fontSize: isDone ? '1.1rem' : '0.95rem',
                                                             transition: 'all 0.3s ease',
                                                         }}

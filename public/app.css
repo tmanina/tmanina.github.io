@@ -128,6 +128,70 @@ html { scroll-behavior: smooth; }
   background: transparent;
 }
 
+/* Night palette for the app shell and the two types of shortcut cards. */
+.dark header.bg-background {
+  --background: 0 0% 6.67%;
+}
+
+.dark .bottom-nav {
+  --card: var(--background);
+  --border: var(--warm-border);
+}
+
+.dark .bottom-nav button:is([aria-current="page"], [aria-expanded="true"])::before {
+  content: "";
+  position: absolute;
+  top: 0.35rem;
+  width: 2.8rem;
+  height: 1.85rem;
+  background: #241e11;
+  border: 1px solid #b49b69;
+  border-radius: 999px;
+  z-index: -1;
+}
+
+.dark .bottom-nav button {
+  isolation: isolate;
+}
+
+.dark .more-sheet {
+  --tint: #404040;
+  --border: var(--warm-border);
+}
+
+.dark .more-sheet button svg {
+  color: hsl(var(--primary)) !important;
+}
+
+.dark .home-hero-card {
+  box-shadow: inset 0 0 0 1px hsl(var(--warm-border));
+}
+
+.dark .home-action-card,
+.dark .library-cards {
+  --card: 44 55.56% 5.3%;
+  --border: var(--warm-border);
+  --tint: #302612;
+}
+
+.dark .adhkar-cards {
+  --card: 0 0% 20.4%;
+  --border: 0 0% 25%;
+  --tint: #292929;
+}
+
+.dark .home-action-card .lucide-sun,
+.dark .adhkar-cards .fa-sun { color: #f1bc58; }
+
+.dark .home-action-card .lucide-moon,
+.dark .adhkar-cards .fa-moon { color: #abb9ff; }
+
+.dark .adhkar-cards .fa-bed,
+.dark .library-cards .fa-podcast { color: #c7a4ed; }
+
+.dark .library-cards .fa-broadcast-tower,
+.dark .library-cards .fa-headphones { color: #f38ba6; }
+
 /* Background overrides */
 .dark .bg-background {
   background-color: hsl(var(--background)) !important;
@@ -184,6 +248,28 @@ html { scroll-behavior: smooth; }
   color: #f4c77e !important;
 }
 
+/* Detail views also use standalone Tailwind accents. */
+.dark .tab-content :is(.bg-emerald-400, .bg-emerald-500, .bg-emerald-600, .bg-green-500),
+.dark .tab-content .hover\:bg-emerald-500:hover {
+  background-color: var(--action);
+}
+
+.dark .tab-content :is(.bg-emerald-500\/10, .bg-emerald-500\/5, .bg-teal-600\/10,
+  .dark\:bg-emerald-900\/20, .dark\:bg-emerald-900\/10, .dark\:bg-emerald-900\/40,
+  .dark\:bg-emerald-900\/5, .dark\:bg-emerald-950\/20),
+.dark .tab-content .hover\:bg-emerald-500\/10:hover {
+  background-color: hsl(var(--primary) / 0.1);
+}
+
+.dark .tab-content :is(.border-emerald-500\/10, .border-emerald-500\/20, .border-emerald-500\/25,
+  .border-emerald-500\/30, .border-teal-600, .dark\:border-emerald-800\/30),
+.dark .tab-content .hover\:border-emerald-500:hover {
+  border-color: hsl(var(--primary) / 0.35);
+}
+
+.dark .tab-content .text-emerald-500,
+.dark .tab-content .text-emerald-600,
+.dark .tab-content .hover\:text-emerald-500:hover,
 .dark .text-emerald-700,
 .dark .text-emerald-800,
 .dark .text-emerald-900,
@@ -192,10 +278,7 @@ html { scroll-behavior: smooth; }
 .dark .text-green-900,
 .dark .text-teal-700,
 .dark .text-teal-800,
-.dark .text-teal-900 {
-  color: #8bd8bd !important;
-}
-
+.dark .text-teal-900,
 .dark .text-blue-700,
 .dark .text-blue-800,
 .dark .text-blue-900,
@@ -247,7 +330,7 @@ html { scroll-behavior: smooth; }
 .dark .form-control,
 .dark .form-select,
 .dark .search-input {
-  background-color: hsl(var(--background)) !important;
+  background-color: var(--tint) !important;
   color: hsl(var(--foreground)) !important;
   border-color: hsl(var(--input)) !important;
   caret-color: hsl(var(--primary));

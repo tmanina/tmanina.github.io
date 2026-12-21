@@ -80,7 +80,7 @@ export function MediaPage() {
                     {/* <DorarHadithSearch /> */}
 
                     {/* Media Cards */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 animate__animated animate__fadeInUp">
+                    <div className="library-cards grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 animate__animated animate__fadeInUp">
                         {/* رقية شرعية */}
                         <div>
                             <div

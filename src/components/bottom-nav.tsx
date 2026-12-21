@@ -145,7 +145,7 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
   return (
     <>
       <nav
-        className="fixed bottom-0 left-0 right-0 z-[9999] bg-card"
+        className="bottom-nav fixed bottom-0 left-0 right-0 z-[9999] bg-card"
         style={{
           paddingBottom: "max(env(safe-area-inset-bottom, 0px), 0.375rem)",
           paddingLeft: "env(safe-area-inset-left, 0px)",
@@ -175,7 +175,7 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
                 aria-label={item.label}
               >
                 {isActive && (
-                  <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-8 h-1 rounded-full bg-current" />
+                  <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-8 h-1 rounded-full bg-current dark:hidden" />
                 )}
                 <div className="relative inline-flex items-center justify-center">
                   <Icon className={cn("size-5", isActive ? "drop-shadow-sm" : "")} />
@@ -209,7 +209,7 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
             aria-label="المزيد"
           >
             {moreOpen && (
-              <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-8 h-1 rounded-full bg-current" />
+              <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-8 h-1 rounded-full bg-current dark:hidden" />
             )}
             <MoreHorizontal className="size-5" />
             <span className="text-[0.7rem] font-medium leading-tight">المزيد</span>
@@ -220,7 +220,7 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
         <SheetContent
           side="bottom"
-          className="z-[10000] rounded-t-2xl border-t bg-background px-4 pb-4 pt-3 shadow-2xl"
+          className="more-sheet z-[10000] rounded-t-2xl border-t bg-background px-4 pb-4 pt-3 shadow-2xl"
           style={{
             paddingBottom: "calc(max(env(safe-area-inset-bottom, 0px), 0.375rem) + 1rem)",
           }}
