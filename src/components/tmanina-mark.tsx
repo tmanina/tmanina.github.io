@@ -5,8 +5,7 @@ export function TmaninaMark({ className }: { className?: string }) {
       <path
         fillRule="evenodd"
         d="M24 1C18 8 6 10 6 23V32Q16 32 24 37Q32 32 42 32V23C42 10 30 8 24 1Z
-           M22 12A10 10 0 1 0 34 24A9 9 0 0 1 22 12Z
-           M29 12Q29.5 16 33 16.5Q29.5 17 29 21Q28.5 17 25 16.5Q28.5 16 29 12Z"
+           M22 12A10 10 0 1 0 34 24A9 9 0 0 1 22 12Z"
       />
       <path d="M2 35Q14 34 22.5 39.5V47Q14 41 2 41ZM46 35Q34 34 25.5 39.5V47Q34 41 46 41Z" />
     </svg>
