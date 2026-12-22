@@ -111,7 +111,7 @@ function cleanHtml(html: string): string {
     .replace(/<span class="arabic qpc-hafs">/g, '<span class="qpc-hafs">')
 }
 
-export function MushafWithTafsir({ onBack }: { onBack: () => void }) {
+export function MushafWithTafsir({ onBack, initialVerse }: { onBack: () => void; initialVerse?: string }) {
   const [selectedSurah, setSelectedSurah] = useState<number | null>(null)
   const [surahInfo, setSurahInfo] = useState<SurahInfo | null>(null)
   const [verses, setVerses] = useState<Verse[]>([])
@@ -159,6 +159,16 @@ export function MushafWithTafsir({ onBack }: { onBack: () => void }) {
       setLoading(false)
     }
   }, [])
+
+  useEffect(() => {
+    if (initialVerse) loadSurah(Number(initialVerse.split(":")[0]))
+  }, [initialVerse, loadSurah])
+
+  useEffect(() => {
+    if (initialVerse && surahInfo && !loading) {
+      contentRef.current?.querySelector(`[data-verse="${initialVerse}"]`)?.scrollIntoView()
+    }
+  }, [initialVerse, surahInfo, loading])
 
   const loadTafsir = useCallback(async (chapterId: number, resourceId: number) => {
     setLoadingTafsir(prev => ({ ...prev, [resourceId]: true }))
@@ -570,7 +580,7 @@ export function MushafWithTafsir({ onBack }: { onBack: () => void }) {
             </div>
           ) : (
             verses.map(verse => (
-              <div key={verse.verse_key} className="verse-card">
+              <div key={verse.verse_key} data-verse={verse.verse_key} className="verse-card">
                 <div className="verse-header">
                   <span className="verse-number-badge">{verse.verse_number}</span>
                   <span className="verse-key">سورة {surahInfo.name_arabic} — الآية {verse.verse_number}</span>
