@@ -4,7 +4,7 @@
 // ========================================
 
 // Cache versions - INCREMENT THESE FOR UPDATES!
-const APP_VERSION = 'v13';
+const APP_VERSION = 'v14';
 const CACHE_STATIC = `tmanina-static-${APP_VERSION}`;
 const CACHE_PAGES = `tmanina-pages-${APP_VERSION}`;
 const CACHE_ASSETS = `tmanina-assets-${APP_VERSION}`;

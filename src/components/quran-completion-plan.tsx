@@ -1,276 +1,160 @@
 "use client"
 
 import * as React from "react"
-import { BookOpen, CalendarDays, MoonStar, Zap, type LucideIcon } from "lucide-react"
-import { TOTAL_PAGES } from "@/components/quran-reader/utils"
+import { BellRing, BookOpen, ChevronLeft, Flame, Sparkles, Trophy } from "lucide-react"
+import { useTextMushaf } from "@/components/quran-reader/use-text-mushaf"
+import { surahNames, TOTAL_PAGES, toArabicNumeral } from "@/components/quran-reader/utils"
+import {
+  computeKhatmaSummary,
+  formatTime12Ar,
+  getSurahIdForPage,
+  KHATMA_EVENT,
+  loadKhatmaState,
+  type KhatmaState,
+} from "@/lib/khatma"
 
-type PlanKey = "seven" | "thirty" | "ramadan"
-
-const PLAN_STORAGE_KEY = "quran_completion_plan"
-
-const plans: Array<{ key: PlanKey; label: string; days: number; icon: LucideIcon }> = [
-  { key: "seven", label: "7 أيام", days: 7, icon: Zap },
-  { key: "thirty", label: "30 يوم", days: 30, icon: CalendarDays },
-  { key: "ramadan", label: "رمضان", days: 30, icon: MoonStar },
-]
-
-function getStoredPlan(): PlanKey {
-  if (typeof window === "undefined") return "thirty"
-
-  try {
-    const value = window.localStorage.getItem(PLAN_STORAGE_KEY)
-    return plans.some((plan) => plan.key === value) ? (value as PlanKey) : "thirty"
-  } catch {
-    return "thirty"
-  }
-}
-
-function getLastReadPage() {
-  if (typeof window === "undefined") return 1
-
-  try {
-    const raw = window.localStorage.getItem("quran_last_read")
-    const page = raw ? Number.parseInt(raw, 10) : 1
-    return Number.isFinite(page) ? Math.min(Math.max(page, 1), TOTAL_PAGES) : 1
-  } catch {
-    return 1
-  }
-}
-
-export function QuranCompletionPlan() {
-  const [selectedPlan, setSelectedPlan] = React.useState<PlanKey>(() => getStoredPlan())
-  const [lastPage, setLastPage] = React.useState(1)
+export function QuranCompletionPlan({ onOpenKhatma }: { onOpenKhatma?: () => void }) {
+  const [state, setState] = React.useState<KhatmaState>(() => loadKhatmaState())
+  const { reader, openReader } = useTextMushaf()
 
   React.useEffect(() => {
-    const refresh = () => setLastPage(getLastReadPage())
+    const refresh = () => setState(loadKhatmaState())
     refresh()
+    window.addEventListener(KHATMA_EVENT, refresh)
     window.addEventListener("storage", refresh)
-    return () => window.removeEventListener("storage", refresh)
+    return () => {
+      window.removeEventListener(KHATMA_EVENT, refresh)
+      window.removeEventListener("storage", refresh)
+    }
   }, [])
 
-  const plan = plans.find((item) => item.key === selectedPlan) || plans[1]
-  const remainingPages = Math.max(TOTAL_PAGES - lastPage + 1, 0)
-  const pagesPerDay = Math.max(Math.ceil(remainingPages / plan.days), 1)
-  const todayTarget = Math.min(lastPage + pagesPerDay - 1, TOTAL_PAGES)
-  const progress = Math.min(Math.round((lastPage / TOTAL_PAGES) * 100), 100)
+  const summary = React.useMemo(() => computeKhatmaSummary(state), [state])
+  const nextSurah = surahNames[getSurahIdForPage(summary.nextUnreadPage)]
+  const remainingToday = Math.max(0, summary.todayTargetPages - summary.todayReadInAssignment)
 
-  const handlePlanChange = (planKey: PlanKey) => {
-    setSelectedPlan(planKey)
-    try {
-      window.localStorage.setItem(PLAN_STORAGE_KEY, planKey)
-    } catch {
-      // ignore storage failures
-    }
-  }
+  const encouragement = summary.remainingCount === 0
+    ? "ما شاء الله! أتممت الختمة كاملة — ابدأ ختمة جديدة مباركة."
+    : summary.isTodayComplete
+      ? "بارك الله فيك! أتممت ورد اليوم بالكامل، ويمكنك الاستزادة متى شئت."
+      : summary.todayReadInAssignment > 0
+        ? `ممتاز! بقي لك ${toArabicNumeral(remainingToday)} صفحة فقط لإتمام ورد اليوم.`
+        : "خطوة مباركة تبدأ بها يومك مع كتاب الله — القراءة تُحتسب تلقائيًا."
+
+  const radius = 21
+  const circumference = 2 * Math.PI * radius
+  const dashOffset = circumference - (circumference * summary.overallPercent) / 100
 
   return (
-    <section className="quran-plan-card">
-      <style jsx>{`
-        .quran-plan-card {
-          border-radius: 1rem;
-          overflow: hidden;
-          background: hsl(var(--card));
-          border: 1px solid hsl(var(--border));
-        }
-        .plan-header {
-          background: var(--tint);
-          padding: 1.1rem 1.25rem;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-        }
-        .plan-header-left {
-          display: flex;
-          align-items: center;
-          gap: 0.75rem;
-        }
-        .plan-icon-wrap {
-          width: 44px;
-          height: 44px;
-          border-radius: 12px;
-          background: hsl(var(--card));
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: hsl(var(--foreground));
-          font-size: 1.1rem;
-          flex-shrink: 0;
-        }
-        .plan-header-text h3 {
-          margin: 0;
-          font-size: 0.95rem;
-          font-weight: 700;
-          color: hsl(var(--foreground));
-        }
-        .plan-header-text p {
-          margin: 0;
-          font-size: 0.72rem;
-          color: hsl(var(--muted-foreground));
-        }
-        .plan-progress-ring {
-          position: relative;
-          width: 48px;
-          height: 48px;
-        }
-        .plan-progress-ring svg {
-          transform: rotate(-90deg);
-        }
-        .progress-bg {
-          fill: none;
-          stroke: hsl(var(--border));
-          stroke-width: 4;
-        }
-        .progress-fill {
-          fill: none;
-          stroke: hsl(var(--primary));
-          stroke-width: 4;
-          stroke-linecap: round;
-          transition: stroke-dashoffset 0.6s ease;
-        }
-        .progress-text {
-          position: absolute;
-          inset: 0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 0.6rem;
-          font-weight: 800;
-          color: hsl(var(--foreground));
-        }
-        .plan-body {
-          padding: 0.85rem 1.25rem 1rem;
-        }
-        .plan-tabs {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 0.5rem;
-          margin-bottom: 0.85rem;
-        }
-        .plan-tab {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 0.25rem;
-          padding: 0.55rem 0.25rem;
-          border-radius: 0.75rem;
-          border: 1.5px solid hsl(var(--border));
-          background: hsl(var(--background));
-          cursor: pointer;
-          transition: all 0.2s ease;
-          font-family: inherit;
-        }
-        .plan-tab:hover {
-          border-color: hsl(var(--primary) / 0.4);
-          background: hsl(var(--primary) / 0.04);
-        }
-        .plan-tab.active {
-          border-color: hsl(var(--primary));
-          background: hsl(var(--primary) / 0.08);
-        }
-        .dark .plan-tab.active {
-          background: hsl(var(--primary) / 0.12);
-        }
-        .plan-tab-label {
-          font-size: 0.72rem;
-          font-weight: 700;
-          color: hsl(var(--foreground));
-          transition: color 0.2s;
-        }
-        .plan-tab.active .plan-tab-label {
-          color: hsl(var(--primary));
-        }
-        .plan-stats {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          margin-bottom: 0.6rem;
-        }
-        .plan-stat-label {
-          font-size: 0.78rem;
-          color: hsl(var(--muted-foreground));
-        }
-        .plan-stat-value {
-          font-size: 0.82rem;
-          font-weight: 800;
-          color: hsl(var(--foreground));
-        }
-        .plan-progress-bar {
-          height: 8px;
-          border-radius: 10px;
-          background: hsl(var(--muted));
-          overflow: hidden;
-          position: relative;
-        }
-        .plan-progress-fill {
-          height: 100%;
-          border-radius: 10px;
-          background: var(--action);
-          transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-          position: relative;
-        }
-        .plan-footer {
-          margin-top: 0.5rem;
-          font-size: 0.7rem;
-          color: hsl(var(--muted-foreground));
-          text-align: center;
-        }
-        .plan-footer strong {
-          color: hsl(var(--primary));
-        }
-      `}</style>
-
-      <div className="plan-header">
-        <div className="plan-header-left">
-          <div className="plan-icon-wrap">
-            <BookOpen size={22} className="text-[hsl(var(--primary))]" aria-hidden="true" />
+    <>
+      {reader}
+      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md">
+        {/* Premium Emerald-Tinted Header */}
+        <div className="flex items-center justify-between gap-3 bg-gradient-to-l from-[#144a3c] to-[#1d6350] px-4 py-3.5 text-[#fffaf1] dark:from-[#182c2b] dark:to-[#1f3b38]">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#f2d69b] ring-1 ring-[#f2d69b]/30">
+              <BookOpen size={21} aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h3 className="m-0 truncate text-sm font-extrabold text-[#fffaf1]">خطة ختم القرآن</h3>
+                {summary.streakDays > 0 && (
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#f2d69b]/20 px-2 py-0.5 text-[11px] font-bold text-[#f2d69b]">
+                    <Flame size={11} aria-hidden="true" />
+                    {toArabicNumeral(summary.streakDays)}
+                  </span>
+                )}
+                {state.completedKhatmas > 0 && (
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold text-[#f2d69b]">
+                    <Trophy size={11} aria-hidden="true" />
+                    {toArabicNumeral(state.completedKhatmas)}
+                  </span>
+                )}
+              </div>
+              <p className="m-0 mt-0.5 truncate text-xs text-[#f2d69b]/90">
+                {summary.planName} · ص {toArabicNumeral(summary.readCount)} من {toArabicNumeral(TOTAL_PAGES)}
+              </p>
+            </div>
           </div>
-          <div className="plan-header-text">
-            <h3>خطة ختم القرآن</h3>
-            <p>صفحة {lastPage} من {TOTAL_PAGES}</p>
+
+          {/* Circular Progress Ring */}
+          <div className="relative h-12 w-12 shrink-0" aria-label={`نسبة الإنجاز ${summary.overallPercent}%`}>
+            <svg width="48" height="48" viewBox="0 0 48 48" className="-rotate-90">
+              <circle cx="24" cy="24" r={radius} fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="4" />
+              <circle
+                cx="24"
+                cy="24"
+                r={radius}
+                fill="none"
+                stroke="#f2d69b"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={dashOffset}
+                className="transition-all duration-500"
+              />
+            </svg>
+            <span className="absolute inset-0 flex items-center justify-center text-[11px] font-extrabold text-[#fffaf1]">
+              {toArabicNumeral(summary.overallPercent)}٪
+            </span>
           </div>
         </div>
-        <div className="plan-progress-ring">
-          <svg width="48" height="48" viewBox="0 0 48 48">
-            <circle className="progress-bg" cx="24" cy="24" r="20" />
-            <circle
-              className="progress-fill"
-              cx="24" cy="24" r="20"
-              strokeDasharray={125.66}
-              strokeDashoffset={125.66 - (125.66 * progress) / 100}
-            />
-          </svg>
-          <span className="progress-text">{progress}%</span>
-        </div>
-      </div>
 
-      <div className="plan-body">
-        <div className="plan-tabs">
-          {plans.map((item) => (
+        {/* Motivating Body */}
+        <div className="space-y-3 p-4">
+          <div className="rounded-xl border border-border/80 bg-[var(--tint)]/60 p-3">
+            <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-foreground">
+                ورد اليوم: {summary.todayAssignment.letter ? `(${summary.todayAssignment.letter}) ` : ""}
+                ص {toArabicNumeral(summary.todayAssignment.startPage)} ← {toArabicNumeral(summary.todayAssignment.endPage)}
+              </span>
+              <span className="font-extrabold text-[hsl(var(--primary))]">
+                {toArabicNumeral(summary.todayReadInAssignment)} / {toArabicNumeral(summary.todayTargetPages)} صفحة
+              </span>
+            </div>
+
+            <div className="h-2 overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-gradient-to-l from-[#c9a156] to-[hsl(var(--primary))] transition-all duration-500"
+                style={{ width: `${summary.todayPercent}%` }}
+              />
+            </div>
+
+            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+              <span className="truncate">سورة {nextSurah} · التالي ص {toArabicNumeral(summary.nextUnreadPage)}</span>
+              {state.reminder.enabled && (
+                <span className="inline-flex shrink-0 items-center gap-1 text-[hsl(var(--primary))]">
+                  <BellRing size={11} aria-hidden="true" />
+                  {formatTime12Ar(state.reminder.time)}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <p className="m-0 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
+            <Sparkles size={14} className="mt-0.5 shrink-0 text-[#c9a156]" aria-hidden="true" />
+            <span>{encouragement}</span>
+          </p>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
-              key={item.key}
               type="button"
-              onClick={() => handlePlanChange(item.key)}
-              className={`plan-tab ${selectedPlan === item.key ? "active" : ""}`}
+              onClick={() => openReader({ page: summary.nextUnreadPage, khatmaMode: true })}
+              className="flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#144a3c] px-3 py-2 text-xs font-bold text-[#fffaf1] shadow-sm transition hover:bg-[#195c4b] active:scale-[0.98]"
             >
-              <item.icon className={selectedPlan === item.key ? "text-[hsl(var(--primary))]" : "text-muted-foreground"} size={16} aria-hidden="true" />
-              <span className="plan-tab-label">{item.label}</span>
+              <BookOpen size={15} aria-hidden="true" />
+              <span>افتح ورد اليوم (ص {toArabicNumeral(summary.nextUnreadPage)})</span>
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={onOpenKhatma}
+              className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-xs font-bold text-foreground transition hover:border-[hsl(var(--primary))] hover:bg-[var(--tint)]"
+            >
+              <span>تفاصيل الختمة والخطط</span>
+              <ChevronLeft size={15} aria-hidden="true" />
+            </button>
+          </div>
         </div>
-
-        <div className="plan-stats">
-          <span className="plan-stat-label">ورد اليوم</span>
-          <span className="plan-stat-value">{lastPage} → {todayTarget}</span>
-        </div>
-
-        <div className="plan-progress-bar">
-          <div className="plan-progress-fill" style={{ width: `${progress}%` }} />
-        </div>
-
-        <p className="plan-footer">
-          <strong>{pagesPerDay}</strong> صفحة يوميًا • {plan.days} يوم لإتمام الخطة
-        </p>
-      </div>
-    </section>
+      </section>
+    </>
   )
 }

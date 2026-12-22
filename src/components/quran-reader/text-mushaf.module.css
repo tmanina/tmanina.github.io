@@ -376,6 +376,63 @@
   font-size: 11px;
   color: rgba(255, 250, 241, 0.72);
 }
+.khatmaBarBadge {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+/* Gentle Khushu' Reminder Banner */
+.khushuBanner {
+  position: absolute;
+  z-index: 4;
+  bottom: calc(env(safe-area-inset-bottom) + 18px);
+  inset-inline: max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-left));
+  max-width: 470px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 20px 16px;
+  border-radius: 20px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--bar) 96%, #0c2b23) 0%, color-mix(in srgb, var(--bar-soft) 92%, #133c31) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(242, 214, 155, 0.42);
+  box-shadow: 0 14px 36px rgba(7, 22, 19, 0.32), inset 0 1px 0 rgba(255, 250, 235, 0.14);
+  color: #fffaf1;
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+  animation: khushuIn 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.khushuVerse {
+  font: 18px/1.6 HafsPreview, serif;
+  color: var(--gold);
+  letter-spacing: 0.01em;
+}
+.khushuBody {
+  font-size: 13px;
+  line-height: 1.75;
+  color: rgba(255, 250, 241, 0.94);
+}
+.khushuProgress {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  height: 2.5px;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, var(--gold));
+  transform-origin: right;
+  animation: khushuTimer 6500ms linear forwards;
+}
+@keyframes khushuIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+}
+@keyframes khushuTimer {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
 
 /* Premium Verse Selection Bottom Action Sheet */
 .selectionSheet {

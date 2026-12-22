@@ -42,11 +42,43 @@ import {
   prefetchPageInBackground,
   type OfflineStatus,
 } from "./mushaf-cache"
+import {
+  computeKhatmaSummary,
+  KHATMA_EVENT,
+  loadKhatmaState,
+  MIN_READ_DWELL_MS,
+  recordReadPage,
+  saveKhatmaState,
+  type KhatmaState,
+} from "@/lib/khatma"
 import { MushafDrawer, type DrawerTab } from "./mushaf-drawer"
 import { SurahHeading } from "./surah-heading"
 import styles from "./text-mushaf.module.css"
 
 const Tafsir = dynamic(() => import("@/components/mushaf-tafsir").then(m => m.MushafWithTafsir))
+
+const FAST_READ_MIN_MS = 12_000
+const KHUSHU_COOLDOWN_MS = 3 * 60 * 1000
+const KHUSHU_VISIBLE_MS = 6_500
+
+const KHUSHU_MESSAGES = [
+  {
+    verse: "۞  وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا  ۞",
+    body: "على مَهْلٍ يا قارئَ القرآن… فكلُّ آيةٍ ربيعٌ لقلبك، تمهَّلْ لتذوقَ حلاوةَ الخشوع وطمأنينةَ التلاوة.",
+  },
+  {
+    verse: "۞  أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ  ۞",
+    body: "تأنَّ في حروفِ النورِ وامنحْ قلبكَ سكينته؛ فبركةُ القراءةِ في التدبّرِ والهدوءِ لا في العَجَلة.",
+  },
+  {
+    verse: "۞  كِتَابٌ أَنزَلْنَاهُ إِلَيْكَ مُبَارَكٌ لِّيَدَّبَّرُوا آيَاتِهِ  ۞",
+    body: "اقرأْ بهدوءٍ وخشوعٍ كأنّما تُخاطَبُ بالآياتِ وحدك… ففي الترتيلِ راحةُ الروحِ وأُنسُ الفؤاد.",
+  },
+  {
+    verse: "۞  إِنَّ هَٰذَا الْقُرْآنَ يَهْدِي لِلَّتِي هِيَ أَقْوَمُ  ۞",
+    body: "تمهَّلْ مع كلامِ ربّك… فآيةٌ تُتلى بتدبّرٍ وخشوعٍ تُنيرُ القلبَ وتشرحُ الصدر.",
+  },
+] as const
 
 interface Row {
   words: PageWord[]
@@ -205,11 +237,24 @@ function Sheet({
   )
 }
 
-export default function TextMushaf({ onExit }: { onExit: () => void }) {
+export default function TextMushaf({
+  onExit,
+  initialPage,
+  khatmaMode = false,
+}: {
+  onExit: () => void
+  initialPage?: number
+  khatmaMode?: boolean
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const touch = useRef<{ x: number; y: number } | null>(null)
-  const [page, setPage] = useState<number>(() => loadLastPage())
-  const [data, setData] = useState<Page | undefined>(() => renderedPageCache.get(loadLastPage()))
+  const startPage =
+    initialPage && Number.isInteger(initialPage) && initialPage >= 1 && initialPage <= TOTAL_PAGES
+      ? initialPage
+      : loadLastPage()
+  const [page, setPage] = useState<number>(startPage)
+  const [data, setData] = useState<Page | undefined>(() => renderedPageCache.get(startPage))
+  const [khatma, setKhatma] = useState<KhatmaState>(() => loadKhatmaState())
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [night, setNight] = useState(() =>
@@ -233,8 +278,14 @@ export default function TextMushaf({ onExit }: { onExit: () => void }) {
   const [downloadingOffline, setDownloadingOffline] = useState(false)
   const downloadAbort = useRef<AbortController | null>(null)
   const [toast, setToast] = useState<{ message: string; error: boolean }>()
+  const [khushuNote, setKhushuNote] = useState<{ verse: string; body: string } | null>(null)
   const timer = useRef<number | undefined>(undefined)
   const flashTimer = useRef<number | undefined>(undefined)
+  const khushuTimer = useRef<number | undefined>(undefined)
+  const pageElapsedMs = useRef(0)
+  const fastReadStreak = useRef(0)
+  const lastKhushuShownAt = useRef(0)
+  const khushuIndex = useRef(0)
   const held = useRef(false)
   const holdStart = useRef<{ x: number; y: number } | null>(null)
   const showTools = tools && !verse && !drawerTab && !selected.length
@@ -264,6 +315,72 @@ export default function TextMushaf({ onExit }: { onExit: () => void }) {
     return `تم تحديد ${toArabicNumeral(selected.length)} آيات`
   }, [selected])
 
+  const khatmaSummary = useMemo(() => computeKhatmaSummary(khatma), [khatma])
+  const isCurrentPageRead = useMemo(() => khatma.readPages.includes(page), [khatma.readPages, page])
+
+  // Keep khatma state synced if changed elsewhere
+  useEffect(() => {
+    const sync = () => setKhatma(loadKhatmaState())
+    window.addEventListener(KHATMA_EVENT, sync)
+    window.addEventListener("storage", sync)
+    return () => {
+      window.removeEventListener(KHATMA_EVENT, sync)
+      window.removeEventListener("storage", sync)
+    }
+  }, [])
+
+  // Smart Reading Tracker: silently counts a page after MIN_READ_DWELL_MS (18s) of active,
+  // visible reading on the page — never interrupts calm reading with per-page popups.
+  useEffect(() => {
+    pageElapsedMs.current = 0
+    if (!data || drawerTab || verse || preview !== null) return
+    let counted = false
+    const STEP_MS = 1000
+
+    const interval = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return
+      pageElapsedMs.current += STEP_MS
+      if (counted || pageElapsedMs.current < MIN_READ_DWELL_MS) return
+
+      counted = true
+      fastReadStreak.current = 0
+      const current = loadKhatmaState()
+      const prevSummary = computeKhatmaSummary(current)
+      const outcome = recordReadPage(current, page)
+      if (!outcome.newlyRecordedInKhatma && !outcome.newlyRecordedToday) return
+
+      saveKhatmaState(outcome.state)
+      setKhatma(outcome.state)
+      try {
+        window.localStorage.setItem("quran_last_read", String(page))
+      } catch {
+        // ignore
+      }
+
+      const nextSummary = computeKhatmaSummary(outcome.state)
+      if (outcome.khatmaJustCompleted) {
+        notify("🎉 ما شاء الله! أتممت ختمة القرآن الكريم بالكامل!")
+      } else if (!prevSummary.isTodayComplete && nextSummary.isTodayComplete) {
+        notify("🎉 أحسنت! أتممت ورد اليوم بالكامل في خطة الختمة!")
+      }
+    }, STEP_MS)
+
+    return () => window.clearInterval(interval)
+  }, [page, data, drawerTab, verse, preview])
+
+  function dismissKhushu() {
+    window.clearTimeout(khushuTimer.current)
+    setKhushuNote(null)
+  }
+
+  function showKhushuReminder() {
+    window.clearTimeout(khushuTimer.current)
+    const msg = KHUSHU_MESSAGES[khushuIndex.current % KHUSHU_MESSAGES.length]
+    khushuIndex.current += 1
+    setKhushuNote(msg)
+    khushuTimer.current = window.setTimeout(() => setKhushuNote(null), KHUSHU_VISIBLE_MS)
+  }
+
   function notify(message: string, isError = false) {
     setToast({ message, error: isError })
   }
@@ -276,6 +393,7 @@ export default function TextMushaf({ onExit }: { onExit: () => void }) {
     return () => {
       cancelHold()
       window.clearTimeout(flashTimer.current)
+      window.clearTimeout(khushuTimer.current)
       downloadAbort.current?.abort()
     }
   }, [])
@@ -537,6 +655,28 @@ export default function TextMushaf({ onExit }: { onExit: () => void }) {
     setPreview(null)
     if (highlightKey) flashVerse(highlightKey)
     if (page === next) return
+
+    // Detect hasty sequential reading (12s..24s per page, e.g. 14-16s rushing, while ignoring
+    // browsing/flipping < 12s) and gently remind the reader to slow down with Khushu'.
+    if (!highlightKey && next === page + 1 && page > 2) {
+      const spent = pageElapsedMs.current
+      if (spent >= FAST_READ_MIN_MS && spent < MIN_READ_DWELL_MS) {
+        fastReadStreak.current += 1
+        if (
+          fastReadStreak.current >= 2 &&
+          Date.now() - lastKhushuShownAt.current >= KHUSHU_COOLDOWN_MS
+        ) {
+          fastReadStreak.current = 0
+          lastKhushuShownAt.current = Date.now()
+          showKhushuReminder()
+        }
+      } else {
+        fastReadStreak.current = 0
+      }
+    } else {
+      fastReadStreak.current = 0
+    }
+
     cancelHold()
     setSelected([])
     setError(false)
@@ -564,7 +704,7 @@ export default function TextMushaf({ onExit }: { onExit: () => void }) {
     <dialog
       ref={dialog}
       dir="rtl"
-      aria-label="مصحف المدينة النصّي"
+      aria-label="مصحف المدينة"
       className={night ? `${styles.reader} ${styles.night}` : styles.reader}
       onCancel={e => { e.preventDefault(); back() }}
       onKeyDown={e => {
@@ -715,6 +855,21 @@ export default function TextMushaf({ onExit }: { onExit: () => void }) {
         autoCloseMs={2200}
       />
 
+      {/* GENTLE KHUSHU' REMINDER (only on hasty consecutive reading, tap to dismiss or auto-fade) */}
+      {khushuNote && !verse && !drawerTab && (
+        <button
+          type="button"
+          className={styles.khushuBanner}
+          onClick={dismissKhushu}
+          aria-live="polite"
+          aria-label="تذكير لطيف بالخشوع — اضغط للإخفاء"
+        >
+          <span className={styles.khushuVerse}>{khushuNote.verse}</span>
+          <span className={styles.khushuBody}>{khushuNote.body}</span>
+          <span className={styles.khushuProgress} aria-hidden="true" />
+        </button>
+      )}
+
       {/* PREMIUM VERSE SELECTION ACTION SHEET */}
       {!!selected.length && !verse && (
         <div className={`${styles.bar} ${styles.selectionSheet}`} role="group" aria-label="إجراءات الآيات المحددة">
@@ -852,7 +1007,17 @@ export default function TextMushaf({ onExit }: { onExit: () => void }) {
                 التالية <ChevronLeft />
               </button>
             </div>
-            <p className={styles.toolsHint}>اضغط مطوّلاً على أي آية للتفسير أو النسخ كصورة أو المفضلة</p>
+            <p className={styles.toolsHint}>
+              {khatmaMode || khatmaSummary.readCount > 0 ? (
+                <span className={styles.khatmaBarBadge}>
+                  {isCurrentPageRead ? "✓ صفحة مقروءة" : "قراءة ذكية"} · ورد اليوم{" "}
+                  {toArabicNumeral(khatmaSummary.todayReadInAssignment)} / {toArabicNumeral(khatmaSummary.todayTargetPages)} · الإجمالي{" "}
+                  {toArabicNumeral(khatmaSummary.overallPercent)}٪
+                </span>
+              ) : (
+                "اضغط مطوّلاً على أي آية للتفسير أو النسخ كصورة أو المفضلة"
+              )}
+            </p>
           </div>
         </>
       )}

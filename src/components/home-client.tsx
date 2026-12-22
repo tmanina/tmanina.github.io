@@ -21,6 +21,7 @@ const SharePage = dynamic(() => import("@/components/share-page").then(m => m.Sh
 const MediaPage = dynamic(() => import("@/components/media-page").then(m => m.MediaPage), { loading: L })
 const MiniRadioPlayer = dynamic(() => import("@/components/mini-radio-player").then(m => m.MiniRadioPlayer), { loading: L })
 const QuranCompletionPlan = dynamic(() => import("@/components/quran-completion-plan").then(m => m.QuranCompletionPlan), { loading: L })
+const KhatmaPage = dynamic(() => import("@/components/khatma-page").then(m => m.KhatmaPage), { loading: L })
 const AdhkarReminders = dynamic(() => import("@/components/adhkar-reminders").then(m => m.AdhkarReminders), { loading: L })
 const NextPrayerWidget = dynamic(() => import("@/components/next-prayer-widget").then(m => m.NextPrayerWidget), { loading: L })
 const InstallPrompt = dynamic(() => import("@/components/install-prompt").then(m => m.InstallPrompt), { loading: () => null })
@@ -160,6 +161,48 @@ export function HomeClient() {
     }
   }, [])
 
+  // Background daily Khatma reminder checker (respects explicit user Notification permission)
+  React.useEffect(() => {
+    let cancelled = false
+    const checkReminder = async () => {
+      if (cancelled || typeof Notification === "undefined" || Notification.permission !== "granted") return
+      const { computeKhatmaSummary, getLocalDateKey, loadKhatmaState, saveKhatmaState, showKhatmaNotification } = await import("@/lib/khatma")
+      const { toArabicNumeral } = await import("@/components/quran-reader/utils")
+      const state = loadKhatmaState()
+      if (!state.reminder.enabled) return
+      const todayKey = getLocalDateKey()
+      if (state.reminder.lastNotifiedDate === todayKey) return
+
+      const summary = computeKhatmaSummary(state)
+      if (summary.isTodayComplete) return
+
+      const [hours, minutes] = state.reminder.time.split(":").map(Number)
+      const now = new Date()
+      const target = new Date(now)
+      target.setHours(hours || 0, minutes || 0, 0, 0)
+      const diffMs = now.getTime() - target.getTime()
+      // Fire if scheduled time arrived within the last 3 hours
+      if (diffMs >= 0 && diffMs < 3 * 60 * 60 * 1000) {
+        const shown = await showKhatmaNotification(
+          "حان موعد وردك القرآني 📖",
+          `ورد اليوم (${summary.planName}): ص ${toArabicNumeral(summary.todayAssignment.startPage)} ← ${toArabicNumeral(summary.todayAssignment.endPage)} — افتح مصحف المدينة الآن.`
+        )
+        if (shown) {
+          saveKhatmaState({
+            ...state,
+            reminder: { ...state.reminder, lastNotifiedDate: todayKey },
+          })
+        }
+      }
+    }
+    void checkReminder()
+    const timer = window.setInterval(() => { void checkReminder() }, 60_000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [])
+
   if (showSplash) {
     return <SplashScreen onFinish={() => setShowSplash(false)} />
   }
@@ -216,7 +259,7 @@ export function HomeClient() {
                   <HadithSearch inputRef={target === "hadith-search" ? focusShortcut : undefined} />
                 </div>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-3">
-                  <QuranCompletionPlan />
+                  <QuranCompletionPlan onOpenKhatma={() => setActiveTab("khatma")} />
                   <AdhkarReminders sectionRef={target === "reminders" ? focusShortcut : undefined} />
                 </div>
                 <div className="lg:col-span-3">
@@ -274,6 +317,12 @@ export function HomeClient() {
             {activeTab === "media" && (
               <div className="animate-fade-in">
                 <MediaPage />
+              </div>
+            )}
+
+            {activeTab === "khatma" && (
+              <div className="animate-fade-in">
+                <KhatmaPage onBack={() => setActiveTab("home")} />
               </div>
             )}
           </div>
