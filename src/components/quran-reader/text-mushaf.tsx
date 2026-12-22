@@ -2,9 +2,12 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import dynamic from "next/dynamic"
-import { ArrowRight, ChevronLeft, ChevronRight, List, Moon, Sun } from "lucide-react"
-import type { Verse, Word } from "./types"
+import { ArrowRight, ChevronLeft, ChevronRight, Copy, ImageDown, List, Moon, Sun, X } from "lucide-react"
+import { FloatingToast } from "@/components/floating-toast"
+import type { Verse } from "./types"
+import type { PageWord } from "./verse-image"
 import { getJuzNumber, surahNames, surahPages, TOTAL_PAGES, toArabicNumeral } from "./utils"
+import { SurahHeading } from "./surah-heading"
 import styles from "./text-mushaf.module.css"
 
 const Tafsir = dynamic(() => import("@/components/mushaf-tafsir").then(m => m.MushafWithTafsir))
@@ -28,8 +31,8 @@ async function pageFont(page: number) {
 }
 
 interface Row {
-  words: Word[]
-  title?: string
+  words: PageWord[]
+  title?: number
   basmala?: boolean
 }
 
@@ -63,7 +66,11 @@ async function readPage(page: number, signal: AbortSignal) {
   const sources = [page]
   if (includeNext.has(page)) sources.push(page + 1)
   if (includePrevious.has(page)) sources.unshift(page - 1)
-  const responses = await Promise.all(sources.map(n => fetchVerses(n, signal)))
+  const [responses, loadedFamily] = await Promise.all([
+    Promise.all(sources.map(n => fetchVerses(n, signal))),
+    pageFont(page),
+    document.fonts.load("32px HafsPreview"),
+  ])
   const verses = responses.flat().filter(v => v.page_number === page)
   if (!verses.length) throw new Error()
   const rows: Row[] = Array.from({ length: 15 }, () => ({ words: [] }))
@@ -79,10 +86,11 @@ async function readPage(page: number, signal: AbortSignal) {
       const basmala = chapter !== 1 && chapter !== 9
       // When the basmala is on line one, the title ends the previous page.
       const titleIndex = start - (basmala ? 2 : 1)
-      if (titleIndex >= 0) rows[titleIndex].title = surahNames[chapter]
+      if (titleIndex >= 0) rows[titleIndex].title = chapter
       if (basmala) rows[start - 1].basmala = true
     }
-    for (const word of verse.words) {
+    for (const source of verse.words) {
+      const word = { ...source, verseKey: verse.verse_key }
       if (!word.text_uthmani || typeof word.text_uthmani !== "string") throw new Error()
       if (word.v2_page !== page || !word.code_v2) matched = false
       const position = `${verse.verse_key}:${word.position}`
@@ -102,16 +110,15 @@ async function readPage(page: number, signal: AbortSignal) {
   const lastVerse = verses[verses.length - 1]
   const nextChapter = Number(lastVerse.verse_key.split(":")[0]) + 1
   if (page > 2 && !rows[14].words.length && surahPages[nextChapter] === page + 1) {
-    rows[14].title = surahNames[nextChapter]
+    rows[14].title = nextChapter
   }
-  const family = matched ? await pageFont(page) : "HafsPreview"
-  await document.fonts.load("32px HafsPreview")
+  const family = matched ? loadedFamily : "HafsPreview"
   return { rows: rows.filter(r => r.title || r.basmala || r.words.length), chapters, family }
 }
 
 type Page = Awaited<ReturnType<typeof readPage>>
 
-function Sheet({ data, page }: { data: Page; page: number }) {
+function Sheet({ data, page, selected }: { data: Page; page: number; selected: string[] }) {
   const sheet = useRef<HTMLDivElement>(null)
   const qcf = data.family !== "HafsPreview"
 
@@ -143,16 +150,17 @@ function Sheet({ data, page }: { data: Page; page: number }) {
     <div ref={sheet} className={styles.sheet} style={{ gridTemplateRows: `repeat(${data.rows.length}, 1fr)` }}>
       {data.rows.map((row, i) => (
         <div className={styles.row} key={i}>
-          {row.title && <span className={styles.title}>سورة {row.title}</span>}
-          {row.basmala && <span className={styles.basmala}>﷽</span>}
+          {row.title && <SurahHeading chapter={row.title} />}
+          {row.basmala && <SurahHeading />}
           {!!row.words.length && (
             <div className={styles.fit}>
               <div data-line style={{ fontFamily: data.family }}>
-                {row.words.map(word => qcf ? (
-                  <span key={word.id} data-glyph={word.code_v2.replace(/ /g, "")} className={styles.word}>
-                    <span className={styles.arabic}>{word.text_uthmani} </span>
+                {row.words.map(word => (
+                  <span key={word.id} data-ayah={word.verseKey} data-selected={selected.includes(word.verseKey)}
+                    data-glyph={qcf ? word.code_v2.replace(/ /g, "") : undefined} className={styles.word}>
+                    <span className={qcf ? styles.arabic : undefined}>{word.text_uthmani} </span>
                   </span>
-                ) : <span key={word.id}>{word.text_uthmani} </span>)}
+                ))}
               </div>
             </div>
           )}
@@ -176,7 +184,43 @@ export default function TextMushaf({ onExit }: { onExit: () => void }) {
   const displayedPage = preview ?? page
   const [menu, setMenu] = useState(false)
   const [verse, setVerse] = useState("")
-  const showTools = tools && !verse && !menu
+  const [selected, setSelected] = useState<string[]>([])
+  const [toast, setToast] = useState<{ message: string; error: boolean }>()
+  const timer = useRef<number | undefined>(undefined)
+  const held = useRef(false)
+  const holdStart = useRef<{ x: number; y: number } | null>(null)
+  const showTools = tools && !verse && !menu && !selected.length
+
+  function cancelHold() {
+    window.clearTimeout(timer.current)
+  }
+
+  useEffect(() => cancelHold, [])
+
+  function toggleAyah(key: string) {
+    setSelected(keys => keys.includes(key) ? keys.filter(k => k !== key) : [...keys, key])
+  }
+
+  async function exportSelection(image: boolean) {
+    if (!data || !selected.length) return
+    const rows = data.rows.map(row => row.words.filter(word => selected.includes(word.verseKey))).filter(row => row.length)
+    try {
+      if (image) {
+        const { saveVerseImage } = await import("./verse-image")
+        await saveVerseImage(rows, data.family, page)
+      } else {
+        const texts = new Map<string, string[]>()
+        for (const word of rows.flat()) {
+          if (!texts.has(word.verseKey)) texts.set(word.verseKey, [])
+          texts.get(word.verseKey)!.push(word.text_uthmani)
+        }
+        await navigator.clipboard.writeText(Array.from(texts.values(), words => words.join(" ")).join("\n"))
+      }
+      setToast({ message: image ? "بدأ تنزيل الصورة" : "تم نسخ الآيات المحددة", error: false })
+    } catch {
+      setToast({ message: image ? "تعذّر حفظ الصورة" : "تعذّر النسخ، تحقّق من إذن الحافظة", error: true })
+    }
+  }
 
   useEffect(() => {
     const node = dialog.current!
@@ -220,13 +264,16 @@ export default function TextMushaf({ onExit }: { onExit: () => void }) {
     setMenu(false)
     setPreview(null)
     if (page === next) return
+    cancelHold()
+    setSelected([])
     setError(false)
     setData(undefined)
     setPage(next)
   }
 
   function back() {
-    if (verse) setVerse("")
+    if (selected.length) setSelected([])
+    else if (verse) setVerse("")
     else if (menu) setMenu(false)
     else if (tools) {
       setPreview(null)
@@ -239,17 +286,50 @@ export default function TextMushaf({ onExit }: { onExit: () => void }) {
     <dialog ref={dialog} dir="rtl" aria-label="مصحف المدينة النصّي" className={night ? `${styles.reader} ${styles.night}` : styles.reader}
       onCancel={e => { e.preventDefault(); back() }}
       onKeyDown={e => {
+        if (selected.length) {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
+            e.preventDefault()
+            void exportSelection(false)
+          }
+          return
+        }
         if (menu || verse || (e.target as HTMLElement).matches("input")) return
         if (e.key === "Enter" && (e.target as HTMLElement).matches("[tabindex]")) setTools(value => !value)
         if (e.key === "ArrowLeft") go(page + 1)
         if (e.key === "ArrowRight") go(page - 1)
         if (e.key === "Home") setMenu(true)
       }}>
-      {!showTools && <button className={styles.back} onClick={back} aria-label={verse || menu ? "العودة للقراءة" : "خروج من المصحف"}>
+      {!showTools && !selected.length && <button className={styles.back} onClick={back} aria-label={verse || menu ? "العودة للقراءة" : "خروج من المصحف"}>
         <ArrowRight size={21} />
       </button>}
       {verse ? <div className="h-full overflow-auto px-3 pt-12"><Tafsir initialVerse={verse} onBack={back} /></div> :
         <div key={page} className={styles.paper} tabIndex={0} aria-label="اضغط الوسط لإظهار أدوات القراءة أو إخفائها، أو استخدم مفتاح Home للفهرس"
+          onPointerDown={e => {
+            cancelHold()
+            held.current = false
+            const key = (e.target as HTMLElement).closest<HTMLElement>("[data-ayah]")?.dataset.ayah
+            if (!key || e.button !== 0 || !e.isPrimary) return
+            const x = e.clientX
+            const y = e.clientY
+            holdStart.current = { x, y }
+            timer.current = window.setTimeout(() => {
+              held.current = true
+              touch.current = null
+              window.getSelection()?.removeAllRanges()
+              setTools(false)
+              toggleAyah(key)
+            }, 460)
+          }}
+          onPointerMove={e => {
+            const start = holdStart.current
+            if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) cancelHold()
+          }}
+          onPointerUp={cancelHold}
+          onPointerCancel={cancelHold}
+          onPointerLeave={cancelHold}
+          onContextMenu={e => {
+            if ((e.target as HTMLElement).closest("[data-ayah]")) e.preventDefault()
+          }}
           onTouchStart={e => {
             const t = e.touches[0]
             touch.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null
@@ -257,13 +337,18 @@ export default function TextMushaf({ onExit }: { onExit: () => void }) {
           onTouchEnd={e => {
             const start = touch.current
             touch.current = null
-            if (!start || !window.getSelection()?.isCollapsed || (window.visualViewport?.scale ?? 1) > 1) return
+            if (selected.length || !start || !window.getSelection()?.isCollapsed || (window.visualViewport?.scale ?? 1) > 1) return
             const dx = e.changedTouches[0].clientX - start.x
             const dy = e.changedTouches[0].clientY - start.y
             if (Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.5)) go(page + Math.sign(dx))
           }}
           onClick={e => {
-            if (!window.getSelection()?.isCollapsed || (e.target as HTMLElement).closest("button")) return
+            if (held.current || !window.getSelection()?.isCollapsed || (e.target as HTMLElement).closest("button")) return
+            if (selected.length) {
+              const key = (e.target as HTMLElement).closest<HTMLElement>("[data-ayah]")?.dataset.ayah
+              if (key) toggleAyah(key)
+              return
+            }
             const x = e.clientX / window.innerWidth
             if (x < 0.25) go(page + 1)
             else if (x > 0.75) go(page - 1)
@@ -277,11 +362,21 @@ export default function TextMushaf({ onExit }: { onExit: () => void }) {
               <span>الجزء <bdi>{toArabicNumeral(getJuzNumber(page))}</bdi></span>
               <span>{surahNames[Array.from(data.chapters.keys())[0]]}</span>
             </header>
-            <Sheet data={data} page={page} />
-            <footer aria-live="polite"><span>{toArabicNumeral(page)}</span></footer>
+            <Sheet data={data} page={page} selected={selected} />
+            <div className={styles.folio} aria-live="polite"><span>{toArabicNumeral(page)}</span></div>
           </> : error ? <div role="alert">تعذّر تحميل الصفحة <button onClick={() => { setError(false); setAttempt(a => a + 1) }}>إعادة المحاولة</button></div>
             : <p role="status">جارٍ تحميل الصفحة…</p>}
         </div>}
+      <FloatingToast isVisible={!!toast} message={toast?.message ?? ""} variant={toast?.error ? "error" : "success"}
+        onClose={() => setToast(undefined)} autoCloseMs={1800} />
+      {!!selected.length && (
+        <div className={`${styles.bar} ${styles.selection}`} role="group" aria-label="الآيات المحددة">
+          <button onClick={back} aria-label="إلغاء التحديد"><X /></button>
+          <span aria-live="polite">المحدد {toArabicNumeral(selected.length)}</span>
+          <button onClick={() => exportSelection(false)}><Copy /> نسخ</button>
+          <button onClick={() => exportSelection(true)}><ImageDown /> حفظ صورة</button>
+        </div>
+      )}
       {showTools && <>
         <div className={`${styles.bar} ${styles.top}`} role="group" aria-label="أدوات القراءة">
           <button onClick={onExit} aria-label="خروج من المصحف"><ArrowRight /></button>

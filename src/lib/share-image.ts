@@ -49,7 +49,7 @@ function drawIslamicStar(
 /**
  * Draws an ornate Islamic corner ornament
  */
-function drawCornerFlourish(
+export function drawCornerFlourish(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -87,7 +87,7 @@ function drawCornerFlourish(
 /**
  * Draws a classical Islamic horizontal divider
  */
-function drawIslamicDivider(
+export function drawIslamicDivider(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
@@ -163,7 +163,7 @@ function roundRect(
   context.closePath()
 }
 
-function downloadBlob(blob: Blob, filename: string) {
+export function downloadBlob(blob: Blob, filename: string) {
   if (typeof window === "undefined" || typeof URL === "undefined" || !URL.createObjectURL) {
     return
   }

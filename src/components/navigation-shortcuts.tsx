@@ -7,6 +7,7 @@ import {
   LibraryBig, Menu, Moon, MoonStar, Radio, Search, Share2, Sun, Sunrise, type LucideIcon,
 } from "lucide-react"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { useTextMushaf } from "@/components/quran-reader/use-text-mushaf"
 import { useTheme } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
 
@@ -71,17 +72,19 @@ const tracking: Shortcut[] = [
 const dailyShortcuts: Shortcut[] = [
   { tab: "adhkar-list", id: "morning", label: "ورد الصباح", icon: Sunrise, tone: "amber" },
   { tab: "adhkar-list", id: "evening", label: "ورد المساء", icon: MoonStar, tone: "violet" },
-  { ...mushaf, label: "المصحف" },
+  { ...mushaf, label: "المصحف", id: "text-preview" },
   { tab: "tasbih", label: "تسبيح", icon: PrayerBeads, tone: "teal" },
   { tab: "media", id: "audio", label: "التلاوات", icon: Headphones, tone: "rose" },
   { tab: "media", label: "المكتبة", icon: LibraryBig, tone: "gold" },
 ]
 
 export function DailyShortcuts({ navigate, showLibraryBadge }: { navigate: Navigate; showLibraryBadge: boolean }) {
+  const { reader, openReader } = useTextMushaf()
   return (
     <div className="grid grid-cols-3 gap-2.5 md:grid-cols-6 md:gap-3">
+      {reader}
       {dailyShortcuts.map(item => (
-        <button key={item.label} type="button" className="home-action-card relative flex flex-col items-center justify-center gap-2 text-center" onClick={() => navigate(item.tab, item.id)}>
+        <button key={item.label} type="button" className="home-action-card relative flex flex-col items-center justify-center gap-2 text-center" onClick={item.id === "text-preview" ? openReader : () => navigate(item.tab, item.id)}>
           {showLibraryBadge && item.tab === "media" && !item.id && <span className="library-new-badge">جديد</span>}
           <IconTile icon={item.icon} tone={item.tone} />
           <span className="w-full text-center">{item.label}</span>

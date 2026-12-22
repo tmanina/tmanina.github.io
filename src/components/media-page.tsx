@@ -6,6 +6,7 @@ import {
     Podcast, Radio, ScrollText, ShieldPlus, Sprout, Tv, Users, Video, type LucideIcon,
 } from "lucide-react"
 import { IconTile, type IconTone } from "@/components/navigation-shortcuts"
+import { useTextMushaf } from "@/components/quran-reader/use-text-mushaf"
 import { Button } from "@/components/ui/button"
 import dynamic from "next/dynamic"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -15,7 +16,7 @@ const AudioQuran = dynamic(() => import("./audio-quran").then(m => m.AudioQuran)
 const HadithLibrary = dynamic(() => import("./hadith-library").then(m => m.HadithLibrary), { loading: LoadingSpinner })
 // const DorarHadithSearch = dynamic(() => import("./hadith-library").then(m => m.DorarHadithSearch), { loading: LoadingSpinner })
 const RuqyahPlayer = dynamic(() => import("./ruqyah-player").then(m => m.RuqyahPlayer), { loading: LoadingSpinner })
-const TextMushaf = dynamic(() => import("@/components/quran-reader/text-mushaf"), { ssr: false })
+
 const VectorMushaf = dynamic(() => import("./vector-mushaf").then(m => m.VectorMushaf), { loading: () => <div className="text-center py-12"><div className="w-10 h-10 border-4 border-border border-t-[hsl(var(--primary))] rounded-full animate-spin mx-auto mb-4" /><p className="text-muted-foreground text-sm">جاري تحميل المصحف...</p></div> })
 const RadioPlayer = dynamic(() => import("./radio-player").then(m => m.RadioPlayer), { loading: LoadingSpinner })
 const SahabaPlayer = dynamic(() => import("./sahaba-player").then(m => m.SahabaPlayer), { loading: LoadingSpinner })
@@ -134,17 +135,7 @@ const libraryGroups: { heading: string; cards: LibraryCard[] }[] = [
 export function MediaPage() {
     const router = useRouter()
     const searchParams = useSearchParams()
-    const [preview, setPreview] = React.useState(false)
-    const ownsFullscreen = React.useRef(false)
-    React.useEffect(() => {
-        if (!preview) return
-        return () => {
-            if (ownsFullscreen.current && document.fullscreenElement === document.documentElement) {
-                document.exitFullscreen().catch(() => {})
-            }
-            ownsFullscreen.current = false
-        }
-    }, [preview])
+    const { reader, openReader } = useTextMushaf()
     const activeSection = searchParams.get("id")
     // 2-day temporary "new" badge state
     const [showNewBadge, setShowNewBadge] = React.useState(false)
@@ -169,11 +160,7 @@ export function MediaPage() {
 
     const handleSectionChange = (section: string | null) => {
         if (section === "text-preview") {
-            setPreview(true)
-            if (!document.fullscreenElement) {
-                ownsFullscreen.current = true
-                document.documentElement.requestFullscreen?.().catch(() => {})
-            }
+            openReader()
             return
         }
         if (section) {
@@ -187,7 +174,7 @@ export function MediaPage() {
         <div className="py-4">
 
 
-            {preview && <TextMushaf onExit={() => setPreview(false)} />}
+            {reader}
             {!activeSection ? (
                 <>
                     <div className="library-cards space-y-5">

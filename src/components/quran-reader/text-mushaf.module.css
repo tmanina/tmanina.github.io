@@ -15,17 +15,15 @@
   border: 0;
   overflow: hidden;
   color: #000000;
-  background: #fffaf0;
+  --paper: #fffaf0;
+  background: var(--paper);
   --ink: #151310;
   --trim: #717853;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 .reader.night {
-  background: #201f1d;
-  color: #f5f2ea;
-  --ink: #eee9df;
-  --trim: #b8ae88;
+  --paper: #151a1e;
 }
 .paper {
   height: 100%;
@@ -40,7 +38,7 @@
 }
 .paper > * { flex-shrink: 0; }
 .paper > :only-child { margin: auto; }
-.paper header, .paper footer {
+.paper header, .paper .folio {
   color: var(--ink);
   font: 19px/42px HafsPreview, serif;
   background: transparent;
@@ -60,13 +58,13 @@
 }
 .paper { background: inherit; }
 .paper header bdi { font-family: serif; font-size: 0.85em; }
-.paper footer {
+.paper .folio {
   font: 15px/20px serif;
   width: min(90%, 660px);
   height: 28px;
   text-align: start;
 }
-.paper footer span {
+.paper .folio span {
   display: inline-block;
   text-align: center;
   min-width: 68px;
@@ -125,17 +123,41 @@
   white-space: pre;
 }
 .arabic::selection { color: transparent; background: #d7ab5166; }
-.title, .basmala {
-  font: 6cqw/1.4 HafsPreview, serif;
-  color: var(--ink);
-  text-align: center;
+@font-face {
+  font-family: MushafHeadings;
+  src: url("/fonts/qcf/mushaf-woff2/QCF_BSML.woff2") format("woff2");
 }
-.basmala { font-size: 8cqw; line-height: 1; }
-.title {
-  width: 96%;
-  border-block: 1px solid #ba975b;
-  background: #bc99451a;
-  border-radius: 40px;
+.title, .basmala {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 102.5%;
+  height: min(11.5cqw, 95%);
+  color: inherit;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: #192e23;
+}
+.night .frame { filter: brightness(.82) saturate(.75); }
+.calligraphy, .plainHeading {
+  position: relative;
+  font: 6cqw/1 HafsPreview, serif;
+}
+.calligraphy::before { content: attr(data-script); }
+.calligraphy {
+  font: 7cqw/1 MushafHeadings;
+  user-select: none;
+  transform: translateX(-.08em);
+}
+.basmala .calligraphy {
+  font-size: 12cqw;
+  transform: translateY(-.06em);
 }
 .overlay {
   position: absolute;
@@ -164,7 +186,7 @@
 }
 .reader.night {
   color-scheme: dark;
-  background: #151a1e;
+
   color: #eee8d9;
   --ink: #d6cebc;
   --trim: #968767;
@@ -177,10 +199,6 @@
   --bs-border-color: #445158;
   --bs-tertiary-bg: #263137;
   --accent: #f1d5a2;
-}
-.night .title {
-  border-color: #94825d;
-  background: #d5b6770c;
 }
 .night .arabic::selection { background: #efcf8359; }
 .bar {
@@ -283,3 +301,30 @@
 @keyframes reveal {
   from { opacity: 0; transform: translateY(var(--offset)); }
 }
+
+@media (pointer: coarse) {
+  .sheet, .word, .arabic {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+.word[data-selected="true"] {
+  background: #edcf864f;
+  box-shadow: inset 0 -2px #b1853f;
+}
+.night .word[data-selected="true"] {
+  background: #638f8270;
+  box-shadow: inset 0 -2px #9dd9bc;
+}
+.selection {
+  top: calc(env(safe-area-inset-top) + 3px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-inline: 2px 12px;
+  gap: 6px;
+}
+.selection span { color: var(--gold); font-size: 13px; }
+.selection button { font-size: 13px; }
+.selection button svg { width: 18px; }
