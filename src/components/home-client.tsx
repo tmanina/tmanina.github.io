@@ -161,6 +161,14 @@ export function HomeClient() {
     }
   }, [])
 
+  // Quietly refresh Web Push schedule on app open so KV TTL & timezone stay synced
+  React.useEffect(() => {
+    if (typeof Notification === "undefined" || Notification.permission !== "granted") return
+    import("@/lib/web-push").then(({ syncPushRemindersWithServer }) => {
+      void syncPushRemindersWithServer()
+    }).catch(() => {})
+  }, [])
+
   // Background daily Khatma reminder checker (respects explicit user Notification permission)
   React.useEffect(() => {
     let cancelled = false

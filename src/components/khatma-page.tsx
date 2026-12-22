@@ -37,6 +37,7 @@ import {
   type KhatmaPlanId,
   type KhatmaState,
 } from "@/lib/khatma"
+import { sendServerTestPush, syncPushRemindersWithServer } from "@/lib/web-push"
 
 const REMINDER_PRESETS = [
   { label: "بعد الفجر", time: "05:30" },
@@ -78,6 +79,9 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
     setState(next)
     saveKhatmaState(next)
     if (feedback) setToast({ message: feedback, variant })
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      void syncPushRemindersWithServer()
+    }
   }
 
   const selectPlan = (planId: KhatmaPlanId, customDays?: number) => {
@@ -145,11 +149,28 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
           enabled: true,
         },
       }
-      commitState(next, `تمت الموافقة وتفعيل التذكير اليومي الساعة ${formatTime12Ar(state.reminder.time)}`)
-      await showKhatmaNotification(
-        "تم تفعيل تذكير ختمة القرآن 📖",
-        `سنذكّرك يوميًا الساعة ${formatTime12Ar(state.reminder.time)} لقراءة وردك في مصحف المدينة.`
-      )
+      setState(next)
+      saveKhatmaState(next)
+      const pushRes = await syncPushRemindersWithServer()
+      setToast({
+        message: pushRes.active
+          ? `تمت الموافقة وتفعيل تذكير الخلفية يوميًا الساعة ${formatTime12Ar(state.reminder.time)} ✓`
+          : `تمت الموافقة وتفعيل التذكير اليومي الساعة ${formatTime12Ar(state.reminder.time)}`,
+        variant: "success",
+      })
+      const sentPush = pushRes.active
+        ? await sendServerTestPush({
+            title: "تم تفعيل تذكير ختمة القرآن 📖",
+            body: `سنذكّرك يوميًا الساعة ${formatTime12Ar(state.reminder.time)} حتى عند إغلاق التطبيق.`,
+            targetUrl: "/?view=khatma",
+          })
+        : false
+      if (!sentPush) {
+        await showKhatmaNotification(
+          "تم تفعيل تذكير ختمة القرآن 📖",
+          `سنذكّرك يوميًا الساعة ${formatTime12Ar(state.reminder.time)} لقراءة وردك في مصحف المدينة.`
+        )
+      }
     } else if (result === "denied") {
       setToast({
         message: "تم رفض إذن الإشعارات — يمكنك السماح بها من إعدادات المتصفح.",
@@ -195,12 +216,24 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
       await requestAndEnableReminder()
       return
     }
+    const pushOk = await sendServerTestPush({
+      title: "حان موعد وردك القرآني 📖",
+      body: `ورد اليوم (${summary.planName}): من ص ${toArabicNumeral(summary.todayAssignment.startPage)} إلى ص ${toArabicNumeral(summary.todayAssignment.endPage)} — يعمل حتى والتطبيق مغلق ✓`,
+      targetUrl: "/?view=khatma",
+    })
+    if (pushOk) {
+      setToast({
+        message: "تم إرسال إشعار خلفية حقيقي من الخادم إلى جهازك ✓",
+        variant: "success",
+      })
+      return
+    }
     const ok = await showKhatmaNotification(
       "حان موعد وردك القرآني 📖",
       `ورد اليوم (${summary.planName}): من ص ${toArabicNumeral(summary.todayAssignment.startPage)} إلى ص ${toArabicNumeral(summary.todayAssignment.endPage)} — افتح مصحف المدينة الآن.`
     )
     setToast({
-      message: ok ? "تم إرسال إشعار تجريبي إلى جهازك ✓" : "تعذّر إظهار الإشعار — تأكد من إعدادات الجهاز.",
+      message: ok ? "تم إرسال إشعار تجريبي محلي إلى جهازك ✓" : "تعذّر إظهار الإشعار — تأكد من إعدادات الجهاز.",
       variant: ok ? "success" : "warning",
     })
   }

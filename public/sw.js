@@ -4,7 +4,7 @@
 // ========================================
 
 // Cache versions - INCREMENT THESE FOR UPDATES!
-const APP_VERSION = 'v15';
+const APP_VERSION = 'v16';
 const CACHE_STATIC = `tmanina-static-${APP_VERSION}`;
 const CACHE_PAGES = `tmanina-pages-${APP_VERSION}`;
 const CACHE_ASSETS = `tmanina-assets-${APP_VERSION}`;
@@ -241,8 +241,8 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Skip external proxy APIs - never cache these
-    if (url.includes('allorigins.win') || url.includes('dorar.net')) {
+    // Skip external proxy APIs and Web Push Worker - never cache these
+    if (url.includes('allorigins.win') || url.includes('dorar.net') || url.includes('workers.dev')) {
         return;
     }
 
@@ -596,22 +596,67 @@ function checkMissedAdhkar(kind, timeStr) {
 }
 
 // ========================================
+// WEB PUSH EVENT - Background notifications when app is closed
+// ========================================
+self.addEventListener('push', (event) => {
+    let payload = {
+        title: 'تذكير من طمأنينة 📖',
+        body: 'افتح طمأنينة واقرأ وردك اليومي.',
+        tag: 'tmanina-push',
+        url: '/',
+    };
+
+    if (event.data) {
+        try {
+            const parsed = event.data.json();
+            if (parsed && typeof parsed === 'object') {
+                payload = {
+                    title: typeof parsed.title === 'string' ? parsed.title : payload.title,
+                    body: typeof parsed.body === 'string' ? parsed.body : payload.body,
+                    tag: typeof parsed.tag === 'string' ? parsed.tag : payload.tag,
+                    url: typeof parsed.url === 'string' && parsed.url.startsWith('/') ? parsed.url : '/',
+                };
+            }
+        } catch {
+            const text = event.data.text();
+            if (text) payload.body = text;
+        }
+    }
+
+    event.waitUntil(
+        self.registration.showNotification(payload.title, {
+            body: payload.body,
+            icon: '/icon-192x192.png',
+            badge: '/icon-192x192.png',
+            tag: payload.tag,
+            renotify: true,
+            vibrate: [200, 100, 200],
+            data: { url: payload.url },
+        })
+    );
+});
+
+// ========================================
 // NOTIFICATION EVENTS
 // ========================================
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
+    const targetUrl = (event.notification.data && event.notification.data.url) || '/';
 
     event.waitUntil(
         clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-            // If app is already open, focus it
+            // If app is already open, navigate & focus it
             for (const client of clientList) {
                 if (client.url.includes(self.registration.scope) && 'focus' in client) {
+                    if ('navigate' in client && targetUrl !== '/') {
+                        return client.navigate(targetUrl).then((c) => (c ? c.focus() : client.focus())).catch(() => client.focus());
+                    }
                     return client.focus();
                 }
             }
-            // Otherwise open the app
+            // Otherwise open the app directly on the target section
             if (clients.openWindow) {
-                return clients.openWindow('/');
+                return clients.openWindow(targetUrl);
             }
         })
     );

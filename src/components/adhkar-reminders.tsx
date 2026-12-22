@@ -4,6 +4,7 @@ import * as React from "react"
 import { BellRing, Sun, Moon } from "lucide-react"
 import { FloatingToast } from "@/components/floating-toast"
 import type { ToastVariant } from "@/components/floating-toast"
+import { sendServerTestPush, syncPushRemindersWithServer } from "@/lib/web-push"
 
 interface ReminderSettings {
   enabled: boolean
@@ -83,10 +84,13 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
     setPermission(typeof Notification === "undefined" ? "unsupported" : Notification.permission)
   }, [])
 
-  // Save + schedule via SW whenever settings change
+  // Save + schedule via SW & background Cloudflare Web Push whenever settings change
   React.useEffect(() => {
     saveSettings(settings)
     scheduleViaSW(settings)
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      void syncPushRemindersWithServer()
+    }
   }, [settings])
 
   // Check missed notifications on app open
@@ -143,8 +147,15 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
     if (result === "granted") {
       const newSettings = { ...settings, enabled: true, lastChecked: Date.now() }
       setSettings(newSettings)
+      saveSettings(newSettings)
       scheduleViaSW(newSettings)
-      setToast({ message: "تم تفعيل تذكير الأذكار.", variant: "success" })
+      const pushRes = await syncPushRemindersWithServer()
+      setToast({
+        message: pushRes.active
+          ? "تم تفعيل تذكير الأذكار في الخلفية حتى والتطبيق مغلق ✓"
+          : "تم تفعيل تذكير الأذكار.",
+        variant: "success",
+      })
     } else {
       setToast({ message: "لم يتم منح إذن التنبيهات.", variant: "warning" })
     }
@@ -349,7 +360,29 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
       <div className="adhkar-body">
         <div className={`adhkar-status ${settings.enabled ? "active" : ""}`}>
           <span className="adhkar-status-dot" />
-          {settings.enabled ? "التذكير مفعل" : "التذكير معطّل"}
+          {settings.enabled ? "التذكير مفعل (يعمل في الخلفية)" : "التذكير معطّل"}
+          {settings.enabled && permission === "granted" && (
+            <button
+              type="button"
+              onClick={async () => {
+                const ok = await sendServerTestPush({
+                  title: "تذكير أذكار طمأنينة ☀️🌙",
+                  body: "إشعارات الخلفية لأذكار الصباح والمساء تعمل بنجاح حتى والتطبيق مغلق.",
+                  targetUrl: "/?view=adhkar-list&id=morning",
+                })
+                if (!ok) {
+                  showReminder("تذكير أذكار طمأنينة", "تم إرسال إشعار محلي تجريبي.")
+                }
+                setToast({
+                  message: ok ? "تم إرسال إشعار خلفية حقيقي لجهازك ✓" : "تم إرسال إشعار محلي تجريبي.",
+                  variant: "success",
+                })
+              }}
+              className="ms-2 rounded-full border border-border bg-background px-2 py-0.5 text-[10px] font-bold text-[hsl(var(--primary))] hover:bg-[var(--tint)]"
+            >
+              تجربة
+            </button>
+          )}
         </div>
 
         <div className="adhkar-times">
