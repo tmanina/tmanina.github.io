@@ -161,14 +161,23 @@ export function MushafWithTafsir({ onBack, initialVerse }: { onBack: () => void;
   }, [])
 
   useEffect(() => {
-    if (initialVerse) loadSurah(Number(initialVerse.split(":")[0]))
+    if (initialVerse) {
+      loadSurah(Number(initialVerse.split(":")[0]))
+    }
   }, [initialVerse, loadSurah])
 
   useEffect(() => {
     if (initialVerse && surahInfo && !loading) {
-      contentRef.current?.querySelector(`[data-verse="${initialVerse}"]`)?.scrollIntoView()
+      setExpandedTafsir(prev =>
+        prev[initialVerse] ? prev : { ...prev, [initialVerse]: selectedTafsirs[0] ?? 14 }
+      )
+      requestAnimationFrame(() => {
+        contentRef.current
+          ?.querySelector(`[data-verse="${initialVerse}"]`)
+          ?.scrollIntoView({ behavior: "smooth", block: "center" })
+      })
     }
-  }, [initialVerse, surahInfo, loading])
+  }, [initialVerse, surahInfo, loading, selectedTafsirs])
 
   const loadTafsir = useCallback(async (chapterId: number, resourceId: number) => {
     setLoadingTafsir(prev => ({ ...prev, [resourceId]: true }))
@@ -349,6 +358,10 @@ export function MushafWithTafsir({ onBack, initialVerse }: { onBack: () => void;
           }
           .verse-card:has(.tafsir-open) {
             border-color: #1a5c3a;
+          }
+          .verse-card.focused-verse {
+            border-color: #c9a156;
+            box-shadow: 0 0 0 3px rgba(201, 161, 86, 0.24);
           }
           .verse-header {
             display: flex;
@@ -531,12 +544,16 @@ export function MushafWithTafsir({ onBack, initialVerse }: { onBack: () => void;
             </div>
           </div>
           <button className="back-btn" onClick={() => {
+            if (initialVerse) {
+              onBack()
+              return
+            }
             setSelectedSurah(null)
             setSurahInfo(null)
             setVerses([])
             setTafsirData({})
           }}>
-            <i className="fas fa-arrow-right me-1"></i> العودة
+            <i className="fas fa-arrow-right me-1"></i> {initialVerse ? "العودة للمصحف" : "العودة"}
           </button>
         </div>
 
@@ -580,7 +597,7 @@ export function MushafWithTafsir({ onBack, initialVerse }: { onBack: () => void;
             </div>
           ) : (
             verses.map(verse => (
-              <div key={verse.verse_key} data-verse={verse.verse_key} className="verse-card">
+              <div key={verse.verse_key} data-verse={verse.verse_key} className={`verse-card${initialVerse === verse.verse_key ? " focused-verse" : ""}`}>
                 <div className="verse-header">
                   <span className="verse-number-badge">{verse.verse_number}</span>
                   <span className="verse-key">سورة {surahInfo.name_arabic} — الآية {verse.verse_number}</span>

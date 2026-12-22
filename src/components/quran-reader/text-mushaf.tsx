@@ -1,34 +1,52 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import dynamic from "next/dynamic"
-import { ArrowRight, ChevronLeft, ChevronRight, Copy, ImageDown, List, Moon, Sun, X } from "lucide-react"
+import {
+  ArrowRight,
+  Bookmark,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Download,
+  Heart,
+  Image as ImageIcon,
+  List,
+  Moon,
+  Search,
+  Sun,
+  X,
+} from "lucide-react"
 import { FloatingToast } from "@/components/floating-toast"
 import type { Verse } from "./types"
 import type { PageWord } from "./verse-image"
 import { getJuzNumber, surahNames, surahPages, TOTAL_PAGES, toArabicNumeral } from "./utils"
+import { getQuarterForPage, getQuarterLabel, SURAH_INDEX } from "./mushaf-index"
+import {
+  loadBookmarks,
+  loadFavorites,
+  loadLastPage,
+  saveBookmarks,
+  saveFavorites,
+  saveLastPage,
+  type FavoriteVerse,
+  type PageBookmark,
+} from "./mushaf-storage"
+import {
+  downloadFullMushafOffline,
+  ensureSearchIndex,
+  fetchPageVersesCached,
+  getOfflineCacheStatus,
+  loadPageFontCached,
+  prefetchPageInBackground,
+  type OfflineStatus,
+} from "./mushaf-cache"
+import { MushafDrawer, type DrawerTab } from "./mushaf-drawer"
 import { SurahHeading } from "./surah-heading"
 import styles from "./text-mushaf.module.css"
 
 const Tafsir = dynamic(() => import("@/components/mushaf-tafsir").then(m => m.MushafWithTafsir))
-const fonts = new Map<number, FontFace>()
-
-async function pageFont(page: number) {
-  const family = "QCF2_" + page
-  let font = fonts.get(page)
-  if (!font) {
-    font = new FontFace(family, `url(https://verses.quran.com/fonts/quran/hafs/v2/woff2/p${page}.woff2)`)
-    fonts.set(page, font)
-  }
-  try {
-    await font.load()
-    document.fonts.add(font)
-    return family
-  } catch {
-    fonts.delete(page)
-    return "HafsPreview"
-  }
-}
 
 interface Row {
   words: PageWord[]
@@ -50,26 +68,14 @@ const printedLine: Record<string, number> = {
   "36:52:10": 13,
 }
 
-async function fetchVerses(page: number, signal: AbortSignal) {
-  const response = await fetch(
-    `https://api.quran.com/api/v4/verses/by_page/${page}?words=true&word_fields=text_uthmani,text_imlaei,code_v1,code_v2,v1_page,v2_page&per_page=50`,
-    { signal }
-  )
-  if (!response.ok) throw new Error()
-  const data = await response.json()
-  const verses: (Verse & { page_number: number })[] = data.verses
-  if (!Array.isArray(verses) || !verses.length || data.pagination?.next_page) throw new Error()
-  return verses
-}
-
 async function readPage(page: number, signal: AbortSignal) {
   const sources = [page]
   if (includeNext.has(page)) sources.push(page + 1)
   if (includePrevious.has(page)) sources.unshift(page - 1)
   const [responses, loadedFamily] = await Promise.all([
-    Promise.all(sources.map(n => fetchVerses(n, signal))),
-    pageFont(page),
-    document.fonts.load("32px HafsPreview"),
+    Promise.all(sources.map(n => fetchPageVersesCached(n, signal))),
+    loadPageFontCached(page),
+    document.fonts.load("32px HafsPreview").catch(() => []),
   ])
   const verses = responses.flat().filter(v => v.page_number === page)
   if (!verses.length) throw new Error()
@@ -117,8 +123,30 @@ async function readPage(page: number, signal: AbortSignal) {
 }
 
 type Page = Awaited<ReturnType<typeof readPage>>
+const renderedPageCache = new Map<number, Page>()
 
-function Sheet({ data, page, selected }: { data: Page; page: number; selected: string[] }) {
+function getSurahForPage(page: number): number {
+  let result = 1
+  for (const surah of SURAH_INDEX) {
+    if (surah.page <= page) result = surah.id
+    else break
+  }
+  return result
+}
+
+function Sheet({
+  data,
+  page,
+  selected,
+  favoriteKeys,
+  highlightedVerse,
+}: {
+  data: Page
+  page: number
+  selected: string[]
+  favoriteKeys: Set<string>
+  highlightedVerse: string
+}) {
   const sheet = useRef<HTMLDivElement>(null)
   const qcf = data.family !== "HafsPreview"
 
@@ -156,8 +184,15 @@ function Sheet({ data, page, selected }: { data: Page; page: number; selected: s
             <div className={styles.fit}>
               <div data-line style={{ fontFamily: data.family }}>
                 {row.words.map(word => (
-                  <span key={word.id} data-ayah={word.verseKey} data-selected={selected.includes(word.verseKey)}
-                    data-glyph={qcf ? word.code_v2.replace(/ /g, "") : undefined} className={styles.word}>
+                  <span
+                    key={word.id}
+                    data-ayah={word.verseKey}
+                    data-selected={selected.includes(word.verseKey)}
+                    data-fav={favoriteKeys.has(word.verseKey) || undefined}
+                    data-flash={highlightedVerse === word.verseKey || undefined}
+                    data-glyph={qcf ? word.code_v2.replace(/ /g, "") : undefined}
+                    className={styles.word}
+                  >
                     <span className={qcf ? styles.arabic : undefined}>{word.text_uthmani} </span>
                   </span>
                 ))}
@@ -173,53 +208,276 @@ function Sheet({ data, page, selected }: { data: Page; page: number; selected: s
 export default function TextMushaf({ onExit }: { onExit: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const touch = useRef<{ x: number; y: number } | null>(null)
-  const [page, setPage] = useState(1)
-  const [data, setData] = useState<Page>()
+  const [page, setPage] = useState<number>(() => loadLastPage())
+  const [data, setData] = useState<Page | undefined>(() => renderedPageCache.get(loadLastPage()))
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const [night, setNight] = useState(() => document.documentElement.classList.contains("dark"))
+  const [night, setNight] = useState(() =>
+    typeof document !== "undefined" ? document.documentElement.classList.contains("dark") : false
+  )
   const [tools, setTools] = useState(false)
   const slider = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<number | null>(null)
   const displayedPage = preview ?? page
-  const [menu, setMenu] = useState(false)
+  const [drawerTab, setDrawerTab] = useState<DrawerTab | null>(null)
   const [verse, setVerse] = useState("")
   const [selected, setSelected] = useState<string[]>([])
+  const [highlightedVerse, setHighlightedVerse] = useState("")
+  const [bookmarks, setBookmarks] = useState<PageBookmark[]>(() => loadBookmarks())
+  const [favorites, setFavorites] = useState<FavoriteVerse[]>(() => loadFavorites())
+  const [offlineStatus, setOfflineStatus] = useState<OfflineStatus>({
+    cachedPages: 0,
+    totalPages: TOTAL_PAGES,
+    searchIndexCached: false,
+  })
+  const [downloadingOffline, setDownloadingOffline] = useState(false)
+  const downloadAbort = useRef<AbortController | null>(null)
   const [toast, setToast] = useState<{ message: string; error: boolean }>()
   const timer = useRef<number | undefined>(undefined)
+  const flashTimer = useRef<number | undefined>(undefined)
   const held = useRef(false)
   const holdStart = useRef<{ x: number; y: number } | null>(null)
-  const showTools = tools && !verse && !menu && !selected.length
+  const showTools = tools && !verse && !drawerTab && !selected.length
+
+  const currentSurahId = useMemo(
+    () => (data ? Array.from(data.chapters.keys())[0] : getSurahForPage(page)),
+    [data, page]
+  )
+  const currentQuarter = useMemo(() => getQuarterForPage(page), [page])
+  const previewSurahId = useMemo(() => getSurahForPage(displayedPage), [displayedPage])
+  const isCurrentPageBookmarked = useMemo(
+    () => bookmarks.some(b => b.page === page),
+    [bookmarks, page]
+  )
+  const favoriteKeys = useMemo(() => new Set(favorites.map(f => f.verseKey)), [favorites])
+  const allSelectedFavorited = useMemo(
+    () => selected.length > 0 && selected.every(key => favoriteKeys.has(key)),
+    [selected, favoriteKeys]
+  )
+
+  const selectedLabel = useMemo(() => {
+    if (!selected.length) return ""
+    if (selected.length === 1) {
+      const [s, a] = selected[0].split(":").map(Number)
+      return `سورة ${surahNames[s]} · الآية ${toArabicNumeral(a)}`
+    }
+    return `تم تحديد ${toArabicNumeral(selected.length)} آيات`
+  }, [selected])
+
+  function notify(message: string, isError = false) {
+    setToast({ message, error: isError })
+  }
 
   function cancelHold() {
     window.clearTimeout(timer.current)
   }
 
-  useEffect(() => cancelHold, [])
+  useEffect(() => {
+    return () => {
+      cancelHold()
+      window.clearTimeout(flashTimer.current)
+      downloadAbort.current?.abort()
+    }
+  }, [])
+
+  // Warm offline status & search index quietly in the background
+  useEffect(() => {
+    let active = true
+    getOfflineCacheStatus().then(status => {
+      if (active) setOfflineStatus(status)
+    })
+    const warmTimer = window.setTimeout(() => {
+      ensureSearchIndex()
+        .then(() => {
+          if (active) {
+            setOfflineStatus(prev => ({ ...prev, searchIndexCached: true }))
+          }
+        })
+        .catch(() => {})
+    }, 1200)
+    return () => {
+      active = false
+      window.clearTimeout(warmTimer)
+    }
+  }, [])
+
+  async function startOfflineDownload() {
+    if (downloadingOffline) return
+    const controller = new AbortController()
+    downloadAbort.current = controller
+    setDownloadingOffline(true)
+    try {
+      const result = await downloadFullMushafOffline(progress => {
+        setOfflineStatus({
+          cachedPages: progress.cachedPages,
+          totalPages: progress.totalPages,
+          searchIndexCached: true,
+        })
+      }, controller.signal)
+      if (result.done) {
+        notify(
+          result.failedPages > 0
+            ? `تم حفظ ${toArabicNumeral(result.cachedPages)} صفحة (${toArabicNumeral(result.failedPages)} لم تكتمل)`
+            : "تم حفظ المصحف كاملًا — يعمل الآن بدون إنترنت ✓"
+        )
+      }
+    } catch {
+      notify("تعذّر حفظ المصحف أوفلاين — تحقّق من الاتصال أو المساحة المتاحة", true)
+    } finally {
+      downloadAbort.current = null
+      setDownloadingOffline(false)
+      getOfflineCacheStatus().then(setOfflineStatus).catch(() => {})
+    }
+  }
+
+  function pauseOfflineDownload() {
+    downloadAbort.current?.abort()
+    setDownloadingOffline(false)
+    notify("تم إيقاف التحميل مؤقتًا — يمكنك استكماله لاحقًا")
+  }
+
+  useEffect(() => {
+    saveLastPage(page)
+  }, [page])
+
+  function flashVerse(verseKey: string) {
+    window.clearTimeout(flashTimer.current)
+    setHighlightedVerse(verseKey)
+    flashTimer.current = window.setTimeout(() => setHighlightedVerse(""), 3600)
+  }
 
   function toggleAyah(key: string) {
     setSelected(keys => keys.includes(key) ? keys.filter(k => k !== key) : [...keys, key])
   }
 
-  async function exportSelection(image: boolean) {
+  function toggleCurrentPageBookmark() {
+    setBookmarks(prev => {
+      const exists = prev.some(b => b.page === page)
+      const next = exists
+        ? prev.filter(b => b.page !== page)
+        : [
+            {
+              page,
+              surahId: currentSurahId,
+              juz: getJuzNumber(page),
+              hizb: currentQuarter.hizb,
+              savedAt: Date.now(),
+            },
+            ...prev,
+          ]
+      saveBookmarks(next)
+      notify(exists ? `تمت إزالة علامة صفحة ${toArabicNumeral(page)}` : `تم حفظ المرجع عند صفحة ${toArabicNumeral(page)}`)
+      return next
+    })
+  }
+
+  function removeBookmark(targetPage: number) {
+    setBookmarks(prev => {
+      const next = prev.filter(b => b.page !== targetPage)
+      saveBookmarks(next)
+      return next
+    })
+    notify(`تم حذف علامة صفحة ${toArabicNumeral(targetPage)}`)
+  }
+
+  function getSelectedVerseTexts(): Map<string, string> {
+    const map = new Map<string, string[]>()
+    if (!data) return new Map()
+    for (const row of data.rows) {
+      for (const word of row.words) {
+        if (!selected.includes(word.verseKey)) continue
+        if (!map.has(word.verseKey)) map.set(word.verseKey, [])
+        map.get(word.verseKey)!.push(word.text_uthmani)
+      }
+    }
+    const result = new Map<string, string>()
+    for (const [k, words] of map) result.set(k, words.join(" "))
+    return result
+  }
+
+  function toggleSelectedFavorites() {
+    if (!selected.length) return
+    const texts = getSelectedVerseTexts()
+    setFavorites(prev => {
+      const existing = new Set(prev.map(f => f.verseKey))
+      const removing = selected.every(key => existing.has(key))
+      let next: FavoriteVerse[]
+      if (removing) {
+        next = prev.filter(f => !selected.includes(f.verseKey))
+      } else {
+        const additions: FavoriteVerse[] = []
+        for (const key of selected) {
+          if (existing.has(key)) continue
+          const [surahId, ayah] = key.split(":").map(Number)
+          additions.push({
+            verseKey: key,
+            page,
+            surahId,
+            ayah,
+            text: texts.get(key) || "",
+            savedAt: Date.now(),
+          })
+        }
+        next = [...additions, ...prev]
+      }
+      saveFavorites(next)
+      notify(removing ? "تمت الإزالة من المفضلة" : "تمت الإضافة إلى المفضلة")
+      return next
+    })
+  }
+
+  function removeFavorite(verseKey: string) {
+    setFavorites(prev => {
+      const next = prev.filter(f => f.verseKey !== verseKey)
+      saveFavorites(next)
+      return next
+    })
+    notify("تمت الإزالة من المفضلة")
+  }
+
+  async function copyPlainText(text: string) {
+    try {
+      await navigator.clipboard.writeText(text)
+      notify("تم نسخ النص")
+    } catch {
+      notify("تعذّر النسخ، تحقّق من إذن الحافظة", true)
+    }
+  }
+
+  async function exportSelection(mode: "text" | "copy-image" | "download-image") {
     if (!data || !selected.length) return
     const rows = data.rows.map(row => row.words.filter(word => selected.includes(word.verseKey))).filter(row => row.length)
     try {
-      if (image) {
+      if (mode === "copy-image") {
+        const { copyVerseImage } = await import("./verse-image")
+        const outcome = await copyVerseImage(rows, data.family, page)
+        notify(
+          outcome === "copied"
+            ? "تم نسخ الصورة — الصقها مباشرة في واتساب أو فيسبوك"
+            : "تم تنزيل الصورة (المتصفح لا يدعم نسخ الصور مباشرة)"
+        )
+      } else if (mode === "download-image") {
         const { saveVerseImage } = await import("./verse-image")
         await saveVerseImage(rows, data.family, page)
+        notify("بدأ تنزيل الصورة")
       } else {
-        const texts = new Map<string, string[]>()
-        for (const word of rows.flat()) {
-          if (!texts.has(word.verseKey)) texts.set(word.verseKey, [])
-          texts.get(word.verseKey)!.push(word.text_uthmani)
-        }
-        await navigator.clipboard.writeText(Array.from(texts.values(), words => words.join(" ")).join("\n"))
+        const texts = getSelectedVerseTexts()
+        await navigator.clipboard.writeText(Array.from(texts.values()).join("\n"))
+        notify("تم نسخ الآيات المحددة")
       }
-      setToast({ message: image ? "بدأ تنزيل الصورة" : "تم نسخ الآيات المحددة", error: false })
     } catch {
-      setToast({ message: image ? "تعذّر حفظ الصورة" : "تعذّر النسخ، تحقّق من إذن الحافظة", error: true })
+      notify(
+        mode === "text" ? "تعذّر النسخ، تحقّق من إذن الحافظة" : "تعذّر تجهيز صورة الآية",
+        true
+      )
     }
+  }
+
+  function openTafsirForVerse(verseKey: string) {
+    setSelected([])
+    setDrawerTab(null)
+    setTools(false)
+    setVerse(verseKey)
   }
 
   useEffect(() => {
@@ -234,9 +492,23 @@ export default function TextMushaf({ onExit }: { onExit: () => void }) {
   }, [])
 
   useEffect(() => {
+    const cached = renderedPageCache.get(page)
+    if (cached) {
+      setData(cached)
+      setError(false)
+      prefetchPageInBackground(page + 1)
+      prefetchPageInBackground(page - 1)
+      return
+    }
     const controller = new AbortController()
     readPage(page, controller.signal).then(result => {
-      if (!controller.signal.aborted) setData(result)
+      if (!controller.signal.aborted) {
+        renderedPageCache.set(page, result)
+        setData(result)
+        prefetchPageInBackground(page + 1)
+        prefetchPageInBackground(page - 1)
+        getOfflineCacheStatus().then(setOfflineStatus).catch(() => {})
+      }
     }).catch(() => {
       if (!controller.signal.aborted) setError(true)
     })
@@ -244,10 +516,10 @@ export default function TextMushaf({ onExit }: { onExit: () => void }) {
   }, [page, attempt])
 
   useEffect(() => {
-    if (!menu && !verse && document.activeElement !== slider.current) {
+    if (!drawerTab && !verse && document.activeElement !== slider.current) {
       dialog.current?.querySelector<HTMLElement>("[tabindex]")?.focus()
     }
-  }, [page, menu, verse])
+  }, [page, drawerTab, verse])
 
   // Native change fires when the thumb is released. React onChange fires
   // on each input, so use it only to preview the destination page.
@@ -259,51 +531,86 @@ export default function TextMushaf({ onExit }: { onExit: () => void }) {
     return () => input.removeEventListener("change", commit)
   }, [showTools, page])
 
-  function go(next: number) {
+  function go(next: number, highlightKey?: string) {
     if (!Number.isInteger(next) || next < 1 || next > TOTAL_PAGES) return
-    setMenu(false)
+    setDrawerTab(null)
     setPreview(null)
+    if (highlightKey) flashVerse(highlightKey)
     if (page === next) return
     cancelHold()
     setSelected([])
     setError(false)
-    setData(undefined)
+    setData(renderedPageCache.get(next))
     setPage(next)
   }
 
   function back() {
-    if (selected.length) setSelected([])
-    else if (verse) setVerse("")
-    else if (menu) setMenu(false)
+    if (verse) setVerse("")
+    else if (selected.length) setSelected([])
+    else if (drawerTab) setDrawerTab(null)
     else if (tools) {
       setPreview(null)
       setTools(false)
-    }
-    else onExit()
+    } else onExit()
   }
 
+  const tafsirTitle = useMemo(() => {
+    if (!verse) return ""
+    const [s, a] = verse.split(":").map(Number)
+    return `سورة ${surahNames[s]} · الآية ${toArabicNumeral(a)}`
+  }, [verse])
+
   return (
-    <dialog ref={dialog} dir="rtl" aria-label="مصحف المدينة النصّي" className={night ? `${styles.reader} ${styles.night}` : styles.reader}
+    <dialog
+      ref={dialog}
+      dir="rtl"
+      aria-label="مصحف المدينة النصّي"
+      className={night ? `${styles.reader} ${styles.night}` : styles.reader}
       onCancel={e => { e.preventDefault(); back() }}
       onKeyDown={e => {
         if (selected.length) {
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
             e.preventDefault()
-            void exportSelection(false)
+            void exportSelection("text")
           }
           return
         }
-        if (menu || verse || (e.target as HTMLElement).matches("input")) return
+        if (drawerTab || verse || (e.target as HTMLElement).matches("input")) return
         if (e.key === "Enter" && (e.target as HTMLElement).matches("[tabindex]")) setTools(value => !value)
         if (e.key === "ArrowLeft") go(page + 1)
         if (e.key === "ArrowRight") go(page - 1)
-        if (e.key === "Home") setMenu(true)
-      }}>
-      {!showTools && !selected.length && <button className={styles.back} onClick={back} aria-label={verse || menu ? "العودة للقراءة" : "خروج من المصحف"}>
-        <ArrowRight size={21} />
-      </button>}
-      {verse ? <div className="h-full overflow-auto px-3 pt-12"><Tafsir initialVerse={verse} onBack={back} /></div> :
-        <div key={page} className={styles.paper} tabIndex={0} aria-label="اضغط الوسط لإظهار أدوات القراءة أو إخفائها، أو استخدم مفتاح Home للفهرس"
+        if (e.key === "Home") setDrawerTab("surahs")
+      }}
+    >
+      {!showTools && !selected.length && !verse && (
+        <button
+          className={styles.back}
+          onClick={back}
+          aria-label={drawerTab ? "العودة للقراءة" : "خروج من المصحف"}
+        >
+          <ArrowRight size={21} />
+        </button>
+      )}
+
+      {verse ? (
+        <div className={styles.tafsirShell}>
+          <div className={styles.tafsirTopBar}>
+            <button type="button" className={styles.tafsirReturnBtn} onClick={back}>
+              <ArrowRight size={18} />
+              <span>العودة لصفحة {toArabicNumeral(page)}</span>
+            </button>
+            <span className={styles.tafsirRef}>{tafsirTitle}</span>
+          </div>
+          <div className={styles.tafsirScroll}>
+            <Tafsir initialVerse={verse} onBack={back} />
+          </div>
+        </div>
+      ) : (
+        <div
+          key={page}
+          className={styles.paper}
+          tabIndex={0}
+          aria-label="اضغط الوسط لإظهار أدوات القراءة أو إخفائها، أو اضغط مطوّلاً على أي آية للتفسير والنسخ"
           onPointerDown={e => {
             cancelHold()
             held.current = false
@@ -356,79 +663,222 @@ export default function TextMushaf({ onExit }: { onExit: () => void }) {
               setPreview(null)
               setTools(value => !value)
             }
-          }}>
-          {data ? <>
-            <header>
-              <span>الجزء <bdi>{toArabicNumeral(getJuzNumber(page))}</bdi></span>
-              <span>{surahNames[Array.from(data.chapters.keys())[0]]}</span>
-            </header>
-            <Sheet data={data} page={page} selected={selected} />
-            <div className={styles.folio} aria-live="polite"><span>{toArabicNumeral(page)}</span></div>
-          </> : error ? <div role="alert">تعذّر تحميل الصفحة <button onClick={() => { setError(false); setAttempt(a => a + 1) }}>إعادة المحاولة</button></div>
-            : <p role="status">جارٍ تحميل الصفحة…</p>}
-        </div>}
-      <FloatingToast isVisible={!!toast} message={toast?.message ?? ""} variant={toast?.error ? "error" : "success"}
-        onClose={() => setToast(undefined)} autoCloseMs={1800} />
-      {!!selected.length && (
-        <div className={`${styles.bar} ${styles.selection}`} role="group" aria-label="الآيات المحددة">
-          <button onClick={back} aria-label="إلغاء التحديد"><X /></button>
-          <span aria-live="polite">المحدد {toArabicNumeral(selected.length)}</span>
-          <button onClick={() => exportSelection(false)}><Copy /> نسخ</button>
-          <button onClick={() => exportSelection(true)}><ImageDown /> حفظ صورة</button>
+          }}
+        >
+          {isCurrentPageBookmarked && (
+            <button
+              type="button"
+              className={styles.pageRibbon}
+              onClick={() => setDrawerTab("bookmarks")}
+              aria-label="صفحة محفوظة في المراجع — عرض العلامات"
+              title="مرجع محفوظ"
+            >
+              <Bookmark size={14} fill="currentColor" />
+            </button>
+          )}
+          {data ? (
+            <>
+              <header>
+                <span>
+                  الجزء <bdi>{toArabicNumeral(getJuzNumber(page))}</bdi>
+                  <small className={styles.headerQuarter}> · {getQuarterLabel(currentQuarter)}</small>
+                </span>
+                <span>{surahNames[Array.from(data.chapters.keys())[0]]}</span>
+              </header>
+              <Sheet
+                data={data}
+                page={page}
+                selected={selected}
+                favoriteKeys={favoriteKeys}
+                highlightedVerse={highlightedVerse}
+              />
+              <div className={styles.folio} aria-live="polite">
+                <span>{toArabicNumeral(page)}</span>
+              </div>
+            </>
+          ) : error ? (
+            <div role="alert" className={styles.errorBox}>
+              تعذّر تحميل الصفحة{" "}
+              <button onClick={() => { setError(false); setAttempt(a => a + 1) }}>إعادة المحاولة</button>
+            </div>
+          ) : (
+            <p role="status">جارٍ تحميل الصفحة…</p>
+          )}
         </div>
       )}
-      {showTools && <>
-        <div className={`${styles.bar} ${styles.top}`} role="group" aria-label="أدوات القراءة">
-          <button onClick={onExit} aria-label="خروج من المصحف"><ArrowRight /></button>
-          <div className={styles.chapter}>
-            {data && <strong>سورة {surahNames[Array.from(data.chapters.keys())[0]]}</strong>}
-            <small>الجزء {toArabicNumeral(getJuzNumber(page))}</small>
+
+      <FloatingToast
+        isVisible={!!toast}
+        message={toast?.message ?? ""}
+        variant={toast?.error ? "error" : "success"}
+        onClose={() => setToast(undefined)}
+        autoCloseMs={2200}
+      />
+
+      {/* PREMIUM VERSE SELECTION ACTION SHEET */}
+      {!!selected.length && !verse && (
+        <div className={`${styles.bar} ${styles.selectionSheet}`} role="group" aria-label="إجراءات الآيات المحددة">
+          <div className={styles.selectionHead}>
+            <span className={styles.selectionRef} aria-live="polite">{selectedLabel}</span>
+            <div className={styles.selectionHeadActions}>
+              <button
+                type="button"
+                className={styles.iconMiniBtn}
+                onClick={() => exportSelection("download-image")}
+                aria-label="تنزيل الصورة كملف"
+                title="تنزيل الصورة كملف"
+              >
+                <Download size={16} />
+              </button>
+              <button
+                type="button"
+                className={styles.iconMiniBtn}
+                onClick={() => setSelected([])}
+                aria-label="إلغاء التحديد"
+              >
+                <X size={17} />
+              </button>
+            </div>
           </div>
-          <button onClick={() => setNight(value => !value)} aria-label={night ? "القراءة النهارية" : "القراءة الليلية"}>
-            {night ? <Sun /> : <Moon />}
-          </button>
-          <button onClick={() => setMenu(true)} aria-label="الفهرس والتفسير"><List /></button>
-        </div>
-        <div className={`${styles.bar} ${styles.bottom}`} role="group" aria-label="تقليب الصفحات">
-          <input ref={slider} type="range" dir="rtl" aria-label="انتقل إلى صفحة" min={1} max={TOTAL_PAGES}
-            value={displayedPage} aria-valuetext={`صفحة ${displayedPage}`}
-            style={{ backgroundImage: `linear-gradient(to left, var(--gold) ${(displayedPage - 1) * 100 / (TOTAL_PAGES - 1)}%, var(--track) 0)` }}
-            onChange={e => setPreview(e.target.valueAsNumber)}
-            onKeyDown={e => { if (e.key === "Escape") setPreview(null) }}
-            onBlur={() => setPreview(null)}
-          />
-          <div className={styles.turn}>
-            <button disabled={page === 1} onClick={() => go(page - 1)} aria-label="الصفحة السابقة">
-              <ChevronRight /> السابقة
+
+          <div className={styles.selectionActions}>
+            <button type="button" onClick={() => openTafsirForVerse(selected[0])}>
+              <BookOpen size={18} />
+              <span>تفسير</span>
             </button>
-            <button className={styles.number} onClick={() => setMenu(true)} aria-label="الانتقال برقم الصفحة">
-              <b>{toArabicNumeral(displayedPage)}</b> من {toArabicNumeral(TOTAL_PAGES)}
+            <button type="button" onClick={() => exportSelection("text")}>
+              <Copy size={18} />
+              <span>نسخ</span>
             </button>
-            <button disabled={page === TOTAL_PAGES} onClick={() => go(page + 1)} aria-label="الصفحة التالية">
-              التالية <ChevronLeft />
+            <button type="button" onClick={() => exportSelection("copy-image")}>
+              <ImageIcon size={18} />
+              <span>نسخ كصورة</span>
+            </button>
+            <button
+              type="button"
+              className={allSelectedFavorited ? styles.favBtnActive : undefined}
+              onClick={toggleSelectedFavorites}
+            >
+              <Heart size={18} fill={allSelectedFavorited ? "currentColor" : "none"} />
+              <span>{allSelectedFavorited ? "في المفضلة" : "مفضلة"}</span>
             </button>
           </div>
         </div>
-      </>}
-      {menu && <div className={styles.overlay} onClick={() => setMenu(false)}>
-        <section className="grid gap-3 rounded-2xl p-5 shadow-xl" onClick={e => e.stopPropagation()}>
-          <h2 className="text-lg font-bold">الفهرس والتفسير</h2>
-          <select aria-label="السورة" defaultValue="" onChange={e => go(surahPages[Number(e.target.value)])}>
-            <option disabled value="">انتقل إلى سورة</option>
-            {Object.entries(surahNames).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-          <form className="flex items-center gap-2" onSubmit={e => {
-            e.preventDefault()
-            go(Number(new FormData(e.currentTarget).get("page")))
-          }}>
-            <label>صفحة <input className="w-20" type="number" inputMode="numeric" name="page" required min={1} max={TOTAL_PAGES} defaultValue={page} /></label>
-            <button>انتقال</button>
-          </form>
-          {data && Array.from(data.chapters).map(([id, key]) =>
-            <button key={id} onClick={() => { setMenu(false); setVerse(key) }}>تفسير سورة {surahNames[id]}</button>)}
-          <button onClick={back}>العودة للقراءة</button>
-        </section>
-      </div>}
+      )}
+
+      {/* PREMIUM TOP & BOTTOM READING TOOLS */}
+      {showTools && (
+        <>
+          <div className={`${styles.bar} ${styles.top}`} role="group" aria-label="أدوات القراءة">
+            <button type="button" onClick={onExit} aria-label="خروج من المصحف">
+              <ArrowRight />
+            </button>
+            <button
+              type="button"
+              className={styles.chapterBtn}
+              onClick={() => setDrawerTab("surahs")}
+              aria-label="فتح دليل السور والأرباع"
+            >
+              <strong>سورة {surahNames[currentSurahId]}</strong>
+              <small>
+                الجزء {toArabicNumeral(getJuzNumber(page))} · {getQuarterLabel(currentQuarter)}
+              </small>
+            </button>
+            <button
+              type="button"
+              className={isCurrentPageBookmarked ? styles.bookmarkedBtn : undefined}
+              onClick={toggleCurrentPageBookmark}
+              aria-label={isCurrentPageBookmarked ? "إزالة المرجع المحفوظ" : "حفظ المرجع في هذه الصفحة"}
+              title={isCurrentPageBookmarked ? "إزالة المرجع" : "حفظ المرجع"}
+            >
+              <Bookmark fill={isCurrentPageBookmarked ? "currentColor" : "none"} />
+            </button>
+            <button type="button" onClick={() => setDrawerTab("search")} aria-label="البحث في القرآن">
+              <Search />
+            </button>
+            <button
+              type="button"
+              onClick={() => setNight(value => !value)}
+              aria-label={night ? "القراءة النهارية" : "القراءة الليلية"}
+            >
+              {night ? <Sun /> : <Moon />}
+            </button>
+            <button type="button" onClick={() => setDrawerTab("surahs")} aria-label="الفهرس والأرباع والمفضلة">
+              <List />
+            </button>
+          </div>
+
+          <div className={`${styles.bar} ${styles.bottom}`} role="group" aria-label="تقليب الصفحات">
+            {preview !== null && (
+              <div className={styles.sliderPreview} aria-live="polite">
+                سورة {surahNames[previewSurahId]} · الجزء {toArabicNumeral(getJuzNumber(displayedPage))} · ص{" "}
+                {toArabicNumeral(displayedPage)}
+              </div>
+            )}
+            <input
+              ref={slider}
+              type="range"
+              dir="rtl"
+              aria-label="انتقل إلى صفحة"
+              min={1}
+              max={TOTAL_PAGES}
+              value={displayedPage}
+              aria-valuetext={`صفحة ${displayedPage}`}
+              style={{
+                backgroundImage: `linear-gradient(to left, var(--gold) ${(displayedPage - 1) * 100 / (TOTAL_PAGES - 1)}%, var(--track) 0)`,
+              }}
+              onChange={e => setPreview(e.target.valueAsNumber)}
+              onKeyDown={e => { if (e.key === "Escape") setPreview(null) }}
+              onBlur={() => setPreview(null)}
+            />
+            <div className={styles.turn}>
+              <button type="button" disabled={page === 1} onClick={() => go(page - 1)} aria-label="الصفحة السابقة">
+                <ChevronRight /> السابقة
+              </button>
+              <button
+                type="button"
+                className={styles.number}
+                onClick={() => setDrawerTab("quarters")}
+                aria-label="الانتقال بالأرباع أو الصفحة"
+              >
+                <b>{toArabicNumeral(displayedPage)}</b> من {toArabicNumeral(TOTAL_PAGES)}
+              </button>
+              <button
+                type="button"
+                disabled={page === TOTAL_PAGES}
+                onClick={() => go(page + 1)}
+                aria-label="الصفحة التالية"
+              >
+                التالية <ChevronLeft />
+              </button>
+            </div>
+            <p className={styles.toolsHint}>اضغط مطوّلاً على أي آية للتفسير أو النسخ كصورة أو المفضلة</p>
+          </div>
+        </>
+      )}
+
+      {/* PREMIUM TABBED MUSHAF DRAWER */}
+      {drawerTab && (
+        <MushafDrawer
+          initialTab={drawerTab}
+          currentPage={page}
+          currentSurahId={currentSurahId}
+          bookmarks={bookmarks}
+          favorites={favorites}
+          isCurrentPageBookmarked={isCurrentPageBookmarked}
+          offlineStatus={offlineStatus}
+          downloadingOffline={downloadingOffline}
+          onStartOfflineDownload={startOfflineDownload}
+          onPauseOfflineDownload={pauseOfflineDownload}
+          onClose={() => setDrawerTab(null)}
+          onSelectPage={(targetPage, highlightKey) => go(targetPage, highlightKey)}
+          onToggleBookmark={toggleCurrentPageBookmark}
+          onRemoveBookmark={removeBookmark}
+          onRemoveFavorite={removeFavorite}
+          onOpenTafsir={openTafsirForVerse}
+          onCopyText={copyPlainText}
+        />
+      )}
     </dialog>
   )
 }

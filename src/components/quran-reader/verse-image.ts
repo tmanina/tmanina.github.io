@@ -5,10 +5,14 @@ import type { Word } from "./types"
 
 export type PageWord = Word & { verseKey: string }
 
-export function saveVerseImage(rows: PageWord[][], family: string, page: number) {
+export function renderVerseImageBlob(
+  rows: PageWord[][],
+  family: string,
+  page: number
+): Promise<{ blob: Blob; filename: string }> {
   const canvas = document.createElement("canvas")
   const ctx = canvas.getContext("2d")
-  if (!ctx || !rows.length) throw new Error()
+  if (!ctx || !rows.length) return Promise.reject(new Error("Cannot render verse image"))
   const width = 1440
   const ink = "#152820"
   const jade = "#155345"
@@ -40,7 +44,8 @@ export function saveVerseImage(rows: PageWord[][], family: string, page: number)
   const measure = (line: string[]) => line.reduce((total, token) => total + ctx.measureText(token).width, 0)
   ctx.font = `80px "${family}"`
   ctx.direction = "rtl"
-  const size = Math.min(94, Math.floor(80 * (width - 200) / Math.max(...lines.map(measure))))
+  const maxWidth = Math.max(1, ...lines.map(measure))
+  const size = Math.min(94, Math.floor(80 * (width - 200) / maxWidth))
   const spacing = Math.ceil(size * 1.95)
   const content = groups.length * 164 + lines.length * spacing
   canvas.width = width
@@ -94,11 +99,52 @@ export function saveVerseImage(rows: PageWord[][], family: string, page: number)
   ctx.scale(1.5, 1.5)
   for (const path of markPaths) ctx.fill(new Path2D(path), "evenodd")
 
-  return new Promise<void>((resolve, reject) => {
+  const filename = `tmanina-${page}-${groups[0].chapter}-${groups[0].first}.png`
+  return new Promise<{ blob: Blob; filename: string }>((resolve, reject) => {
     canvas.toBlob(blob => {
-      if (!blob) return reject(new Error())
-      downloadBlob(blob, `tmanina-${page}-${groups[0].chapter}-${groups[0].first}.png`)
-      resolve()
+      if (!blob) return reject(new Error("Failed to encode PNG"))
+      resolve({ blob, filename })
     }, "image/png")
   })
+}
+
+export async function saveVerseImage(rows: PageWord[][], family: string, page: number) {
+  const { blob, filename } = await renderVerseImageBlob(rows, family, page)
+  downloadBlob(blob, filename)
+}
+
+/**
+ * Copy the rendered verse image directly to the system clipboard as PNG
+ * so users can paste straight into WhatsApp, Facebook, Telegram, etc.
+ * Falls back to downloading the PNG if clipboard image write is unsupported.
+ */
+export async function copyVerseImage(
+  rows: PageWord[][],
+  family: string,
+  page: number
+): Promise<"copied" | "downloaded"> {
+  const blobPromise = renderVerseImageBlob(rows, family, page)
+
+  if (
+    typeof window !== "undefined" &&
+    typeof ClipboardItem !== "undefined" &&
+    typeof navigator !== "undefined" &&
+    navigator.clipboard &&
+    typeof navigator.clipboard.write === "function"
+  ) {
+    try {
+      // Passing Promise<Blob> directly inside ClipboardItem preserves user gesture on Safari/mobile
+      const item = new ClipboardItem({
+        "image/png": blobPromise.then(result => result.blob),
+      })
+      await navigator.clipboard.write([item])
+      return "copied"
+    } catch {
+      // Fall through to download fallback
+    }
+  }
+
+  const { blob, filename } = await blobPromise
+  downloadBlob(blob, filename)
+  return "downloaded"
 }
