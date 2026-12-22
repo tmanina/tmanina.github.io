@@ -704,7 +704,7 @@ export default function TextMushaf({
     <dialog
       ref={dialog}
       dir="rtl"
-      aria-label="مصحف المدينة"
+      aria-label="المصحف"
       className={night ? `${styles.reader} ${styles.night}` : styles.reader}
       onCancel={e => { e.preventDefault(); back() }}
       onKeyDown={e => {

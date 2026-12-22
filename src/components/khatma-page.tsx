@@ -168,7 +168,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
       if (!sentPush) {
         await showKhatmaNotification(
           "تم تفعيل تذكير ختمة القرآن 📖",
-          `سنذكّرك يوميًا الساعة ${formatTime12Ar(state.reminder.time)} لقراءة وردك في مصحف المدينة.`
+          `سنذكّرك يوميًا الساعة ${formatTime12Ar(state.reminder.time)} لقراءة وردك في المصحف.`
         )
       }
     } else if (result === "denied") {
@@ -230,7 +230,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
     }
     const ok = await showKhatmaNotification(
       "حان موعد وردك القرآني 📖",
-      `ورد اليوم (${summary.planName}): من ص ${toArabicNumeral(summary.todayAssignment.startPage)} إلى ص ${toArabicNumeral(summary.todayAssignment.endPage)} — افتح مصحف المدينة الآن.`
+      `ورد اليوم (${summary.planName}): من ص ${toArabicNumeral(summary.todayAssignment.startPage)} إلى ص ${toArabicNumeral(summary.todayAssignment.endPage)} — افتح المصحف الآن.`
     )
     setToast({
       message: ok ? "تم إرسال إشعار تجريبي محلي إلى جهازك ✓" : "تعذّر إظهار الإشعار — تأكد من إعدادات الجهاز.",
@@ -288,7 +288,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
                 مسار ختم القرآن الكريم
               </h1>
               <p className="m-0 max-w-xl text-xs leading-relaxed text-white/85 sm:text-sm dark:text-[#e1d7c1]">
-                مربوط مباشرة بمصحف المدينة بنظام قراءة ذكي يُدوّن صفحاتك تلقائيًا بعد القراءة الفعلية دون احتساب التقليب السريع أو البحث.
+                مربوط مباشرة بالمصحف بنظام قراءة ذكي يُدوّن صفحاتك تلقائيًا بعد القراءة الفعلية دون احتساب التقليب السريع أو البحث.
               </p>
             </div>
 
@@ -349,7 +349,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
             >
               <BookOpen size={18} aria-hidden="true" />
               <span>
-                متابعة القراءة في مصحف المدينة — ص {toArabicNumeral(summary.nextUnreadPage)} (سورة{" "}
+                متابعة القراءة في المصحف — ص {toArabicNumeral(summary.nextUnreadPage)} (سورة{" "}
                 {surahNames[getSurahIdForPage(summary.nextUnreadPage)]})
               </span>
             </button>
@@ -406,7 +406,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
               className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--action)] px-4 py-2 text-xs font-bold text-white transition hover:opacity-95"
             >
               <BookOpen size={15} aria-hidden="true" />
-              <span>قراءة ورد اليوم في مصحف المدينة</span>
+              <span>قراءة ورد اليوم في المصحف</span>
             </button>
             {!summary.isTodayComplete && (
               <button

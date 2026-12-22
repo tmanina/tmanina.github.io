@@ -54,7 +54,7 @@ const libraryGroups: { heading: string; cards: LibraryCard[] }[] = [
         heading: "القرآن الكريم",
         cards: [
             {
-                id: "text-preview", title: "مصحف المدينة", icon: BookOpen, tone: "teal", badge: "جديد",
+                id: "text-preview", title: "المصحف", icon: BookOpen, tone: "teal", badge: "جديد",
                 description: "اسحب للتقليب، واضغط وسط الصفحة للفهرس والتفسير", action: "قراءة بملء الشاشة",
             },
             {

@@ -394,7 +394,7 @@ async function runScheduledReminders(env) {
 
         checkSlot("khatma", record.khatma?.enabled, record.khatma?.time, {
           title: "حان موعد وردك القرآني 📖",
-          body: `لا تنسَ وردك اليومي في ${record.khatma?.planName || "خطة ختم القرآن"} — افتح مصحف المدينة الآن.`,
+          body: `لا تنسَ وردك اليومي في ${record.khatma?.planName || "خطة ختم القرآن"} — افتح مصحفك الآن.`,
           tag: "tmanina-khatma-daily",
           url: "/?view=khatma",
         })

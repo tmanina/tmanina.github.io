@@ -193,7 +193,7 @@ export function HomeClient() {
       if (diffMs >= 0 && diffMs < 3 * 60 * 60 * 1000) {
         const shown = await showKhatmaNotification(
           "حان موعد وردك القرآني 📖",
-          `ورد اليوم (${summary.planName}): ص ${toArabicNumeral(summary.todayAssignment.startPage)} ← ${toArabicNumeral(summary.todayAssignment.endPage)} — افتح مصحف المدينة الآن.`
+          `ورد اليوم (${summary.planName}): ص ${toArabicNumeral(summary.todayAssignment.startPage)} ← ${toArabicNumeral(summary.todayAssignment.endPage)} — افتح المصحف الآن.`
         )
         if (shown) {
           saveKhatmaState({
