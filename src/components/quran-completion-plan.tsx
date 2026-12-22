@@ -40,7 +40,7 @@ export function QuranCompletionPlan({ onOpenKhatma }: { onOpenKhatma?: () => voi
         ? `ممتاز! بقي لك ${toArabicNumeral(remainingToday)} صفحة فقط لإتمام ورد اليوم.`
         : "خطوة مباركة تبدأ بها يومك مع كتاب الله — القراءة تُحتسب تلقائيًا."
 
-  const radius = 21
+  const radius = 20
   const circumference = 2 * Math.PI * radius
   const dashOffset = circumference - (circumference * summary.overallPercent) / 100
 
@@ -48,44 +48,44 @@ export function QuranCompletionPlan({ onOpenKhatma }: { onOpenKhatma?: () => voi
     <>
       {reader}
       <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md">
-        {/* Premium Emerald-Tinted Header */}
-        <div className="flex items-center justify-between gap-3 bg-gradient-to-l from-[#144a3c] to-[#1d6350] px-4 py-3.5 text-[#fffaf1] dark:from-[#182c2b] dark:to-[#1f3b38]">
+        {/* Theme-Native Header (Matches AdhkarReminders & Home Cards in Light Blue / Dark Gold) */}
+        <div className="flex items-center justify-between gap-3 bg-[var(--tint)] px-4 py-3.5 text-foreground">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#f2d69b] ring-1 ring-[#f2d69b]/30">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-card text-[hsl(var(--primary))] shadow-sm ring-1 ring-border">
               <BookOpen size={21} aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <h3 className="m-0 truncate text-sm font-extrabold text-[#fffaf1]">خطة ختم القرآن</h3>
+                <h3 className="m-0 truncate text-sm font-extrabold text-foreground">خطة ختم القرآن</h3>
                 {summary.streakDays > 0 && (
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#f2d69b]/20 px-2 py-0.5 text-[11px] font-bold text-[#f2d69b]">
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-card px-2 py-0.5 text-[11px] font-bold text-[hsl(var(--primary))] ring-1 ring-border">
                     <Flame size={11} aria-hidden="true" />
                     {toArabicNumeral(summary.streakDays)}
                   </span>
                 )}
                 {state.completedKhatmas > 0 && (
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold text-[#f2d69b]">
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-card px-2 py-0.5 text-[11px] font-bold text-[hsl(var(--primary))] ring-1 ring-border">
                     <Trophy size={11} aria-hidden="true" />
                     {toArabicNumeral(state.completedKhatmas)}
                   </span>
                 )}
               </div>
-              <p className="m-0 mt-0.5 truncate text-xs text-[#f2d69b]/90">
+              <p className="m-0 mt-0.5 truncate text-xs text-muted-foreground">
                 {summary.planName} · ص {toArabicNumeral(summary.readCount)} من {toArabicNumeral(TOTAL_PAGES)}
               </p>
             </div>
           </div>
 
-          {/* Circular Progress Ring */}
+          {/* Theme-Native Circular Progress Ring */}
           <div className="relative h-12 w-12 shrink-0" aria-label={`نسبة الإنجاز ${summary.overallPercent}%`}>
             <svg width="48" height="48" viewBox="0 0 48 48" className="-rotate-90">
-              <circle cx="24" cy="24" r={radius} fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="4" />
+              <circle cx="24" cy="24" r={radius} fill="none" stroke="hsl(var(--border))" strokeWidth="4" />
               <circle
                 cx="24"
                 cy="24"
                 r={radius}
                 fill="none"
-                stroke="#f2d69b"
+                stroke="hsl(var(--primary))"
                 strokeWidth="4"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
@@ -93,7 +93,7 @@ export function QuranCompletionPlan({ onOpenKhatma }: { onOpenKhatma?: () => voi
                 className="transition-all duration-500"
               />
             </svg>
-            <span className="absolute inset-0 flex items-center justify-center text-[11px] font-extrabold text-[#fffaf1]">
+            <span className="absolute inset-0 flex items-center justify-center text-[11px] font-extrabold text-foreground">
               {toArabicNumeral(summary.overallPercent)}٪
             </span>
           </div>
@@ -101,7 +101,7 @@ export function QuranCompletionPlan({ onOpenKhatma }: { onOpenKhatma?: () => voi
 
         {/* Motivating Body */}
         <div className="space-y-3 p-4">
-          <div className="rounded-xl border border-border/80 bg-[var(--tint)]/60 p-3">
+          <div className="rounded-xl border border-border bg-background/80 p-3">
             <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
               <span className="font-bold text-foreground">
                 ورد اليوم: {summary.todayAssignment.letter ? `(${summary.todayAssignment.letter}) ` : ""}
@@ -114,7 +114,7 @@ export function QuranCompletionPlan({ onOpenKhatma }: { onOpenKhatma?: () => voi
 
             <div className="h-2 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-full bg-gradient-to-l from-[#c9a156] to-[hsl(var(--primary))] transition-all duration-500"
+                className="h-full rounded-full bg-[var(--action)] transition-all duration-500"
                 style={{ width: `${summary.todayPercent}%` }}
               />
             </div>
@@ -122,7 +122,7 @@ export function QuranCompletionPlan({ onOpenKhatma }: { onOpenKhatma?: () => voi
             <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
               <span className="truncate">سورة {nextSurah} · التالي ص {toArabicNumeral(summary.nextUnreadPage)}</span>
               {state.reminder.enabled && (
-                <span className="inline-flex shrink-0 items-center gap-1 text-[hsl(var(--primary))]">
+                <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[hsl(var(--primary))]">
                   <BellRing size={11} aria-hidden="true" />
                   {formatTime12Ar(state.reminder.time)}
                 </span>
@@ -131,7 +131,7 @@ export function QuranCompletionPlan({ onOpenKhatma }: { onOpenKhatma?: () => voi
           </div>
 
           <p className="m-0 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
-            <Sparkles size={14} className="mt-0.5 shrink-0 text-[#c9a156]" aria-hidden="true" />
+            <Sparkles size={14} className="mt-0.5 shrink-0 text-[hsl(var(--primary))]" aria-hidden="true" />
             <span>{encouragement}</span>
           </p>
 
@@ -139,7 +139,7 @@ export function QuranCompletionPlan({ onOpenKhatma }: { onOpenKhatma?: () => voi
             <button
               type="button"
               onClick={() => openReader({ page: summary.nextUnreadPage, khatmaMode: true })}
-              className="flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#144a3c] px-3 py-2 text-xs font-bold text-[#fffaf1] shadow-sm transition hover:bg-[#195c4b] active:scale-[0.98]"
+              className="flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[var(--action)] px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:opacity-95 active:scale-[0.98]"
             >
               <BookOpen size={15} aria-hidden="true" />
               <span>افتح ورد اليوم (ص {toArabicNumeral(summary.nextUnreadPage)})</span>

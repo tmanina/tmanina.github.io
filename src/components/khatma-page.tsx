@@ -233,28 +233,28 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
             <span>العودة للرئيسية</span>
           </button>
           {state.completedKhatmas > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c9a156]/40 bg-[#c9a156]/10 px-3 py-1 text-xs font-extrabold text-[#9a7228] dark:text-[#f2d69b]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[hsl(var(--primary))]/35 bg-[var(--tint)] px-3 py-1 text-xs font-extrabold text-[hsl(var(--primary))]">
               <Trophy size={14} aria-hidden="true" />
               {toArabicNumeral(state.completedKhatmas)} ختمة مكتملة
             </span>
           )}
         </div>
 
-        {/* 1) LUXURY HERO CARD */}
-        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-[#103d32] via-[#155243] to-[#1d6b56] p-5 text-[#fffaf1] shadow-xl sm:p-7">
-          <div className="pointer-events-none absolute -left-12 -top-12 h-44 w-44 rounded-full bg-[#f2d69b]/10 blur-2xl" />
-          <div className="pointer-events-none absolute -bottom-16 right-8 h-48 w-48 rounded-full bg-white/5 blur-2xl" />
+        {/* 1) LUXURY THEME-NATIVE HERO CARD */}
+        <section className="relative overflow-hidden rounded-3xl border border-[var(--ornament)]/50 bg-gradient-to-bl from-[#284a69] via-[#365f84] to-[#4879a5] p-5 text-[#f2f8ff] shadow-xl sm:p-7 dark:border-[#dcc18a]/25 dark:from-[#16130b] dark:via-[#261f11] dark:to-[#3f3218] dark:text-[#f6efe0]">
+          <div className="pointer-events-none absolute -left-12 -top-12 h-44 w-44 rounded-full bg-[var(--ornament)]/20 blur-2xl" />
+          <div className="pointer-events-none absolute -bottom-16 right-8 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
 
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f2d69b]/35 bg-[#f2d69b]/15 px-3 py-1 text-xs font-bold text-[#f2d69b]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-bold text-white dark:border-[#dcc18a]/35 dark:bg-[#dcc18a]/15 dark:text-[#f2d69b]">
                 <Sparkles size={13} aria-hidden="true" />
                 {summary.planName}
               </span>
-              <h1 className="m-0 text-2xl font-extrabold tracking-tight text-[#fffaf1] sm:text-3xl">
+              <h1 className="m-0 text-2xl font-extrabold tracking-tight text-white sm:text-3xl dark:text-[#fffaf1]">
                 مسار ختم القرآن الكريم
               </h1>
-              <p className="m-0 max-w-xl text-xs leading-relaxed text-[#fffaf1]/80 sm:text-sm">
+              <p className="m-0 max-w-xl text-xs leading-relaxed text-white/85 sm:text-sm dark:text-[#e1d7c1]">
                 مربوط مباشرة بمصحف المدينة بنظام قراءة ذكي يُدوّن صفحاتك تلقائيًا بعد القراءة الفعلية دون احتساب التقليب السريع أو البحث.
               </p>
             </div>
@@ -262,13 +262,13 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
             {/* Large Progress Ring */}
             <div className="relative mx-auto h-24 w-24 shrink-0 sm:mx-0">
               <svg width="96" height="96" viewBox="0 0 96 96" className="-rotate-90">
-                <circle cx="48" cy="48" r={heroRadius} fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="7" />
+                <circle cx="48" cy="48" r={heroRadius} fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="7" />
                 <circle
                   cx="48"
                   cy="48"
                   r={heroRadius}
                   fill="none"
-                  stroke="#f2d69b"
+                  stroke="var(--ornament)"
                   strokeWidth="7"
                   strokeLinecap="round"
                   strokeDasharray={heroCirc}
@@ -277,8 +277,8 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-xl font-black text-[#fffaf1]">{toArabicNumeral(summary.overallPercent)}٪</span>
-                <span className="text-[10px] text-[#f2d69b]">
+                <span className="text-xl font-black text-white">{toArabicNumeral(summary.overallPercent)}٪</span>
+                <span className="text-[10px] text-[var(--ornament)]">
                   {toArabicNumeral(summary.readCount)}/{toArabicNumeral(TOTAL_PAGES)}
                 </span>
               </div>
@@ -287,20 +287,20 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
 
           {/* KPI Strip */}
           <div className="relative mt-5 grid grid-cols-3 gap-2.5">
-            <div className="rounded-2xl bg-white/10 p-3 backdrop-blur-sm">
-              <div className="text-[11px] text-[#f2d69b]/90">المتبقي للختمة</div>
+            <div className="rounded-2xl bg-white/12 p-3 backdrop-blur-sm">
+              <div className="text-[11px] text-[var(--ornament)]">المتبقي للختمة</div>
               <div className="mt-0.5 text-base font-extrabold">{toArabicNumeral(summary.remainingCount)} صفحة</div>
             </div>
-            <div className="rounded-2xl bg-white/10 p-3 backdrop-blur-sm">
-              <div className="flex items-center gap-1 text-[11px] text-[#f2d69b]/90">
+            <div className="rounded-2xl bg-white/12 p-3 backdrop-blur-sm">
+              <div className="flex items-center gap-1 text-[11px] text-[var(--ornament)]">
                 <Flame size={12} aria-hidden="true" /> الالتزام المتتالي
               </div>
               <div className="mt-0.5 text-base font-extrabold">
                 {toArabicNumeral(summary.streakDays)} {summary.streakDays === 1 ? "يوم" : "أيام"}
               </div>
             </div>
-            <div className="rounded-2xl bg-white/10 p-3 backdrop-blur-sm">
-              <div className="flex items-center gap-1 text-[11px] text-[#f2d69b]/90">
+            <div className="rounded-2xl bg-white/12 p-3 backdrop-blur-sm">
+              <div className="flex items-center gap-1 text-[11px] text-[var(--ornament)]">
                 <CalendarDays size={12} aria-hidden="true" /> الختم المتوقع
               </div>
               <div className="mt-0.5 truncate text-sm font-extrabold sm:text-base">{summary.estimatedFinishLabel}</div>
@@ -312,7 +312,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
             <button
               type="button"
               onClick={() => openReader({ page: summary.nextUnreadPage, khatmaMode: true })}
-              className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#f2d69b] px-5 py-3 text-sm font-extrabold text-[#10382e] shadow-md transition hover:bg-[#f7e2b5] active:scale-[0.98]"
+              className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-extrabold text-[#224361] shadow-md transition hover:bg-[#f2f8ff] active:scale-[0.98] dark:bg-[#e5c583] dark:text-[#171206] dark:hover:bg-[#f1d8a3]"
             >
               <BookOpen size={18} aria-hidden="true" />
               <span>
@@ -328,7 +328,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-3">
               {summary.todayAssignment.letter ? (
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#c9a156] bg-[#144a3c] font-serif text-2xl font-bold text-[#f2d69b]">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[hsl(var(--primary))]/35 bg-[var(--action)] font-serif text-2xl font-bold text-white">
                   {summary.todayAssignment.letter}
                 </div>
               ) : (
@@ -349,7 +349,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
             <span
               className={`rounded-full px-3 py-1 text-xs font-extrabold ${
                 summary.isTodayComplete
-                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                  ? "bg-[hsl(var(--primary))]/15 text-[hsl(var(--primary))]"
                   : "bg-[var(--tint)] text-[hsl(var(--primary))]"
               }`}
             >
@@ -361,7 +361,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
 
           <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-gradient-to-l from-[#c9a156] to-[#144a3c] transition-all duration-500"
+              className="h-full rounded-full bg-[var(--action)] transition-all duration-500"
               style={{ width: `${summary.todayPercent}%` }}
             />
           </div>
@@ -370,7 +370,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
             <button
               type="button"
               onClick={() => openReader({ page: summary.nextUnreadPage, khatmaMode: true })}
-              className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-[#144a3c] px-4 py-2 text-xs font-bold text-[#fffaf1] transition hover:bg-[#195c4b]"
+              className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--action)] px-4 py-2 text-xs font-bold text-white transition hover:opacity-95"
             >
               <BookOpen size={15} aria-hidden="true" />
               <span>قراءة ورد اليوم في مصحف المدينة</span>
@@ -387,8 +387,8 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
             )}
           </div>
 
-          <div className="mt-3.5 flex items-start gap-2 rounded-xl border border-[#c9a156]/30 bg-[#c9a156]/10 px-3 py-2.5 text-xs text-foreground">
-            <ShieldCheck size={16} className="mt-0.5 shrink-0 text-[#a57b2c] dark:text-[#f2d69b]" aria-hidden="true" />
+          <div className="mt-3.5 flex items-start gap-2 rounded-xl border border-[hsl(var(--primary))]/25 bg-[var(--tint)]/60 px-3 py-2.5 text-xs text-foreground">
+            <ShieldCheck size={16} className="mt-0.5 shrink-0 text-[hsl(var(--primary))]" aria-hidden="true" />
             <span>
               <strong>التتبع الذكي مفعّل:</strong> تُحتسب الصفحة تلقائيًا في مسارك اليومي بعد بقائك عليها للقراءة الفعلية (٢٥ ثانية)، لذلك تقليب الصفحات السريع أو البحث في المصحف لا يُحتسب أبدًا.
             </span>
@@ -408,14 +408,14 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
           <div
             className={`rounded-2xl border-2 p-4 transition ${
               state.planId === "sahaba"
-                ? "border-[#c9a156] bg-gradient-to-l from-[#144a3c]/10 via-transparent to-[#c9a156]/10"
+                ? "border-[hsl(var(--primary))] bg-[var(--tint)]/45"
                 : "border-border bg-background"
             }`}
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-[#c9a156] px-2.5 py-0.5 text-[11px] font-extrabold text-[#10382e]">
+                  <span className="rounded-full bg-[var(--action)] px-2.5 py-0.5 text-[11px] font-extrabold text-white">
                     سُنّة الصحابة
                   </span>
                   <h3 className="m-0 text-sm font-extrabold text-foreground">
@@ -432,8 +432,8 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
                   onClick={() => selectPlan("sahaba")}
                   className={`min-h-9 rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition ${
                     state.planId === "sahaba"
-                      ? "bg-[#144a3c] text-[#f2d69b]"
-                      : "border border-[#144a3c] text-[#144a3c] hover:bg-[#144a3c] hover:text-white dark:border-[#f2d69b] dark:text-[#f2d69b]"
+                      ? "bg-[var(--action)] text-white"
+                      : "border border-[hsl(var(--primary))] text-[hsl(var(--primary))] hover:bg-[var(--action)] hover:text-white"
                   }`}
                 >
                   {state.planId === "sahaba" ? "مُفعّلة ✓" : "اعتماد ختمة الصحابة"}
@@ -469,11 +469,11 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
                       key={item.day}
                       type="button"
                       onClick={() => openReader({ page: firstUnread, khatmaMode: true })}
-                      className={`flex items-center gap-3 rounded-xl border p-2.5 text-start transition hover:border-[#c9a156] ${
-                        completed ? "border-emerald-500/40 bg-emerald-500/5" : "border-border bg-card"
+                      className={`flex items-center gap-3 rounded-xl border p-2.5 text-start transition hover:border-[hsl(var(--primary))] ${
+                        completed ? "border-[hsl(var(--primary))]/50 bg-[var(--tint)]/50" : "border-border bg-card"
                       }`}
                     >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#144a3c] font-serif text-lg font-bold text-[#f2d69b]">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--action)] font-serif text-lg font-bold text-white">
                         {item.letter}
                       </span>
                       <span className="min-w-0 flex-1">
@@ -485,7 +485,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
                           {toArabicNumeral(doneCount)}/{toArabicNumeral(total)}
                         </small>
                       </span>
-                      {completed && <Check size={16} className="shrink-0 text-emerald-600" />}
+                      {completed && <Check size={16} className="shrink-0 text-[hsl(var(--primary))]" />}
                     </button>
                   )
                 })}
@@ -552,7 +552,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
                 </label>
                 <button
                   type="submit"
-                  className="min-h-10 rounded-xl bg-[#144a3c] px-4 py-2 text-xs font-extrabold text-[#fffaf1] transition hover:bg-[#195c4b]"
+                  className="min-h-10 rounded-xl bg-[var(--action)] px-4 py-2 text-xs font-extrabold text-white transition hover:opacity-95"
                 >
                   اعتماد
                 </button>
@@ -579,7 +579,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
             <span
               className={`rounded-full px-3 py-1 text-xs font-bold ${
                 state.reminder.enabled && permission === "granted"
-                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                  ? "bg-[var(--tint)] text-[hsl(var(--primary))]"
                   : permission === "denied"
                     ? "bg-red-500/15 text-red-700 dark:text-red-300"
                     : "bg-muted text-muted-foreground"
@@ -636,7 +636,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
               className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition ${
                 state.reminder.enabled && permission === "granted"
                   ? "border border-border bg-background text-foreground hover:bg-muted"
-                  : "bg-[#144a3c] text-[#fffaf1] hover:bg-[#195c4b]"
+                  : "bg-[var(--action)] text-white hover:opacity-95"
               }`}
             >
               {state.reminder.enabled && permission === "granted" ? (
@@ -721,8 +721,8 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
                         day.count === 0
                           ? "bg-border/60"
                           : isToday
-                            ? "bg-gradient-to-t from-[#144a3c] to-[#c9a156]"
-                            : "bg-[#144a3c]/80 dark:bg-[#2a7f68]"
+                            ? "bg-[var(--action)]"
+                            : "bg-[hsl(var(--primary))]/75"
                       }`}
                       style={{ height: `${heightPct}%` }}
                     />
@@ -760,9 +760,9 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
                     key={day.day}
                     className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${
                       isCurrent
-                        ? "border-[#c9a156] bg-[#c9a156]/10"
+                        ? "border-[hsl(var(--primary))] bg-[var(--tint)]/55"
                         : isDone
-                          ? "border-emerald-500/35 bg-emerald-500/5"
+                          ? "border-[hsl(var(--primary))]/35 bg-[var(--tint)]/25"
                           : "border-border bg-background"
                     }`}
                   >
@@ -770,7 +770,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
                       <div className="flex items-center gap-1.5">
                         <strong className="truncate text-xs font-extrabold text-foreground">{day.title}</strong>
                         {isCurrent && (
-                          <span className="rounded-full bg-[#144a3c] px-2 py-0.5 text-[10px] font-bold text-[#f2d69b]">
+                          <span className="rounded-full bg-[var(--action)] px-2 py-0.5 text-[10px] font-bold text-white">
                             ورد اليوم
                           </span>
                         )}
@@ -785,8 +785,8 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
                       onClick={() => openReader({ page: nextPage, khatmaMode: true })}
                       className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                         isDone
-                          ? "bg-emerald-600/15 text-emerald-700 dark:text-emerald-300"
-                          : "bg-[#144a3c] text-[#fffaf1] hover:bg-[#195c4b]"
+                          ? "bg-[var(--tint)] text-[hsl(var(--primary))]"
+                          : "bg-[var(--action)] text-white hover:opacity-95"
                       }`}
                     >
                       {isDone ? "مكتمل ✓" : "قراءة"}

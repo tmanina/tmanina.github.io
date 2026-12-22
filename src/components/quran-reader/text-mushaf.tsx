@@ -833,7 +833,13 @@ export default function TextMushaf({
                 highlightedVerse={highlightedVerse}
               />
               <div className={styles.folio} aria-live="polite">
-                <span>{toArabicNumeral(page)}</span>
+                <span className={styles.folioLine} aria-hidden="true" />
+                <span className={styles.folioBadge}>
+                  <i className={styles.folioDot} aria-hidden="true">۞</i>
+                  <b>{toArabicNumeral(page)}</b>
+                  <i className={styles.folioDot} aria-hidden="true">۞</i>
+                </span>
+                <span className={styles.folioLine} aria-hidden="true" />
               </div>
             </>
           ) : error ? (
@@ -966,29 +972,40 @@ export default function TextMushaf({
           <div className={`${styles.bar} ${styles.bottom}`} role="group" aria-label="تقليب الصفحات">
             {preview !== null && (
               <div className={styles.sliderPreview} aria-live="polite">
-                سورة {surahNames[previewSurahId]} · الجزء {toArabicNumeral(getJuzNumber(displayedPage))} · ص{" "}
-                {toArabicNumeral(displayedPage)}
+                <span>سورة {surahNames[previewSurahId]}</span>
+                <i>·</i>
+                <span>الجزء {toArabicNumeral(getJuzNumber(displayedPage))}</span>
+                <i>·</i>
+                <b>ص {toArabicNumeral(displayedPage)}</b>
               </div>
             )}
-            <input
-              ref={slider}
-              type="range"
-              dir="rtl"
-              aria-label="انتقل إلى صفحة"
-              min={1}
-              max={TOTAL_PAGES}
-              value={displayedPage}
-              aria-valuetext={`صفحة ${displayedPage}`}
-              style={{
-                backgroundImage: `linear-gradient(to left, var(--gold) ${(displayedPage - 1) * 100 / (TOTAL_PAGES - 1)}%, var(--track) 0)`,
-              }}
-              onChange={e => setPreview(e.target.valueAsNumber)}
-              onKeyDown={e => { if (e.key === "Escape") setPreview(null) }}
-              onBlur={() => setPreview(null)}
-            />
+            <div className={styles.sliderWrap}>
+              <input
+                ref={slider}
+                type="range"
+                dir="rtl"
+                aria-label="انتقل إلى صفحة"
+                min={1}
+                max={TOTAL_PAGES}
+                value={displayedPage}
+                aria-valuetext={`صفحة ${displayedPage}`}
+                style={{
+                  backgroundImage: `linear-gradient(to left, var(--gold) ${(displayedPage - 1) * 100 / (TOTAL_PAGES - 1)}%, var(--track) 0)`,
+                }}
+                onChange={e => setPreview(e.target.valueAsNumber)}
+                onKeyDown={e => { if (e.key === "Escape") setPreview(null) }}
+                onBlur={() => setPreview(null)}
+              />
+            </div>
             <div className={styles.turn}>
-              <button type="button" disabled={page === 1} onClick={() => go(page - 1)} aria-label="الصفحة السابقة">
-                <ChevronRight /> السابقة
+              <button
+                type="button"
+                className={styles.turnNavBtn}
+                disabled={page === 1}
+                onClick={() => go(page - 1)}
+                aria-label="الصفحة السابقة"
+              >
+                <ChevronRight size={18} /> <span>السابقة</span>
               </button>
               <button
                 type="button"
@@ -996,28 +1013,38 @@ export default function TextMushaf({
                 onClick={() => setDrawerTab("quarters")}
                 aria-label="الانتقال بالأرباع أو الصفحة"
               >
-                <b>{toArabicNumeral(displayedPage)}</b> من {toArabicNumeral(TOTAL_PAGES)}
+                <span className={styles.numberMain}>
+                  <b>{toArabicNumeral(displayedPage)}</b>
+                  <small> / {toArabicNumeral(TOTAL_PAGES)}</small>
+                </span>
+                <span className={styles.numberSub}>{getQuarterLabel(currentQuarter)}</span>
               </button>
               <button
                 type="button"
+                className={styles.turnNavBtn}
                 disabled={page === TOTAL_PAGES}
                 onClick={() => go(page + 1)}
                 aria-label="الصفحة التالية"
               >
-                التالية <ChevronLeft />
+                <span>التالية</span> <ChevronLeft size={18} />
               </button>
             </div>
-            <p className={styles.toolsHint}>
-              {khatmaMode || khatmaSummary.readCount > 0 ? (
-                <span className={styles.khatmaBarBadge}>
-                  {isCurrentPageRead ? "✓ صفحة مقروءة" : "قراءة ذكية"} · ورد اليوم{" "}
-                  {toArabicNumeral(khatmaSummary.todayReadInAssignment)} / {toArabicNumeral(khatmaSummary.todayTargetPages)} · الإجمالي{" "}
-                  {toArabicNumeral(khatmaSummary.overallPercent)}٪
+            <div className={styles.bottomDockRow}>
+              <button type="button" className={styles.dockChip} onClick={() => setDrawerTab("quarters")}>
+                الأرباع
+              </button>
+              <button type="button" className={styles.dockChip} onClick={() => setDrawerTab("bookmarks")}>
+                العلامات
+              </button>
+              <button type="button" className={styles.dockChip} onClick={() => setDrawerTab("favorites")}>
+                المفضلة
+              </button>
+              {(khatmaMode || khatmaSummary.readCount > 0) && (
+                <span className={styles.dockKhatmaPill}>
+                  {isCurrentPageRead ? "✓" : "•"} ورد اليوم {toArabicNumeral(khatmaSummary.todayReadInAssignment)}/{toArabicNumeral(khatmaSummary.todayTargetPages)}
                 </span>
-              ) : (
-                "اضغط مطوّلاً على أي آية للتفسير أو النسخ كصورة أو المفضلة"
               )}
-            </p>
+            </div>
           </div>
         </>
       )}
