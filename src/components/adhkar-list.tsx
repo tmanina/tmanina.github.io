@@ -1,70 +1,422 @@
 "use client"
 
 import * as React from "react"
-import { Bed, Bell, BookOpen, Heart, MoonStar, Sunrise } from "lucide-react"
-import { PrayerBeads, ShortcutCard, type Navigate } from "@/components/navigation-shortcuts"
-import { AdhkarDisplay } from "@/components/adhkar/adhkar-display"
-import { morningAdhkarConfig } from "@/components/adhkar/morning-adhkar-data"
-import { eveningAdhkarConfig } from "@/components/adhkar/evening-adhkar-data"
-import { prayerAdhkarConfig } from "@/components/adhkar/prayer-adhkar-data"
-import { sleepAdhkarConfig } from "@/components/adhkar/sleep-adhkar-data"
-import { useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
+import {
+  Bell,
+  BedDouble,
+  BookOpen,
+  Car,
+  ChevronDown,
+  ChevronUp,
+  Droplets,
+  Heart,
+  Home,
+  Landmark,
+  Loader2,
+  Moon,
+  MoonStar,
+  Pause,
+  Play,
+  Shield,
+  Sparkles,
+  Star,
+  Sun,
+  Sunrise,
+  Users,
+  Utensils,
+  Volume2,
+  type LucideIcon,
+} from "lucide-react"
+import { AdhkarDisplay } from "./adhkar/adhkar-display"
+import {
+  ADHKAR_CATEGORIES,
+  DAY_NIGHT_CATEGORIES,
+  EXTRA_HISN_CATEGORIES,
+  getAdhkarCategoryById,
+  getCategoryAudioPlaylist,
+  getRecordingTitle,
+  getHisnTopics,
+  type AdhkarCategoryEntry,
+} from "./adhkar/registry"
+import { FloatingAudioPlayer } from "./adhkar/floating-audio-player"
+import { adhkarAudio, type AdhkarAudioState } from "@/lib/adhkar-audio"
+import { useRadioContext } from "@/contexts/radio-context"
+import { FloatingToast, type ToastVariant } from "@/components/floating-toast"
 
-const categories = [
-    { id: "morning", config: morningAdhkarConfig, icon: Sunrise, tone: "amber" },
-    { id: "evening", config: eveningAdhkarConfig, icon: MoonStar, tone: "violet" },
-    { id: "sleep", config: sleepAdhkarConfig, icon: Bed, tone: "violet" },
-    { id: "prayer", config: prayerAdhkarConfig, icon: BookOpen, tone: "gold" },
-] as const
+const FAV_CATS_KEY = "tmanina_adhkar_fav_cats_v1"
+const LAST_READ_KEY = "tmanina_adhkar_last_read_v1"
+const DEFAULT_FAV_CATS = ["morning", "evening", "sleep"]
 
-export function AdhkarList({ navigate }: { navigate: Navigate }) {
-    const searchParams = useSearchParams()
-    const selectedAdhkar = searchParams.get("id")
+const ICON_MAP: Record<string, LucideIcon> = {
+  sun: Sun,
+  moon: Moon,
+  bed: BedDouble,
+  mosque: Landmark,
+  sunrise: Sunrise,
+  "moon-star": MoonStar,
+  shield: Shield,
+  sparkles: Sparkles,
+  volume: Volume2,
+  droplets: Droplets,
+  home: Home,
+  landmark: Landmark,
+  utensils: Utensils,
+  users: Users,
+  car: Car,
+  heart: Heart,
+}
 
-    // Preserve the one-minute read threshold for both cards and direct links.
-    React.useEffect(() => {
-        if (selectedAdhkar !== "morning" && selectedAdhkar !== "evening") return
-        const key = selectedAdhkar === "morning" ? "lastMorningAdhkarRead" : "lastEveningAdhkarRead"
-        const timer = window.setTimeout(() => localStorage.setItem(key, new Date().toDateString()), 60000)
-        return () => window.clearTimeout(timer)
-    }, [selectedAdhkar])
+function getTodayDateString(): string {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, "0")
+  const d = String(now.getDate()).padStart(2, "0")
+  return `${y}-${m}-${d}`
+}
 
-    const selected = categories.find(category => category.id === selectedAdhkar)
-    if (selected) {
-        return (
-            <AdhkarDisplay key={selected.id} config={selected.config} prefix={`${selected.id}-adhkar`}
-                onBack={() => navigate("adhkar-list")} />
-        )
+function loadFavoriteCategories(): string[] {
+  if (typeof window === "undefined") return DEFAULT_FAV_CATS
+  try {
+    const raw = window.localStorage.getItem(FAV_CATS_KEY)
+    if (!raw) return DEFAULT_FAV_CATS
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : DEFAULT_FAV_CATS
+  } catch {
+    return DEFAULT_FAV_CATS
+  }
+}
+
+function loadLastReadMap(): Record<string, string> {
+  if (typeof window === "undefined") return {}
+  const map: Record<string, string> = {}
+  try {
+    const raw = window.localStorage.getItem(LAST_READ_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (parsed && typeof parsed === "object") {
+        Object.assign(map, parsed)
+      }
     }
+    // Preserve backward compatibility with legacy morning/evening keys
+    const legacyMorning = window.localStorage.getItem("lastMorningAdhkarRead")
+    if (legacyMorning && !map.morning) map.morning = legacyMorning
+    const legacyEvening = window.localStorage.getItem("lastEveningAdhkarRead")
+    if (legacyEvening && !map.evening) map.evening = legacyEvening
+  } catch {
+    // ignore
+  }
+  return map
+}
 
+function recordCategoryRead(id: string) {
+  if (typeof window === "undefined") return
+  const today = getTodayDateString()
+  try {
+    const map = loadLastReadMap()
+    map[id] = today
+    window.localStorage.setItem(LAST_READ_KEY, JSON.stringify(map))
+    if (id === "morning") window.localStorage.setItem("lastMorningAdhkarRead", today)
+    if (id === "evening") window.localStorage.setItem("lastEveningAdhkarRead", today)
+  } catch {
+    // ignore
+  }
+}
+
+const ar = (n: number) => n.toLocaleString("ar-EG")
+
+interface AdhkarListProps {
+  onBack?: () => void
+  navigate?: (tab: string, id?: string) => void
+}
+
+export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const urlCategory = searchParams.get("id")
+  const [internalCategory, setInternalCategory] = React.useState<string | null>(null)
+  const [favCats, setFavCats] = React.useState<string[]>(DEFAULT_FAV_CATS)
+  const [lastReadMap, setLastReadMap] = React.useState<Record<string, string>>({})
+  const [showAllDayNight, setShowAllDayNight] = React.useState(false)
+  const [audioState, setAudioState] = React.useState<AdhkarAudioState>(() => adhkarAudio.getState())
+  const [toast, setToast] = React.useState<{ message: string; variant: ToastVariant } | null>(null)
+  const { setActiveRadio } = useRadioContext()
+
+  const activeCategory = onBack ? internalCategory : urlCategory
+  const today = getTodayDateString()
+
+  React.useEffect(() => {
+    setFavCats(loadFavoriteCategories())
+    setLastReadMap(loadLastReadMap())
+  }, [])
+
+  React.useEffect(() => {
+    return adhkarAudio.subscribeControls(setAudioState)
+  }, [])
+
+  React.useEffect(() => {
+    if (activeCategory) {
+      recordCategoryRead(activeCategory)
+      setLastReadMap(loadLastReadMap())
+    }
+  }, [activeCategory])
+
+  // Stop audio when navigating away from the Adhkar section entirely
+  React.useEffect(() => {
+    return () => {
+      adhkarAudio.stop()
+    }
+  }, [])
+
+  const handleCardClick = (catId: string) => {
+    adhkarAudio.stop()
+    recordCategoryRead(catId)
+    setLastReadMap(loadLastReadMap())
+    if (onBack) {
+      setInternalCategory(catId)
+    } else if (navigate) {
+      navigate("adhkar-list", catId)
+    } else {
+      router.push(`?view=adhkar-list&id=${catId}`)
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" })
+  }
+
+  const handleBack = () => {
+    adhkarAudio.stop()
+    if (onBack) {
+      setInternalCategory(null)
+    } else if (navigate) {
+      navigate("adhkar-list")
+    } else {
+      router.push("?view=adhkar-list")
+    }
+  }
+
+  const toggleFavoriteCategory = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation()
+    setFavCats((prev) => {
+      const exists = prev.includes(id)
+      const next = exists ? prev.filter((c) => c !== id) : [...prev, id]
+      try {
+        window.localStorage.setItem(FAV_CATS_KEY, JSON.stringify(next))
+      } catch {
+        // ignore
+      }
+      setToast({
+        message: exists ? "تمت إزالة القسم من المفضلة." : "تمت إضافة القسم إلى المفضلة.",
+        variant: "success",
+      })
+      return next
+    })
+  }
+
+  const handlePlayCategory = (e: React.MouseEvent, entry: AdhkarCategoryEntry) => {
+    e.stopPropagation()
+    const playbackId = `category:${entry.id}`
+    const urls = getCategoryAudioPlaylist(entry.config)
+    setActiveRadio(null, false)
+    adhkarAudio.playPlaylist({
+      id: playbackId,
+      title: getRecordingTitle(entry.config),
+      urls,
+      onError: (msg) => setToast({ message: msg, variant: "error" }),
+    })
+  }
+
+  const handleOpenReminders = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (navigate) {
+      navigate("reminders")
+    } else {
+      router.push("?view=reminders")
+    }
+  }
+
+  const selectedEntry = getAdhkarCategoryById(activeCategory)
+
+  if (selectedEntry) {
     return (
-        <section className="adhkar-cards">
-            <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-lg font-bold">الأذكار اليومية</h2>
-                <span className="text-xs text-muted-foreground">{categories.length.toLocaleString("ar-EG")} أقسام</span>
-            </div>
-            <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-4">
-                {categories.map(({ id, config, icon, tone }) => (
-                    <ShortcutCard
-                        key={id}
-                        icon={icon}
-                        tone={tone}
-                        label={id === "sleep" ? "أذكار النوم" : config.title}
-                        description={`${config.data.length.toLocaleString("ar-EG")} ذكرًا`}
-                        className="min-h-32 md:min-h-40"
-                        onClick={() => navigate("adhkar-list", id)}
-                    />
-                ))}
-            </div>
-            <h2 className="mb-3 mt-5 text-lg font-bold">أدوات الأذكار</h2>
-            <div className="grid gap-2.5 md:grid-cols-2 md:gap-4">
-                <ShortcutCard row label="تذكير الأذكار" description="توقيت الصباح والمساء" icon={Bell} tone="amber" onClick={() => navigate("reminders")} />
-                <ShortcutCard row label="السبحة الإلكترونية" description="اختيار الذكر وعدّ التسبيحات" icon={PrayerBeads} tone="teal" onClick={() => navigate("tasbih")} />
-            </div>
-            <p className="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-                <Heart size={15} aria-hidden="true" />
-                المفضلة والبحث متاحان داخل كل قسم
-            </p>
-        </section>
+      <AdhkarDisplay
+        key={selectedEntry.id}
+        config={selectedEntry.config}
+        prefix={selectedEntry.id}
+        onBack={handleBack}
+      />
     )
+  }
+
+  const favoriteEntries = ADHKAR_CATEGORIES.filter((entry) => favCats.includes(entry.id))
+  const daily = DAY_NIGHT_CATEGORIES.filter(entry => !favCats.includes(entry.id))
+  const dayNightVisible = showAllDayNight ? daily : daily.slice(0, 6)
+  const additional = EXTRA_HISN_CATEGORIES.filter(entry => !favCats.includes(entry.id))
+
+  const renderCategoryCard = (entry: AdhkarCategoryEntry) => {
+    const Icon = ICON_MAP[entry.config.icon] ?? Sparkles
+    const isFav = favCats.includes(entry.id)
+    const isReadToday = lastReadMap[entry.id] === today
+    const playbackId = `category:${entry.id}`
+    const isThisActive = audioState.activeId === playbackId
+    const isThisPlaying = isThisActive && audioState.isPlaying
+    const isThisLoading = isThisActive && audioState.isLoading
+    const hasReminderShortcut = entry.id === "morning" || entry.id === "evening"
+
+    const topics = getHisnTopics(entry.config)
+    return (
+      <div key={entry.id}
+        className={`group relative flex items-center gap-2 rounded-3xl border bg-[hsl(var(--card))] p-3 shadow-sm transition hover:shadow-md sm:p-4 ${isThisActive
+          ? "border-[hsl(var(--primary))] ring-2 ring-[hsl(var(--primary)/0.12)]"
+          : "border-[hsl(var(--border))] hover:border-[hsl(var(--primary)/0.35)]"}`}>
+        <button type="button" onClick={() => handleCardClick(entry.id)}
+          className="flex min-w-0 flex-1 items-start gap-2 text-start after:absolute after:inset-0 after:rounded-3xl sm:gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[hsl(var(--primary)/0.09)] text-[hsl(var(--primary))] sm:size-12">
+            <Icon className="size-5 sm:size-6" />
+          </span>
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="text-base font-extrabold leading-7 text-[hsl(var(--foreground))] sm:text-lg">{entry.config.title}</span>
+            <span className="text-[13px] font-semibold leading-5 text-[hsl(var(--muted-foreground))]">{entry.config.subtitle}</span>
+            <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-bold leading-5 text-[hsl(var(--primary))]">
+              <Volume2 size={14} />
+              {ar(entry.config.data.length)} {entry.config.data.length === 1 ? "ذكر" : "ذكراً"}
+              {topics.length > 1 && <span>· {topics.length === 2 ? "بابان" : ar(topics.length) + " أبواب"}</span>}
+              {isReadToday && <span>· فُتح اليوم</span>}
+            </span>
+          </span>
+        </button>
+        <div className="relative grid shrink-0 grid-cols-2 place-items-center">
+          {hasReminderShortcut ? (
+            <button
+              type="button"
+              onClick={handleOpenReminders}
+              title="تنبيهات الأذكار"
+              aria-label={`تنبيه ${entry.config.title}`}
+              className="grid size-9 place-items-center rounded-full text-[hsl(var(--muted-foreground))] transition hover:bg-[var(--tint)] hover:text-[hsl(var(--primary))]"
+            >
+              <Bell className="size-4" />
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={(e) => toggleFavoriteCategory(e, entry.id)}
+            title={isFav ? "إزالة من المفضلة" : "تثبيت في المفضلة"}
+            aria-label={isFav ? `إزالة ${entry.config.title} من المفضلة` : `إضافة ${entry.config.title} للمفضلة`}
+            aria-pressed={isFav}
+            className={`grid size-9 place-items-center rounded-full transition hover:bg-[var(--tint)] ${hasReminderShortcut ? "" : "col-span-2"} ${
+              isFav
+                ? "text-amber-500 dark:text-amber-400"
+                : "text-[hsl(var(--muted-foreground))] hover:text-amber-500"
+            }`}
+          >
+            <Star className="size-4" fill={isFav ? "currentColor" : "none"} />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => handlePlayCategory(e, entry)}
+            title={isThisPlaying ? "إيقاف مؤقت" : `استماع إلى ${getRecordingTitle(entry.config)}`}
+            aria-label={isThisPlaying ? `إيقاف ${entry.config.title}` : `تشغيل ${entry.config.title} صوتياً`}
+            className={`col-span-2 row-start-1 grid size-11 place-items-center rounded-full transition-all active:scale-95 ${
+              isThisActive
+                ? "bg-[var(--action)] text-white shadow-md dark:bg-[hsl(var(--primary))] dark:text-[#1c1608]"
+                : "bg-[var(--tint)] text-[var(--ink)] hover:bg-[var(--action)] hover:text-white dark:bg-[hsl(var(--primary)/0.18)] dark:text-[hsl(var(--primary))] dark:hover:bg-[hsl(var(--primary))] dark:hover:text-[#1c1608]"
+            }`}
+          >
+            {isThisLoading ? (
+              <Loader2 className="size-5 animate-spin" />
+            ) : isThisPlaying ? (
+              <Pause className="size-5" />
+            ) : (
+              <Play className="size-5 fill-current translate-x-[-1px]" />
+            )}
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <section dir="rtl" className={`-mx-2 space-y-6 sm:mx-0 ${audioState.activeId ? "pb-60" : "pb-8"}`}>
+      {/* Page Header */}
+      <div className="text-center">
+        <h2 className="text-2xl font-extrabold gradient-text sm:text-3xl">أذكاري</h2>
+        <p className="mt-1.5 text-sm text-[hsl(var(--muted-foreground))] sm:text-base">
+          اقرأ وردك أو استمع إليه، وثبّت أقسامك المفضلة
+        </p>
+      </div>
+
+      {/* Favorites Section */}
+      {favoriteEntries.length > 0 && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between px-1">
+            <h3 className="flex items-center gap-2 text-base font-extrabold text-[hsl(var(--foreground))] sm:text-lg">
+              <Star className="size-4 text-amber-500 fill-current" />
+              المفضلة
+            </h3>
+            <span className="text-xs font-semibold text-[hsl(var(--muted-foreground))]">
+              {ar(favoriteEntries.length)}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {favoriteEntries.map(renderCategoryCard)}
+          </div>
+        </div>
+      )}
+
+      {daily.length > 0 && <div className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <h3 className="flex items-center gap-2 text-base font-extrabold text-[hsl(var(--foreground))] sm:text-lg">
+            <Sun className="size-4 text-[hsl(var(--primary))]" />
+            أذكار اليوم والليلة
+          </h3>
+          {daily.length > 6 && <button
+            type="button" aria-expanded={showAllDayNight}
+            onClick={() => setShowAllDayNight((prev) => !prev)}
+            className="inline-flex items-center gap-1 rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3 py-1 text-xs font-bold text-[hsl(var(--primary))] transition hover:bg-[var(--tint)]"
+          >
+            {showAllDayNight ? (
+              <>
+                عرض أقل
+                <ChevronUp className="size-3.5" />
+              </>
+            ) : (
+              <>
+                عرض الكل ({ar(daily.length)})
+                <ChevronDown className="size-3.5" />
+              </>
+            )}
+          </button>}
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {dayNightVisible.map(renderCategoryCard)}
+        </div>
+      </div>}
+
+      {additional.length > 0 && <div className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <h3 className="flex items-center gap-2 text-base font-extrabold text-[hsl(var(--foreground))] sm:text-lg">
+            <BookOpen className="size-4 text-[hsl(var(--primary))]" />
+            من حصن المسلم
+          </h3>
+          <span className="text-xs font-semibold text-[hsl(var(--muted-foreground))]">
+            {ar(additional.length)}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {additional.map(renderCategoryCard)}
+        </div>
+      </div>}
+
+      {/* Draggable Floating Audio Player */}
+      <FloatingAudioPlayer />
+
+      <FloatingToast
+        message={toast?.message || ""}
+        variant={toast?.variant || "success"}
+        isVisible={toast !== null}
+        onClose={() => setToast(null)}
+        autoCloseMs={3000}
+      />
+    </section>
+  )
 }

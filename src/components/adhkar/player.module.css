@@ -1,0 +1,37 @@
+.player {
+  z-index: 90;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: linear-gradient(140deg, hsl(var(--primary) / .055), transparent 65%), hsl(var(--card));
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--primary) / .22);
+  box-shadow: 0 8px 26px -7px rgb(13 30 47 / .28), 0 2px 6px rgb(13 30 47 / .07);
+}
+.pill { max-width: min(21rem, 100vw - 16px); }
+.heading, .controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.timeline { margin: 8px 2px; }
+.controls { border-top: 1px solid hsl(var(--border)); padding-top: 10px; }
+.controls svg + span { margin-top: 3px; }
+.compact { padding: 4px 10px; border-radius: 18px; }
+.compact > div:first-child, .compact .heading p + p, .compact .heading > div:first-child > div:first-child { display: none; }
+.compact .heading p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; }
+.compact .controls { padding: 0; border: none; }
+.compact .controls button { height: 36px; }
+.compact .controls button:nth-child(3) { width: 36px; }
+.compact .timeline { display: flex; align-items: center; margin: 0; direction: ltr; gap: 8px; }
+.compact .timeline input { min-width: 0; }
+.compact .timeline div { gap: 6px; }
+@media (min-width: 460px) {
+  .compact { display: grid; max-width: 38rem; grid-template-columns: minmax(0, 1fr) 222px; column-gap: 10px; }
+  .compact .timeline { grid-column: 1 / -1; grid-row: 2; }
+  .compact .controls { gap: 2px; }
+}
+body:has(.player) :global(#backToTopBtn) {
+  position: static;
+  margin: 0 auto calc(6rem + env(safe-area-inset-bottom));
+}
