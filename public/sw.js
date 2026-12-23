@@ -4,37 +4,18 @@
 // ========================================
 
 // Cache versions - INCREMENT THESE FOR UPDATES!
-const APP_VERSION = 'v21';
+const APP_VERSION = 'v22';
 const CACHE_STATIC = `tmanina-static-${APP_VERSION}`;
-const CACHE_PAGES = `tmanina-pages-${APP_VERSION}`;
 const CACHE_ASSETS = `tmanina-assets-${APP_VERSION}`;
-const CACHE_QURAN_DATA = 'tmanina-quran-data-v1';
-const CACHE_AUDIO = 'tmanina-audio-v1';
+const CACHE_TIMINGS = 'tmanina-timings-v1';
 
-// All caches we manage
-const ALL_CACHES = [CACHE_STATIC, CACHE_PAGES, CACHE_ASSETS, CACHE_QURAN_DATA, CACHE_AUDIO];
-
-// Static files to cache on install (App Shell)
+// Filled from this exact static export by scripts/inject-css.mjs.
+const BUILD_FILES = /* OFFLINE_BUILD_FILES */ [];
 const STATIC_FILES = [
-    '/',
-    '/manifest.json',
-    '/icon-192x192.png',
-    '/icon-512x512.png'
+    '/', '/manifest.json', '/icon-192x192.png', '/icon-512x512.png',
+    ...BUILD_FILES
 ];
-
-// Pages that work offline
-const OFFLINE_PAGES = [
-    '/',
-    '/?view=tasbih',
-    '/?view=dhikr',
-    '/?view=times',
-    '/?view=calendar',
-    '/?view=share',
-    '/?view=activity',
-    '/?view=install',
-    '/?view=about',
-    '/?view=notifications'
-];
+const CACHE_QURAN_DATA = 'tmanina-quran-data-v1';
 
 // Quran API patterns
 const QURAN_API_PATTERNS = [
@@ -59,20 +40,10 @@ const AUDIO_PATTERNS = [
 self.addEventListener('install', (event) => {
     console.log(`[SW ${APP_VERSION}] Installing...`);
 
-    event.waitUntil(
-        Promise.all([
-            // Cache static files
-            caches.open(CACHE_STATIC).then(cache => {
-                console.log(`[SW ${APP_VERSION}] Caching static files`);
-                return cache.addAll(STATIC_FILES);
-            }),
-            // Cache offline pages
-            caches.open(CACHE_PAGES).then(cache => {
-                console.log(`[SW ${APP_VERSION}] Caching offline pages`);
-                return cache.addAll(OFFLINE_PAGES);
-            })
-        ])
-    );
+    // Commit the whole shell together. A failed download leaves the working version intact.
+    event.waitUntil(caches.open(CACHE_STATIC).then(cache =>
+        cache.addAll(STATIC_FILES.map(file => new Request(file, { cache: 'reload' })))
+    ));
 
     // Skip waiting - activate immediately
     self.skipWaiting();
@@ -89,7 +60,8 @@ self.addEventListener('activate', (event) => {
             return Promise.all(
                 cacheNames.map(cacheName => {
                     // Delete old version caches
-                    if (!ALL_CACHES.includes(cacheName)) {
+                    if (/^tmanina-(static|pages|assets)-v[0-9]+$/.test(cacheName) &&
+                        cacheName !== CACHE_STATIC && cacheName !== CACHE_ASSETS) {
                         console.log(`[SW ${APP_VERSION}] Deleting old cache:`, cacheName);
                         return caches.delete(cacheName);
                     }
@@ -227,6 +199,46 @@ function createOfflinePageResponse() {
 // ========================================
 // FETCH EVENT - Routing strategies
 // ========================================
+// Prayer times are keyed by the complete dated URL (including city coordinates and method).
+async function fetchTimings(cache, url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Timings unavailable');
+    const { code, data } = await response.clone().json();
+    const fields = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+    if (code !== 200 || data?.meta?.timezone !== 'Africa/Cairo' ||
+        data?.date?.gregorian?.date !== url.pathname.split('/').pop() ||
+        !fields.every(key => /^([01]\d|2[0-3]):[0-5]\d$/.test(data.timings?.[key]))) {
+        throw new Error('Invalid timings');
+    }
+    await cache.put(url.href, response.clone()).catch(() => {});
+    return response;
+}
+
+async function prepareWeek(cache, url) {
+    const [day, month, year] = url.pathname.split('/').pop().split('-').map(Number);
+    for (let offset = 1; offset < 7; offset++) {
+        const future = new Date(Date.UTC(year, month - 1, day + offset));
+        const date = future.toISOString().slice(0, 10).split('-').reverse().join('-');
+        const next = new URL('/v1/timings/' + date, url);
+        next.search = url.search;
+        if (!await cache.match(next.href)) await fetchTimings(cache, next);
+    }
+    // Limit saved city/day combinations, independent of the app shell.
+    const keys = await cache.keys();
+    await Promise.all(keys.slice(0, Math.max(0, keys.length - 70)).map(key => cache.delete(key)));
+}
+
+async function serveShell(request) {
+    const cache = await caches.open(CACHE_STATIC);
+    try {
+        const response = await fetch(request);
+        if (response.ok) return response;
+        return await cache.match('/') || response;
+    } catch {
+        return await cache.match('/') || createOfflinePageResponse();
+    }
+}
+
 self.addEventListener('fetch', (event) => {
     const { request } = event;
     const url = request.url;
@@ -238,6 +250,33 @@ self.addEventListener('fetch', (event) => {
 
     // Skip chrome-extension and other non-http
     if (!url.startsWith('http')) {
+        return;
+    }
+
+    const parsed = new URL(url);
+    if (parsed.origin === self.location.origin) {
+        // All view/id links use the same exported HTML, including never-visited links.
+        if (isNavigationRequest(request) && ['/', '/index.html'].includes(parsed.pathname)) {
+            event.respondWith(serveShell(request));
+            return;
+        }
+        if (parsed.pathname === '/index.txt' || STATIC_FILES.includes(parsed.pathname + parsed.search)) {
+            const key = parsed.pathname === '/index.txt' ? '/index.txt' : request;
+            event.respondWith(caches.open(CACHE_STATIC).then(async cache =>
+                await cache.match(key, { ignoreVary: true }) || fetch(request)
+            ));
+            return;
+        }
+    }
+    if (parsed.origin === 'https://api.aladhan.com' &&
+        /^\/v1\/timings\/\d{2}-\d{2}-\d{4}$/.test(parsed.pathname) &&
+        parsed.searchParams.get('method') === '5') {
+        const cache = caches.open(CACHE_TIMINGS);
+        const fresh = cache.then(store => fetchTimings(store, parsed));
+        event.respondWith(fresh.catch(async () => (await cache).match(request)).then(
+            response => response || Response.error()
+        ));
+        event.waitUntil(fresh.then(async () => prepareWeek(await cache, parsed)).catch(() => {}));
         return;
     }
 
@@ -280,29 +319,8 @@ self.addEventListener('fetch', (event) => {
     }
 
     // ========================================
-    // NAVIGATION (HTML): Network First
-    // ========================================
-    if (isNavigationRequest(request)) {
-        event.respondWith(
-            fetch(request)
-                .then(response => {
-                    // Cache the page for offline
-                    if (response.ok) {
-                        const responseClone = response.clone();
-                        caches.open(CACHE_PAGES).then(cache => {
-                            cache.put(request, responseClone);
-                        });
-                    }
-                    return response;
-                })
-                .catch(() => {
-                    // Try cache, then offline page
-                    return caches.match(request)
-                        .then(cachedResponse => cachedResponse || createOfflinePageResponse());
-                })
-        );
-        return;
-    }
+    // Other documents have their own paths and must not receive the app shell.
+    if (isNavigationRequest(request)) return;
 
     // ========================================
     // ASSETS (JS/CSS/Images): Stale-While-Revalidate

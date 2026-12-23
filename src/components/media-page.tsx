@@ -136,11 +136,60 @@ const libraryGroups: { heading: string; cards: LibraryCard[] }[] = [
     },
 ]
 
+// A connected Wi-Fi network can still have no internet. A HEAD request
+// bypasses the worker's GET cache without downloading any library content.
+function useLibraryConnection() {
+    const [online, setOnline] = React.useState<boolean | null>(null)
+    React.useEffect(() => {
+        let request: AbortController | undefined
+        let retry: number | undefined
+        let timeout: number | undefined
+        const cancel = () => {
+            request?.abort()
+            request = undefined
+            window.clearTimeout(timeout)
+            window.clearTimeout(retry)
+        }
+        const check = async () => {
+            cancel()
+            if (!navigator.onLine) {
+                setOnline(false)
+                return
+            }
+            const controller = new AbortController()
+            request = controller
+            timeout = window.setTimeout(() => controller.abort(), 5000)
+            const available = await fetch("/manifest.json", {
+                method: "HEAD", cache: "no-store", signal: controller.signal,
+            }).then(response => response.ok).catch(() => false)
+            if (request !== controller) return
+            window.clearTimeout(timeout)
+            setOnline(available)
+            if (!available) retry = window.setTimeout(check, 15000)
+        }
+        const refresh = () => {
+            if (!document.hidden) void check()
+        }
+        void check()
+        window.addEventListener("online", check)
+        window.addEventListener("offline", check)
+        document.addEventListener("visibilitychange", refresh)
+        return () => {
+            cancel()
+            window.removeEventListener("online", check)
+            window.removeEventListener("offline", check)
+            document.removeEventListener("visibilitychange", refresh)
+        }
+    }, [])
+    return online
+}
+
 export function MediaPage() {
     const router = useRouter()
     const searchParams = useSearchParams()
     const { reader, openReader } = useTextMushaf()
-    const activeSection = searchParams.get("id")
+    const online = useLibraryConnection()
+    const activeSection = online ? searchParams.get("id") : null
     const [startWithTopics, setStartWithTopics] = React.useState(false)
     // 2-day temporary "new" badge state
     const [showNewBadge, setShowNewBadge] = React.useState(false)
@@ -187,7 +236,9 @@ export function MediaPage() {
                     <div className="library-cards space-y-5">
                         <div>
                             <h2 className="text-2xl font-bold text-[hsl(var(--primary))]">المكتبة الإسلامية</h2>
-                            <p className="mt-1 text-sm text-muted-foreground">محتوى إسلامي متنوع لإثراء معرفتك</p>
+                            <p className="mt-1 text-sm text-muted-foreground">{online === false
+                                ? "أنت غير متصل بالإنترنت. يمكنك تصفّح الفهرس وفتح الأقسام عند عودة الاتصال."
+                                : "محتوى إسلامي متنوع لإثراء معرفتك"}</p>
                         </div>
                         {libraryGroups.map(group => (
                             <section key={group.heading}>
@@ -199,7 +250,7 @@ export function MediaPage() {
                                             <button
                                                 key={card.id}
                                                 type="button"
-                                                disabled={card.id === "video"}
+                                                disabled={!online || card.id === "video"}
                                                 onClick={() => handleSectionChange(card.id)}
                                                 className="shortcut-card flex items-start gap-3 rounded-2xl border border-border bg-card p-3 text-start enabled:hover:border-[hsl(var(--primary))] disabled:cursor-not-allowed disabled:opacity-60 md:p-4"
                                             >

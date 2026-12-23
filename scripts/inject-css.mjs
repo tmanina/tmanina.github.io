@@ -41,3 +41,19 @@ for (const file of files) {
   injectCSS(path.join(outDir, file));
 }
 console.log('✅ Done');
+
+// Only bundle application code, styles, and local UI fonts. Reader assets and
+// recordings belong to their own on-demand flows, never the installation.
+const staticDir = path.join(outDir, '_next/static');
+const appFiles = fs.readdirSync(staticDir, { recursive: true })
+  .filter(file => /\.(js|css|woff2)$/.test(file))
+  .map(file => '/_next/static/' + file.split(path.sep).join('/'))
+  .sort();
+const index = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
+const stylesheet = index.match(/href="(\/app\.css[^"]*)"/)?.[1];
+if (!stylesheet || !appFiles.length) throw new Error('Offline shell missing build assets');
+const worker = fs.readFileSync(path.resolve(__dirname, '../public/sw.js'), 'utf8');
+const marker = '/* OFFLINE_BUILD_FILES */ []';
+if (!worker.includes(marker)) throw new Error('Offline shell marker missing');
+fs.writeFileSync(path.join(outDir, 'sw.js'), worker.replace(marker,
+  JSON.stringify([...appFiles, '/index.txt', '/fonts/KFGQPC-Hafs.otf', stylesheet])));
