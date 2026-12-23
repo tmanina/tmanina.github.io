@@ -1,10 +1,21 @@
 "use client"
 
 import * as React from "react"
+import { BellRing, Sparkles, Square, Volume2, VolumeX } from "lucide-react"
 import { FloatingToast } from "@/components/floating-toast"
 import type { ToastVariant } from "@/components/floating-toast"
 import { egyptCities, type City, type CityInfo } from "@/lib/egypt-prayer-cities"
 import { getEgyptClock, getEgyptDateKey, getPrayerTimingsUrl, parsePrayerTimings, type PrayerTimings } from "@/lib/prayer-timings"
+import {
+  loadTakbirSettings,
+  playTakbirAudio,
+  saveTakbirSettings,
+  stopTakbirAudio,
+  TAKBIR_PRAYER_META,
+  TAKBIR_PRAYER_ORDER,
+  type TakbirPrayerKey,
+  type TakbirSettings,
+} from "@/lib/prayer-takbir"
 
 const PRAYER_CITY_STORAGE_KEY = "selectedPrayerCity"
 const DEFAULT_CITY: City = "cairo"
@@ -48,6 +59,7 @@ const saveCity = (city: City) => {
 
   try {
     window.localStorage.setItem(PRAYER_CITY_STORAGE_KEY, city)
+    window.dispatchEvent(new Event("tmanina-city-updated"))
   } catch {
     // localStorage may be unavailable in private browsing or restricted contexts.
   }
@@ -100,8 +112,50 @@ export function PrayerTimes({ city, qiblaRef }: PrayerTimesProps) {
   const [retryToken, setRetryToken] = React.useState(0)
   const [detectingLocation, setDetectingLocation] = React.useState(false)
   const [isClient, setIsClient] = React.useState(false)
+  const [takbirSettings, setTakbirSettings] = React.useState<TakbirSettings>(() => loadTakbirSettings())
+  const [playingPreview, setPlayingPreview] = React.useState<"regular" | "fajr" | null>(null)
   const [toast, setToast] = React.useState<{ message: string; variant: ToastVariant } | null>(null)
   const egyptDateKey = getEgyptDateKey(currentTime)
+
+  React.useEffect(() => {
+    return () => stopTakbirAudio()
+  }, [])
+
+  const toggleTakbirEnabled = () => {
+    const next: TakbirSettings = { ...takbirSettings, enabled: !takbirSettings.enabled }
+    setTakbirSettings(next)
+    saveTakbirSettings(next)
+    if (next.enabled) {
+      showToast(`تم تفعيل تنبيه التكبير لمواقيت محافظة ${egyptCities[selectedCity].name}`, "success")
+    } else {
+      stopTakbirAudio()
+      setPlayingPreview(null)
+      showToast("تم إيقاف تنبيه التكبير عند دخول وقت الصلاة", "info")
+    }
+  }
+
+  const toggleTakbirPrayer = (key: TakbirPrayerKey) => {
+    const next: TakbirSettings = {
+      ...takbirSettings,
+      prayers: { ...takbirSettings.prayers, [key]: !takbirSettings.prayers[key] },
+    }
+    setTakbirSettings(next)
+    saveTakbirSettings(next)
+  }
+
+  const handlePreviewTakbir = async (kind: "regular" | "fajr") => {
+    if (playingPreview === kind) {
+      stopTakbirAudio()
+      setPlayingPreview(null)
+      return
+    }
+    setPlayingPreview(kind)
+    const ok = await playTakbirAudio(kind, () => setPlayingPreview(null))
+    if (!ok) {
+      setPlayingPreview(null)
+      showToast("تعذّر تشغيل صوت التكبير — تحقّق من صوت الجهاز.", "warning")
+    }
+  }
 
   const showToast = React.useCallback((message: string, variant: ToastVariant = "info") => {
     setToast({ message, variant })
@@ -476,6 +530,95 @@ export function PrayerTimes({ city, qiblaRef }: PrayerTimesProps) {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+
+          {/* Premium Prayer Takbir Alert Card */}
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--tint)] px-4 py-3.5">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-card text-[hsl(var(--primary))] shadow-sm ring-1 ring-border">
+                  {takbirSettings.enabled ? <Volume2 size={21} aria-hidden="true" /> : <VolumeX size={21} aria-hidden="true" />}
+                </div>
+                <div>
+                  <h4 className="m-0 flex items-center gap-1.5 text-sm font-extrabold text-foreground sm:text-base">
+                    <span>تكبير الأذان عند دخول وقت الصلاة</span>
+                  </h4>
+                  <p className="m-0 mt-0.5 text-xs text-muted-foreground">
+                    مربوط تلقائيًا بمواقيت محافظة <strong>{egyptCities[selectedCity].name}</strong>
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={toggleTakbirEnabled}
+                className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition ${
+                  takbirSettings.enabled
+                    ? "bg-[var(--action)] text-white shadow-sm"
+                    : "border border-border bg-card text-foreground hover:border-[hsl(var(--primary))]"
+                }`}
+              >
+                <BellRing size={15} aria-hidden="true" />
+                <span>{takbirSettings.enabled ? "مفعّل ✓" : "تفعيل التكبير"}</span>
+              </button>
+            </div>
+
+            <div className="space-y-4 p-4">
+              {/* Per-Prayer Selection Chips */}
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="الصلوات المفعّل لها التكبير">
+                {TAKBIR_PRAYER_ORDER.map((key) => {
+                  const meta = TAKBIR_PRAYER_META[key]
+                  const active = takbirSettings.prayers[key]
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => toggleTakbirPrayer(key)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+                        active
+                          ? "border-[hsl(var(--primary))] bg-[var(--action)] text-white shadow-sm"
+                          : "border-border bg-background text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <span>{meta.name}</span>
+                      {meta.isFajr && <Sparkles size={12} aria-hidden="true" />}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <p className="m-0 rounded-xl border border-border bg-background/80 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+                عند دخول الوقت يُصدَح بالتكبير فقط (<strong>«الله أكبر، الله أكبر»</strong>) في الظهر والعصر والمغرب والعشاء، وفي <strong>صلاة الفجر فقط</strong> يُصدَح بـ <strong>«الله أكبر، الله أكبر · الصلاة خير من النوم»</strong> بصوت الشيخ مشاري العفاسي.
+              </p>
+
+              {/* Two Tactile Audio Preview Buttons */}
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => void handlePreviewTakbir("regular")}
+                  className={`flex min-h-10 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                    playingPreview === "regular"
+                      ? "border-[hsl(var(--primary))] bg-[var(--action)] text-white"
+                      : "border-border bg-background text-foreground hover:border-[hsl(var(--primary))] hover:bg-[var(--tint)]"
+                  }`}
+                >
+                  {playingPreview === "regular" ? <Square size={14} fill="currentColor" /> : <Volume2 size={15} />}
+                  <span>{playingPreview === "regular" ? "إيقاف المعاينة" : "سماع التكبير (الظهر – العشاء)"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handlePreviewTakbir("fajr")}
+                  className={`flex min-h-10 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                    playingPreview === "fajr"
+                      ? "border-[hsl(var(--primary))] bg-[var(--action)] text-white"
+                      : "border-border bg-background text-foreground hover:border-[hsl(var(--primary))] hover:bg-[var(--tint)]"
+                  }`}
+                >
+                  {playingPreview === "fajr" ? <Square size={14} fill="currentColor" /> : <Volume2 size={15} />}
+                  <span>{playingPreview === "fajr" ? "إيقاف المعاينة" : "سماع تكبير الفجر (الصلاة خير من النوم)"}</span>
+                </button>
+              </div>
             </div>
           </div>
 

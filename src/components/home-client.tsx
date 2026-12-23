@@ -28,6 +28,7 @@ const InstallPrompt = dynamic(() => import("@/components/install-prompt").then(m
 const SplashScreen = dynamic(() => import("@/components/splash-screen").then(m => m.SplashScreen), { loading: () => null })
 const HadithSearch = dynamic(() => import("@/components/hadith-search").then(m => m.HadithSearch), { loading: () => null })
 const UpdateNotification = dynamic(() => import("@/components/update-notification").then(m => m.UpdateNotification), { loading: () => null })
+const PrayerTakbirWatcher = dynamic(() => import("@/components/prayer-takbir-watcher").then(m => m.PrayerTakbirWatcher), { loading: () => null })
 
 function L() {
   return <div className="w-8 h-8 border-4 border-border border-t-[hsl(var(--primary))] rounded-full animate-spin mx-auto mt-10" />
@@ -219,6 +220,7 @@ export function HomeClient() {
     <div className="min-h-screen flex flex-col">
       <Header activeTab={currentTab} sectionId={sectionId} navigate={setActiveTab} />
       <UpdateNotification />
+      <PrayerTakbirWatcher />
 
       <main className="flex-1">
         <div className="max-w-5xl mx-auto pt-4 px-4" style={{

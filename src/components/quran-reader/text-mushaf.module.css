@@ -117,39 +117,39 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
   width: min(88%, 640px);
-  height: 34px;
-  padding-bottom: 4px;
+  height: 44px;
+  padding: 2px 0 6px;
 }
 .folioLine {
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold-strong) 55%, transparent), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold-strong) 58%, transparent), transparent);
 }
 .folioBadge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-width: 82px;
-  padding: 2px 12px;
+  gap: 8px;
+  min-width: 104px;
+  padding: 4px 18px;
   border-radius: 999px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--gold-strong) 13%, var(--paper)) 0%, color-mix(in srgb, var(--gold-strong) 6%, var(--paper)) 100%);
-  border: 1px solid color-mix(in srgb, var(--gold-strong) 55%, var(--trim));
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--paper) 85%, transparent), 0 1px 4px rgba(0, 0, 0, 0.06);
-  font: 600 14px/20px HafsPreview, serif;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold-strong) 15%, var(--paper)) 0%, color-mix(in srgb, var(--gold-strong) 7%, var(--paper)) 100%);
+  border: 1.25px solid color-mix(in srgb, var(--gold-strong) 60%, var(--trim));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--paper) 85%, transparent), 0 2px 6px rgba(0, 0, 0, 0.08);
+  font: 700 20px/26px HafsPreview, serif;
   color: var(--ink);
 }
 .folioBadge b {
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.02em;
 }
 .folioDot {
   font-style: normal;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--gold-strong);
-  opacity: 0.9;
+  opacity: 0.92;
 }
 .back {
   position: absolute;
