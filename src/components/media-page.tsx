@@ -3,7 +3,7 @@
 import * as React from "react"
 import {
     ArrowRight, BookMarked, BookOpen, BookOpenText, ChevronLeft, Flower, HandHeart, Headphones,
-    Podcast, Radio, ScrollText, ShieldPlus, Sprout, Tv, Users, Video, type LucideIcon,
+    Layers, Podcast, Radio, ScrollText, ShieldPlus, Sprout, Tv, Users, Video, type LucideIcon,
 } from "lucide-react"
 import { IconTile, type IconTone } from "@/components/navigation-shortcuts"
 import { useTextMushaf } from "@/components/quran-reader/use-text-mushaf"
@@ -80,7 +80,11 @@ const libraryGroups: { heading: string; cards: LibraryCard[] }[] = [
         cards: [
             {
                 id: "hadiths", title: "موسوعة الأحاديث النبوية", icon: ScrollText, tone: "blue", badge: "موسوعة شاملة",
-                description: "صحيح البخاري ومسلم، رياض الصالحين، الأربعون النووية بالشرح، وبحث الدرر السنية", action: "تصفح الموسوعة",
+                description: "الأحاديث حسب الموضوع، صحيح البخاري ومسلم، رياض الصالحين، الأربعون النووية بالشرح، وبحث الدرر السنية", action: "تصفح الموسوعة",
+            },
+            {
+                id: "hadith-topics", title: "الأحاديث حسب الموضوع", icon: Layers, tone: "blue", badge: "تصنيفات",
+                description: "ابحث في أحاديث HadeethEnc أو تصفّحها حسب الموضوع مع الشرح والفوائد", action: "تصفح التصنيفات",
             },
             {
                 id: "sunnah", title: "السنن المهجورة", icon: Sprout, tone: "teal", badge: "إحياء السنة",
@@ -137,6 +141,7 @@ export function MediaPage() {
     const searchParams = useSearchParams()
     const { reader, openReader } = useTextMushaf()
     const activeSection = searchParams.get("id")
+    const [startWithTopics, setStartWithTopics] = React.useState(false)
     // 2-day temporary "new" badge state
     const [showNewBadge, setShowNewBadge] = React.useState(false)
     React.useEffect(() => {
@@ -163,6 +168,8 @@ export function MediaPage() {
             openReader()
             return
         }
+        setStartWithTopics(section === "hadith-topics")
+        if (section === "hadith-topics") section = "hadiths"
         if (section) {
             router.push(`?view=media&id=${section}`)
         } else {
@@ -246,7 +253,7 @@ export function MediaPage() {
                     )}
 
                     {activeSection === 'hadiths' && (
-                        <HadithLibrary onBack={() => handleSectionChange(null)} />
+                        <HadithLibrary startWithTopics={startWithTopics} onBack={() => handleSectionChange(null)} />
                     )}
 
                     {activeSection === 'ruqyah' && (

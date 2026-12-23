@@ -22,6 +22,8 @@ const MediaPage = dynamic(() => import("@/components/media-page").then(m => m.Me
 const MiniRadioPlayer = dynamic(() => import("@/components/mini-radio-player").then(m => m.MiniRadioPlayer), { loading: L })
 const QuranCompletionPlan = dynamic(() => import("@/components/quran-completion-plan").then(m => m.QuranCompletionPlan), { loading: L })
 const KhatmaPage = dynamic(() => import("@/components/khatma-page").then(m => m.KhatmaPage), { loading: L })
+const RamadanBanner = dynamic(() => import("@/components/ramadan-banner").then(m => m.RamadanBanner), { loading: () => null })
+const RamadanPage = dynamic(() => import("@/components/ramadan-page").then(m => m.RamadanPage), { loading: L })
 const AdhkarReminders = dynamic(() => import("@/components/adhkar-reminders").then(m => m.AdhkarReminders), { loading: L })
 const NextPrayerWidget = dynamic(() => import("@/components/next-prayer-widget").then(m => m.NextPrayerWidget), { loading: L })
 const InstallPrompt = dynamic(() => import("@/components/install-prompt").then(m => m.InstallPrompt), { loading: () => null })
@@ -262,6 +264,8 @@ export function HomeClient() {
                   <DailyShortcuts navigate={setActiveTab} showLibraryBadge={showLibraryBadge} />
                 </section>
 
+                <RamadanBanner onOpen={() => setActiveTab("ramadan")} />
+
                 <div className="lg:col-start-3 lg:row-start-1">
                   <NextPrayerWidget onQibla={() => setActiveTab("qibla")} />
                 </div>
@@ -333,6 +337,12 @@ export function HomeClient() {
             {activeTab === "khatma" && (
               <div className="animate-fade-in">
                 <KhatmaPage onBack={() => setActiveTab("home")} />
+              </div>
+            )}
+
+            {activeTab === "ramadan" && (
+              <div className="animate-fade-in">
+                <RamadanPage onBack={() => setActiveTab("home")} onNavigate={setActiveTab} />
               </div>
             )}
           </div>

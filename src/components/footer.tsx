@@ -3,7 +3,8 @@
 import React from "react"
 
 export function Footer() {
-  const year = new Date().getFullYear()
+  const [year, setYear] = React.useState<number | null>(null)
+  React.useEffect(() => setYear(new Date().getFullYear()), [])
 
   return (
     <footer className="bg-[var(--ink)] text-white/80 mt-auto py-3 border-t border-white/10">
@@ -11,7 +12,7 @@ export function Footer() {
         <div className="text-center">
           <small>
             <i className="fas fa-copyright ms-1"></i>
-            {year} Copyright to{" "}
+            <span>{year}</span> Copyright to{" "}
             <strong className="text-white">M.S</strong>
 
             <span className="mx-2">|</span>

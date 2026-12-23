@@ -1,0 +1,43 @@
+.sky {
+  color: #112f4b;
+  background: radial-gradient(ellipse at 10% 110%, #689fc3, transparent 65%),
+    linear-gradient(115deg, #173654, var(--ink));
+}
+
+:global(.dark) .sky {
+  color: #14100c;
+  background: radial-gradient(ellipse at 10% 110%, #886536, transparent 62%),
+    linear-gradient(115deg, #201a13, var(--ink));
+}
+
+.light {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: #68ffa5;
+  box-shadow: 0 0 0 4px #54ff9b24, 0 0 13px 2px #47ff90aa;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .light { animation: glow 2.6s ease-in-out infinite; }
+}
+
+@keyframes glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .18; }
+}
+
+@media (max-width: 992px) {
+  body:has(.page) :global(#backToTopBtn) {
+    position: static;
+    align-self: center;
+    margin: 0 auto calc(6rem + env(safe-area-inset-bottom));
+  }
+}
+
+.page > [role="alert"] {
+  top: calc(4.5rem + env(safe-area-inset-top));
+  background: hsl(var(--card));
+  border-radius: 1rem;
+}

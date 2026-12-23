@@ -1,0 +1,37 @@
+.surface {
+  --sand: #f2ebdc;
+  --edge: #e5dfd3;
+  --accent-ink: #66512d;
+  color: #29241e;
+  background: #f9f7f0;
+}
+
+:global(.dark) .surface {
+  --sand: #342e22;
+  --edge: #403b32;
+  --accent-ink: #ebce94;
+  color: #fbf4e3;
+  background: #131210;
+}
+
+/* Keep the global shortcut clear of Arabic text on narrow screens. */
+@media (max-width: 960px) {
+  body:has(.surface) :global(#backToTopBtn) {
+    position: static;
+    align-self: center;
+    margin: 0 auto calc(6rem + env(safe-area-inset-bottom));
+  }
+}
+
+.topicBanner {
+  background: linear-gradient(135deg, var(--action), var(--ink));
+  color: var(--on-ink);
+}
+
+.surface.topicDirectory {
+  --sand: var(--tint);
+  --edge: hsl(var(--border));
+  --accent-ink: hsl(var(--primary));
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
