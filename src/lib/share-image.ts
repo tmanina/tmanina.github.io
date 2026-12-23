@@ -119,7 +119,7 @@ export function drawIslamicDivider(
   ctx.restore()
 }
 
-function wrapCanvasText(
+export function wrapCanvasText(
   context: CanvasRenderingContext2D,
   text: string,
   maxWidth: number
@@ -380,7 +380,10 @@ export async function shareTextAsImage({
   context.font = '500 20px "Cairo", sans-serif'
   context.fillText("tmanina • رفيقك اليومي في الذكر والدعاء", width / 2, footerY + 36)
 
-  // 11. Generate Image Blob and Share / Download
+  return shareCanvas(canvas, title, filename)
+}
+
+export async function shareCanvas(canvas: HTMLCanvasElement, title: string, filename: string): Promise<"shared" | "downloaded" | "unavailable"> {
   const blob = await new Promise<Blob | null>((resolve) => {
     canvas.toBlob(resolve, "image/png", 0.98)
   })

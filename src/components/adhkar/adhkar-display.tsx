@@ -5,11 +5,14 @@ import { type AdhkarConfig, type RemainingMap } from "./types"
 import { getInitialRemaining, incrementDailyDhikr, copyDhikr } from "./utils"
 import { dispatchAdhkarToast, useAdhkarToastListener } from "./toast-events"
 import { FloatingToast } from "@/components/floating-toast"
-import { shareTextAsImage } from "@/lib/share-image"
+import { ArrowRight, Check, Copy, Heart, ImageDown, RotateCcw, Search, Sparkles } from "lucide-react"
+import { landscape } from "./landscape"
+import { shareDhikr } from "./share-dhikr"
 
 interface AdhkarDisplayProps {
     config: AdhkarConfig
     prefix: string
+    onBack: () => void
 }
 
 const ADHKAR_FAVORITES_KEY = "adhkar-favorites"
@@ -36,7 +39,7 @@ function saveFavoriteAdhkar(favorites: string[]) {
     }
 }
 
-export function AdhkarDisplay({ config, prefix }: AdhkarDisplayProps) {
+export function AdhkarDisplay({ config, prefix, onBack }: AdhkarDisplayProps) {
     const [remaining, setRemaining] = React.useState<RemainingMap>(() =>
         getInitialRemaining(config.data, prefix)
     )
@@ -99,14 +102,12 @@ export function AdhkarDisplay({ config, prefix }: AdhkarDisplayProps) {
         })
     }
 
-    const handleShareImage = async (text: string, bless?: string) => {
+    const night = config.icon === "moon" || config.icon === "bed"
+    const { shapes } = landscape(night)
+    const handleShareImage = async (item: AdhkarConfig["data"][number]) => {
         try {
-            const result = await shareTextAsImage({
-                title: config.title,
-                text,
-                source: bless,
-                filename: `${prefix}-share.png`,
-            })
+            const result = await shareDhikr(config.title, item, night, prefix)
+            if (result === "unavailable") throw new Error("Image unavailable")
             dispatchAdhkarToast(
                 result === "shared" ? "تم فتح نافذة المشاركة." : "تم حفظ صورة الذكر.",
                 "success"
@@ -116,7 +117,9 @@ export function AdhkarDisplay({ config, prefix }: AdhkarDisplayProps) {
         }
     }
 
-    const accentColor = "hsl(var(--primary))"
+    const completed = config.data.filter((_, i) => remaining[`${prefix}-${i}`] === 0).length
+    const ar = (n: number) => n.toLocaleString("ar-EG")
+    const tool = "inline-flex size-11 shrink-0 items-center justify-center rounded-full transition hover:bg-[var(--tint)] active:scale-95"
 
     const { toast: adhkarToast, handleClose: handleCloseAdhkarToast } = useAdhkarToastListener()
 
@@ -150,229 +153,91 @@ export function AdhkarDisplay({ config, prefix }: AdhkarDisplayProps) {
     }, [config.data, favorites, remaining, prefix, searchQuery, showFavoritesOnly])
 
     return (
-        <div className="flex justify-center">
-            <div className="w-full max-w-4xl">
-                <div className="mb-3 grid gap-2 md:grid-cols-[1fr_auto_auto]">
-                    <label className="relative block">
-                        <span className="sr-only">بحث داخل الأذكار</span>
-                        <i className="fas fa-search pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                        <input
-                            type="search"
-                            value={searchQuery}
-                            onChange={(event) => setSearchQuery(event.target.value)}
-                            placeholder="ابحث داخل الأذكار..."
-                            className="h-11 w-full rounded-full border border-border bg-background pr-11 pl-4 text-sm outline-none transition focus:ring-2 focus:ring-primary/30"
-                        />
-                    </label>
-                    <button
-                        type="button"
-                        className={`inline-flex h-11 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors ${showFavoritesOnly
-                            ? "border-red-200 bg-red-50 text-red-600 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-400"
-                            : "border-border bg-background hover:bg-accent"
-                            }`}
-                        onClick={() => setShowFavoritesOnly((prev) => !prev)}
-                    >
-                        <i className={`${showFavoritesOnly ? "fas" : "far"} fa-heart`} />
-                        <span>{showFavoritesOnly ? "عرض الكل" : "المفضلة"}</span>
-                    </button>
-                    <button
-                        type="button"
-                        className="flex items-center justify-center rounded-full border border-border bg-background hover:bg-accent hover:text-accent-foreground shadow-sm size-11 transition-colors"
-                        onClick={resetAllCounters}
-                        title="إعادة تعيين"
-                        aria-label="إعادة تعيين العدادات"
-                    >
-                        <i className="fas fa-rotate-right text-base" />
-                    </button>
+        <section dir="rtl" className="-mx-2.5 text-[hsl(var(--foreground))] sm:mx-0">
+            <header className={`relative isolate overflow-hidden rounded-3xl px-4 py-5 sm:px-7 ${night
+                ? "bg-gradient-to-r from-[#39396d] to-[#202341] text-[#fff3dc]"
+                : "bg-gradient-to-r from-[#ffce91] to-[#fff2d9] text-[#63351e] dark:from-[#754236] dark:to-[#292025] dark:text-[#ffecd3]"}`}>
+                <svg aria-hidden="true" viewBox="0 0 180 128" className="absolute bottom-0 left-0 -z-10 w-[43%] max-w-48">
+                    {shapes.map(({ fill, d }) => <path key={d} fill={fill} d={d} />)}
+                </svg>
+                <div className="flex items-center gap-2">
+                    <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full border border-white/30 bg-white/20"
+                        aria-label="رجوع للأذكار" onClick={onBack}><ArrowRight /></button>
+                    <h2 className="m-0 text-xl font-extrabold sm:text-2xl">{config.title}</h2>
                 </div>
-
-                {/* Main card */}
-                <div className="bg-card rounded-2xl shadow-lg overflow-hidden border-0">
-                    <div className="p-4 md:p-5 text-white relative" style={{ background: "var(--action)" }}>
-                        <h2 className="text-xl font-bold mb-0 flex items-center gap-3">
-                            <div
-                                className="rounded-full flex items-center justify-center"
-                                style={{
-                                    width: '50px',
-                                    height: '50px',
-                                    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-                                    backdropFilter: 'blur(10px)',
-                                }}
-                            >
-                                <i className={`fas fa-${config.icon} text-xl`} />
-                            </div>
-                            <span>{config.title}</span>
-                        </h2>
+                <div className="mt-2 w-[56%] max-w-md">
+                    <p className="mb-2 text-[15px] font-bold" aria-live="polite">أتممت {ar(completed)} من {ar(config.data.length)}</p>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-black/20 dark:bg-white/20">
+                        <div className="h-full rounded-full motion-safe:transition-all"
+                            style={{ width: `${completed * 100 / config.data.length}%`, background: "currentColor" }} />
                     </div>
-                    <div className="p-4 md:p-5 bg-muted/50">
-                        <div className="flex flex-col gap-4">
-                            {sortedAdhkar.length === 0 && (
-                                <div className="rounded-xl border border-dashed border-border bg-background p-8 text-center text-muted-foreground">
-                                    <i className="fas fa-magnifying-glass text-3xl mb-3 block" />
-                                    <p className="mb-1 font-semibold">لا توجد نتائج مطابقة</p>
-                                    <p className="mb-0 text-sm">جرّب كلمة أخرى أو ألغِ فلتر المفضلة.</p>
+                </div>
+            </header>
+
+            <div className="my-3 flex items-center gap-1.5">
+                <label className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3">
+                    <Search size={19} aria-hidden="true" className="shrink-0" />
+                    <input type="search" aria-label="بحث داخل الأذكار" placeholder="ابحث في الأذكار" value={searchQuery}
+                        onChange={e => setSearchQuery(e.target.value)}
+                        className="h-11 w-full min-w-0 bg-transparent text-base placeholder:text-[hsl(var(--muted-foreground))]" />
+                </label>
+                <button type="button" title="المفضلة فقط" aria-label="المفضلة فقط" aria-pressed={showFavoritesOnly}
+                    onClick={() => setShowFavoritesOnly(v => !v)}
+                    className={`${tool} bg-[hsl(var(--card))] aria-pressed:text-rose-600 dark:aria-pressed:text-rose-400`}>
+                    <Heart size={21} fill={showFavoritesOnly ? "currentColor" : "none"} />
+                </button>
+                <button type="button" title="إعادة تعيين العدادات" aria-label="إعادة تعيين العدادات"
+                    className={`${tool} bg-[hsl(var(--card))]`} onClick={resetAllCounters}><RotateCcw size={20} /></button>
+            </div>
+
+            <div className="space-y-4">
+                {!sortedAdhkar.length && (
+                    <div className="rounded-2xl bg-[hsl(var(--card))] p-6 text-center leading-8">
+                        <strong>لا توجد نتائج مطابقة</strong>
+                        <p>جرّب كلمة أخرى أو ألغِ فلتر المفضلة.</p>
+                    </div>
+                )}
+                {sortedAdhkar.map(({ dhikr, key }) => {
+                    const count = remaining[key] ?? dhikr.repeat
+                    const done = count <= 0
+                    const favorite = favorites.includes(key)
+                    const countOnce = () => handleDhikrClick(key, dhikr.repeat)
+                    return (
+                        <article key={key} className="overflow-hidden rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-sm">
+                            <button type="button" disabled={done} onClick={countOnce}
+                                className="block w-full px-3 pb-3 pt-4 text-start sm:px-6 sm:pt-5">
+                                <span className="block whitespace-pre-line text-[1.55rem] leading-[1.95] sm:text-[1.7rem]"
+                                    style={{ fontFamily: "var(--font-amiri), Amiri, serif" }}>{dhikr.zekr}</span>
+                                {dhikr.bless && (
+                                    <span className="mt-3 flex items-start gap-2 rounded-xl bg-[hsl(var(--primary)/0.07)] px-3 py-2 text-[15px] leading-7 text-[hsl(var(--primary))]">
+                                        <Sparkles size={16} aria-hidden="true" className="mt-1.5 shrink-0" />
+                                        {dhikr.bless}
+                                    </span>
+                                )}
+                            </button>
+                            <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[hsl(var(--border))] px-2 py-2 sm:px-5">
+                                <button type="button" disabled={done} onClick={countOnce}
+                                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--action)] px-4 text-base font-bold text-white disabled:bg-emerald-800 dark:bg-[#dec08a] dark:text-[#241c0c] dark:disabled:bg-emerald-200">
+                                    {done ? <><Check size={19} />تمّ الذكر</> : <>المتبقي <strong className="text-xl">{ar(count)}</strong></>}
+                                </button>
+                                <div className="flex text-[hsl(var(--muted-foreground))]">
+                                    <button type="button" aria-label="المفضلة" title="المفضلة" aria-pressed={favorite}
+                                        className={`${tool} aria-pressed:text-rose-600 dark:aria-pressed:text-rose-400`} onClick={() => toggleFavorite(key)}>
+                                        <Heart size={21} fill={favorite ? "currentColor" : "none"} />
+                                    </button>
+                                    <button type="button" className={tool} title="حفظ أو مشاركة صورة" aria-label="حفظ أو مشاركة صورة"
+                                        onClick={() => handleShareImage(dhikr)}><ImageDown size={22} /></button>
+                                    <button type="button" className={tool} title="نسخ الذكر" aria-label="نسخ الذكر"
+                                        onClick={() => copyDhikr(dhikr.zekr)}><Copy size={20} /></button>
                                 </div>
-                            )}
-                            {sortedAdhkar.map(({ dhikr, key }) => {
-                                const remainingCount = remaining[key] ?? dhikr.repeat
-                                const isDone = remainingCount <= 0
-                                const circleContent = isDone ? "✓" : remainingCount
-                                const isFavorite = favorites.includes(key)
-
-                                return (
-                                    <div
-                                        key={key}
-                                        onClick={() => handleDhikrClick(key, dhikr.repeat)}
-                                        className="relative"
-                                        style={{
-                                            cursor: "pointer",
-                                            transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-                                        }}
-                                    >
-                                        {/* Accent border on the left */}
-                                        <div
-                                            className="absolute inset-y-0 right-0 rounded-r-xl"
-                                            style={{
-                                                width: '5px',
-                                                background: isDone ? 'var(--dhikr-highlight, #10b981)' : accentColor,
-                                                opacity: isDone ? 1 : 0.7,
-                                                transition: 'all 0.3s ease',
-                                            }}
-                                        />
-
-                                        <div
-                                            className={`p-4 md:p-5 rounded-xl shadow h-full ${isDone
-                                                ? "border-0"
-                                                : "border-0"
-                                                }`}
-                                            style={{
-                                                marginLeft: '5px',
-                                                backgroundColor: isDone
-                                                    ? 'hsl(var(--muted))'
-                                                    : 'hsl(var(--background))',
-                                                boxShadow: isDone
-                                                    ? '0 2px 12px rgba(0, 0, 0, 0.06)'
-                                                    : '0 2px 12px rgba(0, 0, 0, 0.08)',
-                                                transition: 'all 0.3s ease',
-                                                border: isDone ? 'none' : '1px solid hsl(var(--border))',
-                                            }}
-                                            onMouseEnter={(e) => {
-                                                if (!isDone) {
-                                                    e.currentTarget.style.transform = 'translateY(-4px)'
-                                                    e.currentTarget.style.boxShadow = '0 8px 30px rgba(0, 0, 0, 0.12)'
-                                                }
-                                            }}
-                                            onMouseLeave={(e) => {
-                                                if (!isDone) {
-                                                    e.currentTarget.style.transform = 'translateY(0)'
-                                                    e.currentTarget.style.boxShadow = '0 2px 12px rgba(0, 0, 0, 0.08)'
-                                                }
-                                            }}
-                                        >
-                                            {/* Dhikr text */}
-                                            <div className="flex-1 mb-3">
-                                                <p
-                                                    className="mb-3"
-                                                    style={{
-                                                        fontSize: '1.4rem',
-                                                        lineHeight: '2.2',
-                                                        textAlign: 'justify',
-                                                        fontFamily: 'var(--font-amiri), Amiri, serif',
-                                                        fontWeight: '500',
-                                                        color: 'hsl(var(--foreground))',
-                                                    }}
-                                                >
-                                                    {dhikr.zekr}
-                                                </p>
-
-                                                {/* Bless text */}
-                                                {dhikr.bless && (
-                                                    <div
-                                                        className="p-3 rounded-xl"
-                                                        style={{
-                                                            backgroundColor: 'var(--dhikr-note, rgba(16, 185, 129, 0.08))',
-                                                            borderLeft: '3px solid var(--dhikr-highlight, #10b981)',
-                                                        }}
-                                                    >
-                                                        <p className="mb-0 text-emerald-600 font-medium" style={{ fontSize: '0.95rem' }}>
-                                                            <i className="fas fa-star ms-2" style={{ fontSize: '0.8rem' }}></i>
-                                                            {dhikr.bless}
-                                                        </p>
-                                                    </div>
-                                                )}
-                                            </div>
-
-                                            {/* Bottom bar: counter + actions */}
-                                            <div className="pt-3 border-t flex justify-between items-center gap-3 flex-wrap">
-                                                {/* Repeat counter */}
-                                                <div className="flex items-center gap-3">
-                                                    <span className="text-muted-foreground font-medium" style={{ fontSize: '0.9rem' }}>
-                                                        عدد التكرار
-                                                    </span>
-                                                    <div
-                                                        className="rounded-full inline-flex items-center justify-center font-bold"
-                                                        style={{
-                                                            width: "38px",
-                                                            height: "38px",
-                                                            border: `2px solid ${isDone ? 'var(--dhikr-highlight, #10b981)' : accentColor}`,
-                                                            backgroundColor: isDone ? 'var(--dhikr-note, rgba(16, 185, 129, 0.1))' : 'rgba(0, 0, 0, 0.03)',
-                                                            color: isDone ? 'var(--dhikr-highlight, #10b981)' : accentColor,
-                                                            fontSize: isDone ? '1.1rem' : '0.95rem',
-                                                            transition: 'all 0.3s ease',
-                                                        }}
-                                                    >
-                                                        {circleContent}
-                                                    </div>
-                                                </div>
-
-                                                <div className="flex items-center gap-2">
-                                                    <button
-                                                        type="button"
-                                                        className="inline-flex size-10 items-center justify-center rounded-full border border-border bg-background transition-colors hover:bg-accent"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation()
-                                                            toggleFavorite(key)
-                                                        }}
-                                                        aria-label={isFavorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}
-                                                    >
-                                                        <i className={`${isFavorite ? "fas text-red-500" : "far text-muted-foreground"} fa-heart`} />
-                                                    </button>
-
-                                                    <button
-                                                        type="button"
-                                                        className="inline-flex size-10 items-center justify-center rounded-full border border-border bg-background transition-colors hover:bg-accent"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation()
-                                                            handleShareImage(dhikr.zekr, dhikr.bless)
-                                                        }}
-                                                        aria-label="مشاركة كصورة"
-                                                    >
-                                                        <i className="fas fa-image text-muted-foreground" />
-                                                    </button>
-
-                                                    <button
-                                                        type="button"
-                                                        className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full border border-border bg-background hover:bg-accent hover:text-accent-foreground text-sm font-medium transition-colors"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation()
-                                                            copyDhikr(dhikr.zekr)
-                                                        }}
-                                                        style={{
-                                                            fontSize: '0.9rem',
-                                                        }}
-                                                    >
-                                                        <i className="fas fa-copy" />
-                                                        <span>نسخ</span>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                )
-                            })}
-                        </div>
-                    </div>
-                </div>
+                            </div>
+                            <div className="h-1 bg-[hsl(var(--muted))]">
+                                <div className="h-full bg-[hsl(var(--primary))] motion-safe:transition-all"
+                                    style={{ width: `${100 * (1 - count / dhikr.repeat)}%` }} />
+                            </div>
+                        </article>
+                    )
+                })}
             </div>
 
             <FloatingToast
@@ -382,6 +247,6 @@ export function AdhkarDisplay({ config, prefix }: AdhkarDisplayProps) {
                 onClose={handleCloseAdhkarToast}
                 autoCloseMs={3000}
             />
-        </div>
+        </section>
     )
 }

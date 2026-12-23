@@ -1,9 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { ArrowRight, Bed, Bell, BookOpen, Heart, MoonStar, Sunrise } from "lucide-react"
+import { Bed, Bell, BookOpen, Heart, MoonStar, Sunrise } from "lucide-react"
 import { PrayerBeads, ShortcutCard, type Navigate } from "@/components/navigation-shortcuts"
-import { Button } from "@/components/ui/button"
 import { AdhkarDisplay } from "@/components/adhkar/adhkar-display"
 import { morningAdhkarConfig } from "@/components/adhkar/morning-adhkar-data"
 import { eveningAdhkarConfig } from "@/components/adhkar/evening-adhkar-data"
@@ -33,17 +32,8 @@ export function AdhkarList({ navigate }: { navigate: Navigate }) {
     const selected = categories.find(category => category.id === selectedAdhkar)
     if (selected) {
         return (
-            <div className="py-4">
-                <div className="text-center mb-6">
-                    <h2 className="text-2xl font-bold gradient-text mb-2">الأذكار اليومية</h2>
-                    <p className="text-muted-foreground text-lg">تقرّب إلى الله بذكره في كل وقت</p>
-                </div>
-                <Button onClick={() => navigate("adhkar-list")} variant="outline" className="rounded-full mb-4">
-                    <ArrowRight aria-hidden="true" />
-                    رجوع للأذكار
-                </Button>
-                <AdhkarDisplay key={selected.id} config={selected.config} prefix={`${selected.id}-adhkar`} />
-            </div>
+            <AdhkarDisplay key={selected.id} config={selected.config} prefix={`${selected.id}-adhkar`}
+                onBack={() => navigate("adhkar-list")} />
         )
     }
 
