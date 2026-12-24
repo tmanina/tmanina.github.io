@@ -76,7 +76,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="طمأنينة" />
-        <link rel="apple-touch-icon" href="/icon-192x192.png" />
+        <link rel="apple-touch-icon" href="/launcher-192.png" />
 
         {/* Favicon */}
         <link rel="icon" href="/favicon.ico?v=25" sizes="16x16 32x32 48x48 64x64" />
