@@ -56,6 +56,13 @@ export default function RootLayout({
           referrerPolicy="no-referrer"
         />
 
+        {/* Capture the one-shot install event even before React hydrates. */}
+        <script dangerouslySetInnerHTML={{ __html: `
+          window.addEventListener("beforeinstallprompt", function (event) {
+            event.preventDefault()
+            window.tmaninaInstall = event
+          }, { once: true })
+        ` }} />
         {/* PWA Manifest */}
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#f0f6fa" id="theme-color-meta" />
@@ -72,7 +79,7 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/icon-192x192.png" />
 
         {/* Favicon */}
-        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="icon" href="/favicon.ico?v=25" sizes="16x16 32x32 48x48 64x64" />
       </head>
 
       <body className={`${cairo.variable} ${amiri.variable} flex flex-col min-h-screen`} style={{ fontFamily: "var(--font-cairo), Arial, sans-serif" }}>

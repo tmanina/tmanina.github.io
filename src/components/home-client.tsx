@@ -6,6 +6,8 @@ import { ChartNoAxesCombined, ChevronLeft } from "lucide-react"
 import { DailyShortcuts } from "@/components/navigation-shortcuts"
 import dynamic from "next/dynamic"
 import { Header } from "@/components/header"
+import { InstallPrompt, useInstallation } from "@/components/install-prompt"
+import { SplashScreen } from "@/components/splash-screen"
 import { BottomNav } from "@/components/bottom-nav"
 import { DhikrCounter } from "@/components/dhikr-counter"
 import { TasbihCircle } from "@/components/tasbih-circle"
@@ -26,8 +28,6 @@ const RamadanBanner = dynamic(() => import("@/components/ramadan-banner").then(m
 const RamadanPage = dynamic(() => import("@/components/ramadan-page").then(m => m.RamadanPage), { loading: L })
 const AdhkarReminders = dynamic(() => import("@/components/adhkar-reminders").then(m => m.AdhkarReminders), { loading: L })
 const NextPrayerWidget = dynamic(() => import("@/components/next-prayer-widget").then(m => m.NextPrayerWidget), { loading: L })
-const InstallPrompt = dynamic(() => import("@/components/install-prompt").then(m => m.InstallPrompt), { loading: () => null })
-const SplashScreen = dynamic(() => import("@/components/splash-screen").then(m => m.SplashScreen), { loading: () => null })
 const HadithSearch = dynamic(() => import("@/components/hadith-search").then(m => m.HadithSearch), { loading: () => null })
 const UpdateNotification = dynamic(() => import("@/components/update-notification").then(m => m.UpdateNotification), { loading: () => null })
 const PrayerTakbirWatcher = dynamic(() => import("@/components/prayer-takbir-watcher").then(m => m.PrayerTakbirWatcher), { loading: () => null })
@@ -37,6 +37,8 @@ function L() {
 }
 
 export function HomeClient() {
+  const install = useInstallation()
+  const [installFromMenu, setInstallFromMenu] = React.useState(false)
   const [showSplash, setShowSplash] = React.useState(true)
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -144,13 +146,6 @@ export function HomeClient() {
   }, [randomAyahs])
 
   React.useEffect(() => {
-    const safetyTimer = setTimeout(() => {
-      setShowSplash(false)
-    }, 2000)
-    return () => clearTimeout(safetyTimer)
-  }, [])
-
-  React.useEffect(() => {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').then((registration) => {
         setInterval(() => {
@@ -232,7 +227,9 @@ export function HomeClient() {
         }}>
           <RadioProvider>
           <MiniRadioPlayer hideWhenIdle={compact} />
-          <BottomNav activeTab={currentTab} onTabChange={setActiveTab} hasLibraryBadge={showLibraryBadge} />
+          <BottomNav onInstall={install.phase === "standalone" ? undefined : () => { setInstallFromMenu(true); install.show() }}
+            installLabel={install.phase === "installed" ? "فتح التطبيق" : install.phase === "installing" ? "جاري التثبيت…" : "تثبيت التطبيق"}
+            activeTab={currentTab} onTabChange={setActiveTab} hasLibraryBadge={showLibraryBadge} />
 
           <div className="tab-content" hidden={moreOpen}>
             {activeTab === "home" && (
@@ -350,7 +347,7 @@ export function HomeClient() {
         </div>
       </main>
 
-      <InstallPrompt />
+      {install.visible && (currentTab === "home" || (currentTab === "more" && installFromMenu)) && <InstallPrompt install={install} />}
     </div>
   )
 }

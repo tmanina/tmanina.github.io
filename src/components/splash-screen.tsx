@@ -18,9 +18,10 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
   }, [onFinish])
 
   React.useEffect(() => {
-    // Mark splash as seen on first visit
-    const seen = localStorage.getItem("splashSeen")
-    if (seen === "true") {
+    let seen = false
+    try { seen = localStorage.getItem("splashSeen") === "true" }
+    catch { /* Storage may be disabled. The splash must still finish. */ }
+    if (seen) {
       onFinishRef.current()
       return
     }
@@ -28,13 +29,13 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
     // Start exit animation slightly before the total duration
     const exitTimer = setTimeout(() => {
       setIsExiting(true)
-    }, 1500)
+    }, 1200)
 
     // Complete and unmount
     const finishTimer = setTimeout(() => {
-      localStorage.setItem("splashSeen", "true")
+      try { localStorage.setItem("splashSeen", "true") } catch { /* Private browsing */ }
       onFinishRef.current()
-    }, 2000)
+    }, 1500)
 
     return () => {
       clearTimeout(exitTimer)

@@ -5,9 +5,6 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { MoreShortcuts, type Navigate } from "@/components/navigation-shortcuts"
 import { Home, BookOpen, Clock, LibraryBig, LayoutGrid } from "lucide-react"
-import { FloatingToast } from "@/components/floating-toast"
-import type { ToastVariant } from "@/components/floating-toast"
-
 interface NavItem {
   id: string
   label: string
@@ -26,92 +23,14 @@ interface BottomNavProps {
   activeTab: string
   onTabChange: Navigate
   hasLibraryBadge?: boolean
+  onInstall?: () => void
+  installLabel: string
 }
 
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>
-  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform?: string }>
-}
-
-export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: BottomNavProps) {
-  const [toastMsg, setToastMsg] = React.useState<string>("")
-  const [toastVariant, setToastVariant] = React.useState<ToastVariant>("info")
-  const [toastVisible, setToastVisible] = React.useState(false)
-  const [deferredInstallPrompt, setDeferredInstallPrompt] = React.useState<BeforeInstallPromptEvent | null>(null)
-  const [isInstalled, setIsInstalled] = React.useState(false)
-
-  const showToast = (message: string, variant: ToastVariant = "info") => {
-    setToastMsg(message)
-    setToastVariant(variant)
-    setToastVisible(true)
-  }
-
-  React.useEffect(() => {
-    if (typeof window === "undefined") return
-
-    const standalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      ("standalone" in window.navigator && window.navigator.standalone === true)
-
-    setIsInstalled(standalone)
-
-    const handleBeforeInstallPrompt = (event: Event) => {
-      event.preventDefault()
-      setDeferredInstallPrompt(event as BeforeInstallPromptEvent)
-    }
-
-    const handleAppInstalled = () => {
-      setIsInstalled(true)
-      setDeferredInstallPrompt(null)
-      showToast("تم تثبيت التطبيق بنجاح.", "success")
-    }
-
-    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt)
-    window.addEventListener("appinstalled", handleAppInstalled)
-
-    return () => {
-      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt)
-      window.removeEventListener("appinstalled", handleAppInstalled)
-    }
-  }, [])
-
-  const handleInstallClick = async () => {
-    if (isInstalled) {
-      showToast("التطبيق مثبت بالفعل على جهازك.", "success")
-      return
-    }
-
-    if (deferredInstallPrompt) {
-      try {
-        await deferredInstallPrompt.prompt()
-        const choice = await deferredInstallPrompt.userChoice
-        setDeferredInstallPrompt(null)
-
-        if (choice.outcome === "accepted") {
-          showToast("جاري تثبيت التطبيق على جهازك.", "success")
-        } else {
-          showToast("تم إلغاء تثبيت التطبيق.", "info")
-        }
-      } catch {
-        showToast("تعذر فتح نافذة التثبيت الآن. جرّب من قائمة المتصفح.", "warning")
-      }
-      return
-    }
-
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
-    const isAndroid = /Android/.test(navigator.userAgent)
-    if (isIOS) {
-      showToast("على iPhone/iPad لا يسمح Safari بالتثبيت التلقائي:\n1. اضغط زر المشاركة ⬆️\n2. اختر إضافة إلى الشاشة الرئيسية\n3. اضغط إضافة", "info")
-    } else if (isAndroid) {
-      showToast("إذا لم تظهر نافذة التثبيت، افتح قائمة Chrome ⋮ ثم اختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.", "info")
-    } else {
-      showToast("إذا لم تظهر نافذة التثبيت، استخدم أيقونة التثبيت في شريط العنوان أو قائمة المتصفح.", "info")
-    }
-  }
-
+export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false, onInstall, installLabel }: BottomNavProps) {
   return (
     <>
-      {activeTab === "more" && <MoreShortcuts navigate={onTabChange} onInstall={handleInstallClick} />}
+      {activeTab === "more" && <MoreShortcuts navigate={onTabChange} onInstall={onInstall} installLabel={installLabel} />}
       <nav
         className="bottom-nav fixed bottom-0 left-0 right-0 z-[9999] bg-card"
         style={{
@@ -160,14 +79,6 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false }: B
           })}
         </div>
       </nav>
-
-      <FloatingToast
-        message={toastMsg}
-        variant={toastVariant}
-        isVisible={toastVisible}
-        onClose={() => setToastVisible(false)}
-        autoCloseMs={12000}
-      />
     </>
   )
 }
