@@ -1,23 +1,28 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { ArrowRight, Bookmark, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, List, Search, Settings2, Trash2, X } from "lucide-react"
+import { ArrowRight, Bookmark, BookOpen, ChevronLeft, ChevronRight, Download, ExternalLink, Heart, List, Search, Settings2, Trash2, X } from "lucide-react"
 import { FloatingToast, type ToastVariant } from "@/components/floating-toast"
 import { ar, books, clean, downloadStore, indexOfChapters, marker, parsePages, source, type Edition, type Page } from "./books"
+import { hadiths, explanationTitle, hadithLabel, type Hadith } from "./hadith"
+import { Tools } from "./tools"
+import { reference } from "./page-share"
 import s from "./reading.module.css"
 
 const views = { chapters: "الفهرس", search: "البحث", marks: "العلامات", options: "إعدادات القراءة" }
 type View = keyof typeof views
-type Prefs = { position: number; marks: number[]; size: number; color: "paper" | "night" | "white" }
+type Prefs = { item?: number; favorites: number[]; position: number; marks: number[]; size: number; color: "paper" | "night" | "white" }
 
 function readPrefs(key: string, total: number): Prefs {
-  const defaults: Prefs = { position: 1, marks: [], size: 24, color: document.documentElement.classList.contains("dark") ? "night" : "paper" }
+  const defaults: Prefs = { position: 11, item: 0, favorites: [], marks: [], size: 24, color: document.documentElement.classList.contains("dark") ? "night" : "paper" }
   try {
     const data = JSON.parse(localStorage.getItem(key) || "null")
     const valid = (n: number) => Number.isInteger(n) && n >= 1 && n <= total
     if (!data || !valid(data.position)) return defaults
     return {
       position: data.position,
+      item: Number.isInteger(data.item) ? data.item : undefined,
+      favorites: Array.isArray(data.favorites) ? data.favorites.filter((i: number) => valid(i + 1)) : [],
       marks: Array.isArray(data.marks) ? data.marks.filter(valid) : [],
       size: Number.isInteger(data.size) && data.size >= 18 && data.size <= 36 ? data.size : 24,
       color: ["paper", "night", "white"].includes(data.color) ? data.color : defaults.color,
@@ -25,8 +30,8 @@ function readPrefs(key: string, total: number): Prefs {
   } catch { return defaults }
 }
 
-function reference(page: Page) {
-  return [page.part && "ج " + ar(Number(page.part)), page.printed ? "ص " + ar(page.printed) : "موضع " + ar(page.id)].filter(Boolean).join(" · ")
+function previewText(page: Page) {
+  return page.body.find(line => line.length > 30 && !line.startsWith("data:image/") && !line.startsWith("[")) || page.title
 }
 
 // Locate the result in normalized text, then show the original, vocalized passage.
@@ -59,10 +64,12 @@ export default function Reader({ book, close }: { book: Edition; close: () => vo
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [panel, setPanel] = useState<View>()
+  const [browsePages, setBrowsePages] = useState(false)
   const [query, setQuery] = useState("")
   const [limit, setLimit] = useState(40)
   const [folded, setFolded] = useState(false)
-  const [preview, setPreview] = useState(false)
+  const [browseHadith, setBrowseHadith] = useState(false)
+  const [originalItem, setOriginalItem] = useState<number>()
   const [jump, setJump] = useState("")
   const [confirm, setConfirm] = useState(false)
   const [toast, setToast] = useState<{message: string; variant: ToastVariant}>()
@@ -71,12 +78,24 @@ export default function Reader({ book, close }: { book: Edition; close: () => vo
   const background = useRef<HTMLDivElement>(null)
   const file = useRef<Blob | undefined>(undefined)
   const current = prefs.position
-  const page = pages[current - 1]
-  const next = pages[current]
-  const marked = prefs.marks.includes(current)
+  const items = useMemo(() => hadiths(pages, book), [pages, book])
+  const nearest = useMemo(() => {
+    const exact = items.findIndex(h => h.id === current)
+    if (exact >= 0) return exact
+    const containing = items.findIndex(h => h.id < current && h.end >= current)
+    if (containing >= 0) return containing
+    const later = items.findIndex(h => h.id > current)
+    return later >= 0 ? later : items.length - 1
+  }, [items, current])
+  const index = prefs.item ?? nearest
+  const item = items[index]?.id === current ? items[index] : undefined
+  const page = item || pages[current - 1]
+  const step = item ? index + 1 : current
+  const total = item ? items.length : meta.count
+  const marked = item ? prefs.favorites.includes(index) : prefs.marks.includes(current)
   const hasPrintedTitle = page?.body.slice(0, 2).some(line => clean(line) === clean(page.title))
-  const divider = book === 9260 && page ? page.body.findIndex(marker) : -1
-  const canPreview = book === 9260 && next && marker(next.body[0] || "")
+  const divider = !item && book === 9260 && page ? page.body.findIndex(marker) : -1
+  const explanation = item?.explanation ?? (divider >= 0 ? page.body.slice(divider + 1) : [])
   const notify = (message: string, variant: ToastVariant = "success") => setToast({ message, variant })
 
   useEffect(() => {
@@ -122,17 +141,39 @@ export default function Reader({ book, close }: { book: Edition; close: () => vo
     catch { notify("تعذّر حفظ إعدادات القراءة على الجهاز.", "warning") }
   }
 
-  function go(n: number) {
+  function go(n: number, selected?: number) {
     if (!Number.isInteger(n) || n < 1 || n > pages.length) {
       notify("أدخل رقمًا بين ١ و" + ar(pages.length), "warning")
       return
     }
-    update({ position: n })
+    update({ position: n, item: selected ?? -1 })
     setFolded(false)
-    setPreview(false)
     setPanel(undefined)
     setJump("")
     area.current?.scrollTo(0, 0)
+  }
+
+  function openItem(i: number) {
+    if (items[i]) go(items[i].id, i)
+  }
+
+  function jumpTo() {
+    const number = Number(jump.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632)))
+    if (!browseHadith) return go(number)
+    const matches = items.filter(h => h.number === ar(number))
+    if (!matches.length) return notify("الرقم غير موجود في ترقيم هذه الطبعة.", "warning")
+    if (matches.length > 1) {
+      setQuery(ar(number))
+      setLimit(40)
+      return
+    }
+    openItem(items.indexOf(matches[0]))
+  }
+
+  function turn(delta: number) {
+    if (step + delta < 1 || step + delta > total) return
+    if (item) openItem(index + delta)
+    else go(current + delta)
   }
 
   async function save() {
@@ -148,24 +189,37 @@ export default function Reader({ book, close }: { book: Edition; close: () => vo
   }
 
   const chapters = useMemo(() => indexOfChapters(pages), [pages])
-  const searching = panel === "search"
-  const searchIndex = useMemo(() => searching ? pages.map(p =>
-    clean([p.title, ...p.body, ...p.notes].filter(t => !t.startsWith("data:image/")).join(" "))) : [], [pages, searching])
+  const searching = panel === "search" || (panel === "chapters" && !!query.trim())
   const term = clean(query)
-  const results = useMemo(() => {
-    if (panel === "marks") return pages.filter(p => prefs.marks.includes(p.id))
-    if (panel === "search") return term ? pages.filter((_, i) => searchIndex[i].includes(term)) : []
-    return chapters
-  }, [panel, term, searchIndex, pages, prefs.marks, chapters])
+  const listItems = (panel === "search" && !!item) || (panel === "chapters" && browseHadith)
+  const candidates: (Page | Hadith)[] = listItems ? items : pages
+  const searchIndex = useMemo(() => searching ? candidates.map(p =>
+    clean([p.title, ...p.body, ...p.notes, ...("explanation" in p ? p.explanation : [])]
+      .filter(t => !t.startsWith("data:image/")).join(" "))) : [], [candidates, searching])
+  const results = useMemo<(Page | Hadith)[]>(() => {
+    if (panel === "marks") return [...items.filter((_, i) => prefs.favorites.includes(i)), ...pages.filter(p => prefs.marks.includes(p.id))]
+    if (listItems && /^\d+$/.test(term)) return items.filter(h => h.number === ar(Number(term)))
+    if (term && searching) return candidates.filter((_, i) => searchIndex[i].includes(term))
+    return panel === "search" || browsePages || listItems ? candidates : chapters
+  }, [panel, term, searching, searchIndex, pages, items, prefs.marks, prefs.favorites, chapters, browsePages, listItems, candidates])
 
   function show(view?: View) {
+    setJump("")
     setPanel(view)
+    setBrowseHadith(!!item)
+    setBrowsePages(false)
+    setQuery("")
     setConfirm(false)
     setLimit(40)
   }
 
-  function bookmark() {
-    update({ marks: marked ? prefs.marks.filter(n => n !== current) : [...prefs.marks, current] })
+  function bookmark(id = current, selected = -1) {
+    if (selected >= 0) {
+      const saved = prefs.favorites
+      update({ favorites: saved.includes(selected) ? saved.filter(n => n !== selected) : [...saved, selected] })
+      return
+    }
+    update({ marks: prefs.marks.includes(id) ? prefs.marks.filter(n => n !== id) : [...prefs.marks, id] })
   }
 
   return (
@@ -173,8 +227,8 @@ export default function Reader({ book, close }: { book: Edition; close: () => vo
       onCancel={e => { e.preventDefault(); if (panel) show(); else close() }}
       onKeyDown={e => {
         if (panel || !page || e.target instanceof HTMLInputElement) return
-        if (e.key === "ArrowLeft" && next) go(current + 1)
-        if (e.key === "ArrowRight" && current > 1) go(current - 1)
+        if (e.key === "ArrowLeft") turn(1)
+        if (e.key === "ArrowRight") turn(-1)
       }}>
       <div className={s.layout} ref={background}>
         <div className={s.bar}>
@@ -186,56 +240,55 @@ export default function Reader({ book, close }: { book: Edition; close: () => vo
           <button disabled={!page} aria-label="البحث في الكتاب" onClick={() => show("search")}><Search /></button>
           <button aria-label="إعدادات القراءة" onClick={() => show("options")}><Settings2 /></button>
         </div>
-        <div className={s.scroll} ref={area} key={current}>
+        <div className={s.scroll} ref={area} key={current + ":" + index}>
           {!page ? <div className="p-8 text-center" role="status">
             {failed ? <>تعذّر فتح الكتاب. <button onClick={() => setAttempt(v => v + 1)}>إعادة المحاولة</button></> : "جارٍ تجهيز الكتاب…"}
           </div> : <article className={s.page}>
-            <div className={s.kicker}><span>{reference(page)}</span>
-              <button aria-label="حفظ علامة" aria-pressed={marked} onClick={bookmark}><Bookmark fill={marked ? "currentColor" : "none"} /></button>
+            <Tools item={item} book={book} page={page} size={prefs.size} resize={size => update({ size })}
+              marked={marked} bookmark={() => bookmark(current, item ? index : -1)} notify={notify} />
+            <div className={s.kicker}>
+              <span>{item ? hadithLabel(item) : meta.subtitle}</span>
+              <button className={s.switchMode} onClick={() => {
+                  if (item) { setOriginalItem(index); go(current) }
+                  else openItem(originalItem !== undefined && items[originalItem]?.id === current ? originalItem : nearest)
+                }}>
+                {item ? "الصفحة الأصلية" : "قراءة بالأحاديث"}
+              </button>
+              <a target="_blank" rel="noopener noreferrer" href={source(book, current)}>{reference(page)} <ExternalLink /></a>
             </div>
-            {(current === 1 || !hasPrintedTitle) && <h3>{current === 1 ? meta.title : page.title || meta.title}</h3>}
-            {current === 1 && <button className={s.toggle} onClick={() => go(11)}>
+            {current === 1 && <button className={s.toggle} onClick={() => openItem(0)}>
               الانتقال إلى أول حديث <ChevronLeft />
             </button>}
-            <div className={s.ornament} aria-hidden>✧</div>
             <div className={s.body} style={{ fontSize: prefs.size }}>
-              {page.body.join("").trim() ? <Paragraphs lines={divider < 0 ? page.body : page.body.slice(0, divider)} /> :
-                <p className="text-center text-base">لا يوجد نص في هذا الموضع من المصدر.</p>}
-              {divider >= 0 && <>
-                <button className={s.toggle} aria-expanded={!folded} onClick={() => setFolded(!folded)}>
-                  {folded ? "إظهار الشرح" : "إخفاء الشرح"}
+              <section className={s.paperCard} data-matn={book === 2348 || divider > 0 || !!item}>
+                {(current === 1 || !hasPrintedTitle) && <h3>{current === 1 ? meta.title : page.title || meta.title}</h3>}
+                {page.body.join("").trim() ? <Paragraphs lines={divider < 0 ? page.body : page.body.slice(0, divider)} /> :
+                  <p className="text-center text-base">لا يوجد نص في هذا الموضع من المصدر.</p>}
+                {page.notes.length > 0 && <aside className={s.notes}><Paragraphs lines={page.notes} /></aside>}
+              </section>
+              {(explanation.length > 0 || divider >= 0) && <section className={s.paperCard}>
+                <button className={s.disclosure} aria-expanded={!folded} onClick={() => setFolded(!folded)}>
+                  <BookOpen aria-hidden /> <b aria-hidden>{item ? "الشرح" : page.body[divider]}</b> <span>{folded ? "إظهار الشرح" : "إخفاء الشرح"}</span>
                 </button>
-                {!folded && <div className={s.commentary}><Paragraphs lines={page.body.slice(divider)} /></div>}
-              </>}
-              {page.notes.length > 0 && <aside className={s.notes}><Paragraphs lines={page.notes} /></aside>}
-              {canPreview && <>
-                <button className={s.toggle} aria-expanded={preview} onClick={() => setPreview(!preview)}>
-                  {preview ? "إخفاء الشرح" : "عرض بداية الشرح"} · {reference(next)}
-                </button>
-                {preview && <div className={s.commentary}>
-                  <Paragraphs lines={next.body} />
-                  <button className={s.toggle} onClick={() => go(next.id)}>فتح صفحة الشرح</button>
+                {!folded && <div className={s.commentary}>
+                  {item && item.group.length > 1 && <div className={s.shared}>{explanationTitle(item)}</div>}
+                  <Paragraphs lines={explanation} />
                 </div>}
-              </>}
+              </section>}
             </div>
             <div className={s.links}>
               <a target="_blank" rel="noopener noreferrer" href={source(book, current)}>المكتبة الشاملة <ExternalLink /></a>
-              <button onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText([meta.title, reference(page), ...page.body.filter(line => !line.startsWith("data:image/")), ...page.notes, source(book, current)].join("\n"))
-                  notify("نُسخت الصفحة مع رابط المصدر.")
-                } catch { notify("تعذّر النسخ. يمكنك تحديد النص يدويًا.", "warning") }
-              }}><Copy /> نسخ الصفحة</button>
+              <span>الموضع {ar(current)}{item && item.end > current ? " – " + ar(item.end) : ""}</span>
             </div>
           </article>}
         </div>
         <div className={s.footer}>
-          <div className={s.progress}><div style={{ width: (100 * current / meta.count) + "%" }} /></div>
+          <div className={s.progress}><div style={{ width: (100 * step / total) + "%" }} /></div>
           <div className={s.bar}>
-            <button aria-label="السابق" disabled={!page || current === 1} onClick={() => go(current - 1)}><ChevronRight /></button>
-            <button disabled={!page} className="flex-1" onClick={() => show("chapters")}><List />الفهرس <span>{ar(current)} من {ar(meta.count)}</span></button>
+            <button aria-label={item ? "الحديث السابق" : "السابق"} disabled={!page || step === 1} onClick={() => turn(-1)}><ChevronRight /><span className={s.turn}>{item ? "الحديث السابق" : "السابق"}</span></button>
+            <button disabled={!page} className="flex-1" onClick={() => show("chapters")}><List />الفهرس <span>{item ? (item.number ? hadithLabel(item) : "غير مرقّم") : ar(step) + " من " + ar(total)}</span></button>
             <button disabled={!page} aria-label="العلامات" onClick={() => show("marks")}><Bookmark /></button>
-            <button aria-label="التالي" disabled={!next} onClick={() => go(current + 1)}><ChevronLeft /></button>
+            <button aria-label={item ? "الحديث التالي" : "التالي"} disabled={!page || step === total} onClick={() => turn(1)}><span className={s.turn}>{item ? "الحديث التالي" : "التالي"}</span><ChevronLeft /></button>
           </div>
         </div>
       </div>
@@ -265,27 +318,55 @@ export default function Reader({ book, close }: { book: Edition; close: () => vo
             </button>
             {confirm && <button onClick={() => setConfirm(false)}>إلغاء</button>}
           </div> : <>
-            {panel === "search" && <input type="search" autoFocus className={s.input} placeholder="ابحث في النص والعناوين" aria-label="عبارة البحث"
+            {panel !== "marks" && <input type="search" autoFocus={panel === "search"} className={s.input} placeholder="ابحث في الأبواب ونصوص الكتاب…" aria-label="عبارة البحث"
               value={query} onChange={e => { setQuery(e.target.value); setLimit(40) }} />}
-            {panel === "chapters" && <form className={s.jump} onSubmit={e => { e.preventDefault(); go(Number(jump.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632)))) }}>
-              <input className={s.input} aria-label="رقم الموضع" inputMode="numeric" value={jump} onChange={e => setJump(e.target.value)}
-                placeholder={`موضع الشاملة من ١ إلى ${ar(meta.count)}`} />
+            {panel === "chapters" && <form className={s.jump} onSubmit={e => { e.preventDefault(); jumpTo() }}>
+              <input className={s.input} aria-label={browseHadith ? "رقم الحديث" : "رقم الموضع"} inputMode="numeric" value={jump} onChange={e => setJump(e.target.value)}
+                placeholder={browseHadith ? "رقم الحديث في هذه الطبعة" : `موضع الشاملة من ١ إلى ${ar(meta.count)}`} />
               <button>انتقال</button>
             </form>}
-            <div className={s.results}>
-              {panel === "chapters" && <button onClick={() => go(11)}>بداية الأحاديث · إنما الأعمال بالنيات</button>}
-              <p className="text-sm">{panel === "search" && !term ? "اكتب كلمة أو عبارة للبحث في الكتاب" :
-                panel === "marks" && !results.length ? "احفظ علامة من أعلى الصفحة للرجوع إليها هنا." : `عدد النتائج · ${ar(results.length)}`}</p>
+            {panel === "chapters" && !term && <div className={s.tabs}>
+              <button aria-pressed={!browsePages && !browseHadith} onClick={() => { setJump(""); setBrowseHadith(false); setBrowsePages(false); setLimit(40) }}>الأبواب</button>
+              <button aria-pressed={browseHadith} onClick={() => { setJump(""); setBrowseHadith(true); setBrowsePages(false); setLimit(40) }}>الأحاديث</button>
+              <button aria-pressed={browsePages} onClick={() => { setJump(""); setBrowseHadith(false); setBrowsePages(true); setLimit(40) }}>كل المواضع</button>
+            </div>}
+            <div className={s.results} key={String(browsePages) + String(browseHadith) + term}>
+              {panel !== "marks" && !term && page && <button className={s.resume} onClick={() => setPanel(undefined)}>
+                <Bookmark fill="currentColor" />
+                <span>استكمال القراءة · {reference(page)}<small>{previewText(page)}</small></span>
+                <b>استكمال</b>
+              </button>}
+              {panel === "chapters" && !term && !browsePages && !browseHadith &&
+                <button className={s.first} onClick={() => openItem(0)}>بداية الأحاديث · إنما الأعمال بالنيات <ChevronLeft /></button>}
+              <p>{panel === "marks" && !results.length ? "اضغط على القلب بجوار أي موضع لحفظه هنا." :
+                !results.length ? "لم نجد نتائج. جرّب عبارة أقصر." : `عدد النتائج · ${ar(results.length)}`}</p>
               {results.slice(0, limit).map(p => {
-                const line = panel === "search" && [...p.body, ...p.notes].find(t => !t.startsWith("data:image/") && clean(t).includes(term))
-                const snippet = line && excerpt(line, term)
-                return <button key={p.id} onClick={() => go(p.id)}>
-                  <span className="block text-xs">{reference(p)} · الموضع {ar(p.id)}</span>
-                  <strong>{p.title || meta.title}</strong>
-                  {snippet && <span className="line-clamp-2 text-sm">{snippet}</span>}
-                </button>
+                const h = "explanation" in p ? p : undefined
+                const selected = h ? items.indexOf(h) : -1
+                const active = h ? item === h : !item && p.id === current
+                const label = h ? hadithLabel(h) : "الموضع " + ar(p.id)
+                const line = term && [...p.body, ...p.notes, ...(h?.explanation || [])].find(t => !t.startsWith("data:image/") && clean(t).includes(term))
+                const snippet = line ? excerpt(line, term) : previewText(p)
+                const favorite = h ? prefs.favorites.includes(selected) : prefs.marks.includes(p.id)
+                return <div key={p.id + ":" + selected} className={s.result} data-current={active}>
+                  <button className={s.open} aria-label={`${p.title} · ${label}`} onClick={() => h ? openItem(selected) : go(p.id)}>
+                    <span>{h ? h.number || "•" : ar(p.id)}</span>
+                    <span>
+                      <strong>{p.title || meta.title}</strong>
+                      {snippet !== p.title && <small>{snippet}</small>}
+                      <span className={s.tags}>
+                        {active && <b>آخر موضع</b>}
+                        <b>{reference(p)}</b>
+                        {book === 9260 && (h ? h.explanation.length > 0 : p.body.some(marker)) && <b><BookOpen />الشرح</b>}
+                      </span>
+                    </span>
+                  </button>
+                  <button aria-label={`علامة · ${label}`} aria-pressed={favorite} onClick={() => bookmark(p.id, selected)}>
+                    <Heart fill={favorite ? "currentColor" : "none"} />
+                  </button>
+                </div>
               })}
-              {results.length > limit && <button onClick={() => setLimit(limit + 60)}>عرض المزيد</button>}
+              {results.length > limit && <button className={s.toggle} onClick={() => setLimit(limit + 60)}>عرض المزيد</button>}
             </div>
           </>}
         </section>
