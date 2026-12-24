@@ -5,6 +5,7 @@ import {
     ArrowRight, BookMarked, BookOpen, BookOpenText, ChevronLeft, Flower, HandHeart, Headphones,
     Layers, Podcast, Radio, ScrollText, ShieldPlus, Sprout, Tv, Users, Video, type LucideIcon,
 } from "lucide-react"
+import { RiyadShelf } from "@/components/riyad/shelf"
 import { IconTile, type IconTone } from "@/components/navigation-shortcuts"
 import { useTextMushaf } from "@/components/quran-reader/use-text-mushaf"
 import { Button } from "@/components/ui/button"
@@ -237,9 +238,10 @@ export function MediaPage() {
                         <div>
                             <h2 className="text-2xl font-bold text-[hsl(var(--primary))]">المكتبة الإسلامية</h2>
                             <p className="mt-1 text-sm text-muted-foreground">{online === false
-                                ? "أنت غير متصل بالإنترنت. يمكنك تصفّح الفهرس وفتح الأقسام عند عودة الاتصال."
+                                ? "أنت غير متصل بالإنترنت. يمكنك تصفّح الفهرس وقراءة الكتب المحفوظة."
                                 : "محتوى إسلامي متنوع لإثراء معرفتك"}</p>
                         </div>
+                        <RiyadShelf online={online} />
                         {libraryGroups.map(group => (
                             <section key={group.heading}>
                                 <h3 className="mb-2.5 text-lg font-bold">{group.heading}</h3>
