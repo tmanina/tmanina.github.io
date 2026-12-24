@@ -83,7 +83,7 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href={isTesting ? "/testing/icon-192.png" : "/icon-192x192.png"} />
 
         {/* Favicon */}
-        <link rel="icon" href={isTesting ? "/testing/icon-192.png" : "/favicon.ico"} sizes="any" />
+        <link rel="icon" href={isTesting ? "/testing/icon-192.png" : "/favicon.ico?v=25"} sizes={isTesting ? "192x192" : "16x16 32x32 48x48 64x64"} />
       </head>
 
       <body className={`${cairo.variable} ${amiri.variable} flex flex-col min-h-screen`} style={{ fontFamily: "var(--font-cairo), Arial, sans-serif" }}>

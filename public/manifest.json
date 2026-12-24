@@ -1,12 +1,20 @@
 {
-    "name": "طمأنينة - تطبيق الأذكار",
+    "name": "طمأنينة",
     "short_name": "طمأنينة",
     "description": "تطبيقك الشامل للأذكار، مواقيت الصلاة، والتقويم الإسلامي. تقرّب إلى الله بالأذكار والعبادات في مكان واحد.",
+    "id": "/",
+    "related_applications": [
+        {
+            "platform": "webapp",
+            "url": "https://tmanina.github.io/manifest.json",
+            "id": "https://tmanina.github.io/"
+        }
+    ],
     "start_url": "/",
     "scope": "/",
     "display": "standalone",
-    "background_color": "#f0f6fa",
-    "theme_color": "#f0f6fa",
+    "background_color": "#365f84",
+    "theme_color": "#365f84",
     "orientation": "portrait",
     "dir": "rtl",
     "lang": "ar",

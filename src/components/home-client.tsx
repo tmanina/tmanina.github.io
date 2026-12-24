@@ -7,6 +7,7 @@ import { DailyShortcuts } from "@/components/navigation-shortcuts"
 import dynamic from "next/dynamic"
 import { Header } from "@/components/header"
 import { InstallPrompt, useInstallation } from "@/components/install-prompt"
+import { SplashScreen } from "@/components/splash-screen"
 import { BottomNav } from "@/components/bottom-nav"
 import { DhikrCounter } from "@/components/dhikr-counter"
 import { TasbihCircle } from "@/components/tasbih-circle"
@@ -27,7 +28,6 @@ const RamadanBanner = dynamic(() => import("@/components/ramadan-banner").then(m
 const RamadanPage = dynamic(() => import("@/components/ramadan-page").then(m => m.RamadanPage), { loading: L })
 const AdhkarReminders = dynamic(() => import("@/components/adhkar-reminders").then(m => m.AdhkarReminders), { loading: L })
 const NextPrayerWidget = dynamic(() => import("@/components/next-prayer-widget").then(m => m.NextPrayerWidget), { loading: L })
-const SplashScreen = dynamic(() => import("@/components/splash-screen").then(m => m.SplashScreen), { loading: () => null })
 const HadithSearch = dynamic(() => import("@/components/hadith-search").then(m => m.HadithSearch), { loading: () => null })
 const UpdateNotification = dynamic(() => import("@/components/update-notification").then(m => m.UpdateNotification), { loading: () => null })
 const PrayerTakbirWatcher = dynamic(() => import("@/components/prayer-takbir-watcher").then(m => m.PrayerTakbirWatcher), { loading: () => null })
@@ -144,13 +144,6 @@ export function HomeClient() {
     setCurrentAyah(randomAyahs[Math.floor(Math.random() * randomAyahs.length)])
     setShowAIFirst(Math.random() > 0.5)
   }, [randomAyahs])
-
-  React.useEffect(() => {
-    const safetyTimer = setTimeout(() => {
-      setShowSplash(false)
-    }, 2000)
-    return () => clearTimeout(safetyTimer)
-  }, [])
 
   React.useEffect(() => {
     if ('serviceWorker' in navigator) {
