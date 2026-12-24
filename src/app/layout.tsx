@@ -26,6 +26,7 @@ const isTesting = process.env.CF_PAGES_BRANCH === "testing"
 const appName = isTesting ? "طمأنينة TEST" : "طمأنينة"
 
 export const metadata: Metadata = {
+  robots: isTesting ? { index: false, follow: false } : undefined,
   title: isTesting ? appName : "طمأنينة - رفيقك الروحاني",
   description: "تطبيقك الشامل للأذكار، مواقيت الصلاة، والتقويم الإسلامي. تقرّب إلى الله بالأذكار والعبادات في مكان واحد.",
   keywords: ["أذكار", "صلاة", "تقويم إسلامي", "قرآن", "دعاء", "تسبيح"],
