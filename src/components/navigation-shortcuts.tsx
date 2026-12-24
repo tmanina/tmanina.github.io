@@ -132,7 +132,7 @@ export function ShortcutCard({ label, description, icon, tone, onClick, row, cla
   )
 }
 
-export function MoreShortcuts({ navigate, onInstall }: { navigate: Navigate; onInstall: () => void }) {
+export function MoreShortcuts({ navigate, onInstall, installLabel }: { navigate: Navigate; onInstall?: () => void; installLabel: string }) {
   return (
     <section className="more-shortcuts">
       <ShortcutCard {...activity} onClick={() => navigate(activity.tab)} row className="w-full border-border bg-[var(--tint)] py-3.5 dark:border-[var(--action)] dark:bg-[#0a0906]" />
@@ -146,10 +146,12 @@ export function MoreShortcuts({ navigate, onInstall }: { navigate: Navigate; onI
         <button type="button" onClick={() => navigate("share")} className="flex min-h-11 items-center gap-2 hover:text-foreground">
           <Share2 size={16} /> مشاركة التطبيق
         </button>
-        <span className="h-4 border-s border-border" />
-        <button type="button" onClick={onInstall} className="flex min-h-11 items-center gap-2 hover:text-foreground">
-          <Download size={16} /> تثبيت التطبيق
-        </button>
+        {onInstall && <>
+          <span className="h-4 border-s border-border" />
+          <button type="button" onClick={onInstall} className="flex min-h-11 items-center gap-2 hover:text-foreground">
+            <Download size={16} /> {installLabel}
+          </button>
+        </>}
       </div>
     </section>
   )

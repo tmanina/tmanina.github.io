@@ -24,5 +24,12 @@
       "purpose": "any maskable"
     }
   ],
-  "id": "/tmanina-test"
+  "id": "/tmanina-test",
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://tmanina-test.pages.dev/testing/manifest.json",
+      "id": "https://tmanina-test.pages.dev/tmanina-test"
+    }
+  ]
 }

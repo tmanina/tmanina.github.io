@@ -60,6 +60,13 @@ export default function RootLayout({
           referrerPolicy="no-referrer"
         />
 
+        {/* Capture the one-shot install event even before React hydrates. */}
+        <script dangerouslySetInnerHTML={{ __html: `
+          window.addEventListener("beforeinstallprompt", function (event) {
+            event.preventDefault()
+            window.tmaninaInstall = event
+          }, { once: true })
+        ` }} />
         {/* PWA Manifest */}
         <link rel="manifest" href={isTesting ? "/testing/manifest.json" : "/manifest.json"} />
         <meta name="theme-color" content="#f0f6fa" id="theme-color-meta" />
