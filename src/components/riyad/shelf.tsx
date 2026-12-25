@@ -2,18 +2,43 @@
 
 import { useEffect, useState } from "react"
 import dynamic from "next/dynamic"
-import { ArrowLeft, CircleCheck } from "lucide-react"
-import { books, downloadStore, type Edition } from "./books"
+import { ArrowLeft, CircleCheck, Heart } from "lucide-react"
+import { ar, books, downloadStore, type Edition } from "./books"
 import s from "./reading.module.css"
 
 const Reader = dynamic(() => import("./reader"), { ssr: false })
 
+function readSavedFavoriteCount(book: Edition): number {
+  if (typeof window === "undefined") return 0
+  try {
+    const raw = window.localStorage.getItem(`tmanina.reader.${book}.v1`)
+    if (!raw) return 0
+    const data = JSON.parse(raw)
+    if (!data || typeof data !== "object") return 0
+    const favCount = Array.isArray(data.favoriteKeys)
+      ? data.favoriteKeys.length
+      : Array.isArray(data.favorites)
+        ? data.favorites.length
+        : 0
+    const marksCount = Array.isArray(data.marks) ? data.marks.length : 0
+    return favCount + marksCount
+  } catch {
+    return 0
+  }
+}
+
 export function RiyadShelf({ online }: { online: boolean | null }) {
-  const [active, setActive] = useState<Edition>()
+  const [active, setActive] = useState<{ book: Edition; initialPanel?: "marks" }>()
   const [saved, setSaved] = useState<Edition[]>([])
+  const [favCounts, setFavCounts] = useState<Record<Edition, number>>({ 9260: 0, 2348: 0 })
+
   useEffect(() => {
     if (active) return
     let current = true
+    setFavCounts({
+      9260: readSavedFavoriteCount(9260),
+      2348: readSavedFavoriteCount(2348),
+    })
     Promise.all(([9260, 2348] as const).map(async id => {
       const file = await downloadStore(id, "get").catch(() => undefined)
       return file ? [id] : []
@@ -27,25 +52,60 @@ export function RiyadShelf({ online }: { online: boolean | null }) {
         <span className="rounded-full bg-[var(--tint)] px-2.5 py-1 text-xs text-[hsl(var(--primary))]">تجريبي</span>
       </h3>
       <div className="grid gap-3 md:grid-cols-2">
-        {([9260, 2348] as const).map(id => (
-          <button key={id} type="button" className={s.book} disabled={online === false && !saved.includes(id)}
-            onClick={() => setActive(id)}>
-            <span aria-hidden className={s.cover} data-blue={id === 9260}>
-              <span>✧</span>{id === 9260 && <small>شرح</small>}رياض<br />الصالحين<span>✧</span>
-            </span>
-            <span className="flex min-w-0 flex-col items-start gap-1">
-              <span className="text-sm font-bold text-[hsl(var(--primary))]">{books[id].subtitle}</span>
-              <strong className="text-lg leading-7">{books[id].title}</strong>
-              <span className="text-sm leading-6 text-[hsl(var(--muted-foreground))]">{books[id].author}</span>
-              <span className="mt-1 flex items-center gap-2 text-sm font-bold text-[hsl(var(--primary))]">
-                {saved.includes(id) ? <><CircleCheck size={16} /> محفوظ للقراءة</> : online === false ? "يحتاج اتصالًا" : "فتح الكتاب"}
-                <ArrowLeft size={16} />
+        {([9260, 2348] as const).map(id => {
+          const disabled = online === false && !saved.includes(id)
+          const count = favCounts[id]
+          return (
+            <div
+              key={id}
+              role="button"
+              tabIndex={disabled ? -1 : 0}
+              aria-disabled={disabled}
+              className={`${s.book} ${disabled ? "pointer-events-none opacity-70" : "cursor-pointer"}`}
+              onClick={() => !disabled && setActive({ book: id })}
+              onKeyDown={(e) => {
+                if (!disabled && (e.key === "Enter" || e.key === " ")) {
+                  e.preventDefault()
+                  setActive({ book: id })
+                }
+              }}
+            >
+              <span aria-hidden className={s.cover} data-blue={id === 9260}>
+                <span>✧</span>{id === 9260 && <small>شرح</small>}رياض<br />الصالحين<span>✧</span>
               </span>
-            </span>
-          </button>
-        ))}
+              <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                <span className="text-sm font-bold text-[hsl(var(--primary))]">{books[id].subtitle}</span>
+                <strong className="text-lg leading-7">{books[id].title}</strong>
+                <span className="text-sm leading-6 text-[hsl(var(--muted-foreground))]">{books[id].author}</span>
+                <span className="mt-1 flex flex-wrap items-center gap-2 text-sm font-bold text-[hsl(var(--primary))]">
+                  {saved.includes(id) ? <><CircleCheck size={16} /> محفوظ للقراءة</> : online === false ? "يحتاج اتصالًا" : "فتح الكتاب"}
+                  <ArrowLeft size={16} />
+                </span>
+                {count > 0 && !disabled && (
+                  <button
+                    type="button"
+                    className={s.shelfFav}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setActive({ book: id, initialPanel: "marks" })
+                    }}
+                  >
+                    <Heart size={14} fill="currentColor" />
+                    <span>المفضلة ({ar(count)})</span>
+                  </button>
+                )}
+              </span>
+            </div>
+          )
+        })}
       </div>
-      {active && <Reader book={active} close={() => setActive(undefined)} />}
+      {active && (
+        <Reader
+          book={active.book}
+          initialPanel={active.initialPanel}
+          close={() => setActive(undefined)}
+        />
+      )}
     </section>
   )
 }

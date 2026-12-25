@@ -4,14 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowRight, Bookmark, BookOpen, ChevronLeft, ChevronRight, Download, ExternalLink, Heart, List, Search, Settings2, Trash2, X } from "lucide-react"
 import { FloatingToast, type ToastVariant } from "@/components/floating-toast"
 import { ar, books, clean, downloadStore, indexOfChapters, marker, parsePages, source, type Edition, type Page } from "./books"
-import { hadiths, explanationTitle, hadithLabel, type Hadith } from "./hadith"
+import { hadiths, explanationTitle, hadithLabel, resolveFavoriteKeys, type Hadith } from "./hadith"
 import { Tools } from "./tools"
 import { reference } from "./page-share"
 import s from "./reading.module.css"
 
-const views = { chapters: "الفهرس", search: "البحث", marks: "العلامات", options: "إعدادات القراءة" }
+const views = { chapters: "الفهرس", search: "البحث", marks: "المفضلة والعلامات", options: "إعدادات القراءة" }
 type View = keyof typeof views
-type Prefs = { item?: number; favorites: number[]; position: number; marks: number[]; size: number; color: "paper" | "night" | "white" }
+type Prefs = { item?: number; favorites: number[]; favoriteKeys?: string[]; position: number; marks: number[]; size: number; color: "paper" | "night" | "white" }
 
 function readPrefs(key: string, total: number): Prefs {
   const defaults: Prefs = { position: 11, item: 0, favorites: [], marks: [], size: 24, color: document.documentElement.classList.contains("dark") ? "night" : "paper" }
@@ -23,6 +23,7 @@ function readPrefs(key: string, total: number): Prefs {
       position: data.position,
       item: Number.isInteger(data.item) ? data.item : undefined,
       favorites: Array.isArray(data.favorites) ? data.favorites.filter((i: number) => valid(i + 1)) : [],
+      favoriteKeys: Array.isArray(data.favoriteKeys) ? data.favoriteKeys.filter((k: unknown): k is string => typeof k === "string" && /^\d+:\d+$/.test(k)) : undefined,
       marks: Array.isArray(data.marks) ? data.marks.filter(valid) : [],
       size: Number.isInteger(data.size) && data.size >= 18 && data.size <= 36 ? data.size : 24,
       color: ["paper", "night", "white"].includes(data.color) ? data.color : defaults.color,
@@ -54,7 +55,7 @@ function Paragraphs({ lines }: { lines: string[] }) {
   ))}</>
 }
 
-export default function Reader({ book, close }: { book: Edition; close: () => void }) {
+export default function Reader({ book, close, initialPanel }: { book: Edition; close: () => void; initialPanel?: View }) {
   const meta = books[book]
   const key = "tmanina.reader." + book + ".v1"
   const [prefs, setPrefs] = useState(() => readPrefs(key, meta.count))
@@ -63,7 +64,7 @@ export default function Reader({ book, close }: { book: Edition; close: () => vo
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const [panel, setPanel] = useState<View>()
+  const [panel, setPanel] = useState<View | undefined>(initialPanel)
   const [browsePages, setBrowsePages] = useState(false)
   const [query, setQuery] = useState("")
   const [limit, setLimit] = useState(40)
@@ -92,11 +93,25 @@ export default function Reader({ book, close }: { book: Edition; close: () => vo
   const page = item || pages[current - 1]
   const step = item ? index + 1 : current
   const total = item ? items.length : meta.count
-  const marked = item ? prefs.favorites.includes(index) : prefs.marks.includes(current)
+  const resolvedFavKeys = useMemo(
+    () => resolveFavoriteKeys(items, prefs.favoriteKeys, prefs.favorites),
+    [items, prefs.favoriteKeys, prefs.favorites]
+  )
+  const totalSaved = (items.length ? resolvedFavKeys.length : (prefs.favoriteKeys?.length ?? prefs.favorites.length)) + prefs.marks.length
+  const marked = item ? resolvedFavKeys.includes(item.key) : prefs.marks.includes(current)
   const hasPrintedTitle = page?.body.slice(0, 2).some(line => clean(line) === clean(page.title))
   const divider = !item && book === 9260 && page ? page.body.findIndex(marker) : -1
   const explanation = item?.explanation ?? (divider >= 0 ? page.body.slice(divider + 1) : [])
   const notify = (message: string, variant: ToastVariant = "success") => setToast({ message, variant })
+
+  // One-time silent migration from legacy index-based favorites to stable `<pageId>:<occ>` keys
+  useEffect(() => {
+    if (!items.length || prefs.favoriteKeys !== undefined || !prefs.favorites.length) return
+    const migrated = resolveFavoriteKeys(items, undefined, prefs.favorites)
+    const next = { ...prefs, favoriteKeys: migrated }
+    setPrefs(next)
+    try { localStorage.setItem(key, JSON.stringify(next)) } catch { /* ignore */ }
+  }, [items, key, prefs])
 
   useEffect(() => {
     const modal = dialog.current!
@@ -197,11 +212,14 @@ export default function Reader({ book, close }: { book: Edition; close: () => vo
     clean([p.title, ...p.body, ...p.notes, ...("explanation" in p ? p.explanation : [])]
       .filter(t => !t.startsWith("data:image/")).join(" "))) : [], [candidates, searching])
   const results = useMemo<(Page | Hadith)[]>(() => {
-    if (panel === "marks") return [...items.filter((_, i) => prefs.favorites.includes(i)), ...pages.filter(p => prefs.marks.includes(p.id))]
+    if (panel === "marks") {
+      const favKeySet = new Set(resolvedFavKeys)
+      return [...items.filter(h => favKeySet.has(h.key)), ...pages.filter(p => prefs.marks.includes(p.id))]
+    }
     if (listItems && /^\d+$/.test(term)) return items.filter(h => h.number === ar(Number(term)))
     if (term && searching) return candidates.filter((_, i) => searchIndex[i].includes(term))
     return panel === "search" || browsePages || listItems ? candidates : chapters
-  }, [panel, term, searching, searchIndex, pages, items, prefs.marks, prefs.favorites, chapters, browsePages, listItems, candidates])
+  }, [panel, term, searching, searchIndex, pages, items, prefs.marks, resolvedFavKeys, chapters, browsePages, listItems, candidates])
 
   function show(view?: View) {
     setJump("")
@@ -214,12 +232,20 @@ export default function Reader({ book, close }: { book: Edition; close: () => vo
   }
 
   function bookmark(id = current, selected = -1) {
-    if (selected >= 0) {
-      const saved = prefs.favorites
-      update({ favorites: saved.includes(selected) ? saved.filter(n => n !== selected) : [...saved, selected] })
+    if (selected >= 0 && items[selected]) {
+      const targetKey = items[selected].key
+      const exists = resolvedFavKeys.includes(targetKey)
+      const nextKeys = exists ? resolvedFavKeys.filter(k => k !== targetKey) : [...resolvedFavKeys, targetKey]
+      const keySet = new Set(nextKeys)
+      // Keep legacy numeric indices mirrored for safe rollback compatibility
+      const nextLegacy = items.reduce<number[]>((acc, h, idx) => (keySet.has(h.key) ? [...acc, idx] : acc), [])
+      update({ favoriteKeys: nextKeys, favorites: nextLegacy })
+      notify(exists ? "تمت إزالة الحديث من المفضلة." : "تم حفظ الحديث في المفضلة — افتح زر «المفضلة» بالأسفل لعرضه.")
       return
     }
-    update({ marks: prefs.marks.includes(id) ? prefs.marks.filter(n => n !== id) : [...prefs.marks, id] })
+    const exists = prefs.marks.includes(id)
+    update({ marks: exists ? prefs.marks.filter(n => n !== id) : [...prefs.marks, id] })
+    notify(exists ? "تمت إزالة الموضع من المفضلة." : "تم حفظ الموضع في المفضلة — افتح زر «المفضلة» بالأسفل لعرضه.")
   }
 
   return (
@@ -287,7 +313,17 @@ export default function Reader({ book, close }: { book: Edition; close: () => vo
           <div className={s.bar}>
             <button aria-label={item ? "الحديث السابق" : "السابق"} disabled={!page || step === 1} onClick={() => turn(-1)}><ChevronRight /><span className={s.turn}>{item ? "الحديث السابق" : "السابق"}</span></button>
             <button disabled={!page} className="flex-1" onClick={() => show("chapters")}><List />الفهرس <span>{item ? (item.number ? hadithLabel(item) : "غير مرقّم") : ar(step) + " من " + ar(total)}</span></button>
-            <button disabled={!page} aria-label="العلامات" onClick={() => show("marks")}><Bookmark /></button>
+            <button
+              disabled={!page}
+              className={s.favBtn}
+              data-has={totalSaved > 0}
+              aria-label={totalSaved > 0 ? `المفضلة والعلامات (${ar(totalSaved)})` : "المفضلة والعلامات"}
+              onClick={() => show("marks")}
+            >
+              <Heart fill={totalSaved > 0 ? "currentColor" : "none"} />
+              <span className={s.favLabel}>المفضلة</span>
+              {totalSaved > 0 && <span className={s.favBadge}><span>{ar(totalSaved)}</span></span>}
+            </button>
             <button aria-label={item ? "الحديث التالي" : "التالي"} disabled={!page || step === total} onClick={() => turn(1)}><span className={s.turn}>{item ? "الحديث التالي" : "التالي"}</span><ChevronLeft /></button>
           </div>
         </div>
@@ -338,7 +374,7 @@ export default function Reader({ book, close }: { book: Edition; close: () => vo
               </button>}
               {panel === "chapters" && !term && !browsePages && !browseHadith &&
                 <button className={s.first} onClick={() => openItem(0)}>بداية الأحاديث · إنما الأعمال بالنيات <ChevronLeft /></button>}
-              <p>{panel === "marks" && !results.length ? "اضغط على القلب بجوار أي موضع لحفظه هنا." :
+              <p>{panel === "marks" && !results.length ? "لم تحفظ أحاديث في المفضلة بعد — اضغط على أيقونة القلب ❤️ بجانب أي حديث أو موضع ليظهر هنا." :
                 !results.length ? "لم نجد نتائج. جرّب عبارة أقصر." : `عدد النتائج · ${ar(results.length)}`}</p>
               {results.slice(0, limit).map(p => {
                 const h = "explanation" in p ? p : undefined
@@ -347,7 +383,7 @@ export default function Reader({ book, close }: { book: Edition; close: () => vo
                 const label = h ? hadithLabel(h) : "الموضع " + ar(p.id)
                 const line = term && [...p.body, ...p.notes, ...(h?.explanation || [])].find(t => !t.startsWith("data:image/") && clean(t).includes(term))
                 const snippet = line ? excerpt(line, term) : previewText(p)
-                const favorite = h ? prefs.favorites.includes(selected) : prefs.marks.includes(p.id)
+                const favorite = h ? resolvedFavKeys.includes(h.key) : prefs.marks.includes(p.id)
                 return <div key={p.id + ":" + selected} className={s.result} data-current={active}>
                   <button className={s.open} aria-label={`${p.title} · ${label}`} onClick={() => h ? openItem(selected) : go(p.id)}>
                     <span>{h ? h.number || "•" : ar(p.id)}</span>
@@ -361,7 +397,7 @@ export default function Reader({ book, close }: { book: Edition; close: () => vo
                       </span>
                     </span>
                   </button>
-                  <button aria-label={`علامة · ${label}`} aria-pressed={favorite} onClick={() => bookmark(p.id, selected)}>
+                  <button className={s.heartBtn} aria-label={`مفضلة · ${label}`} aria-pressed={favorite} onClick={() => bookmark(p.id, selected)}>
                     <Heart fill={favorite ? "currentColor" : "none"} />
                   </button>
                 </div>

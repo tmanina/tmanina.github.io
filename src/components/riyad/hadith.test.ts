@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { ar, parsePages, type Edition } from "./books"
-import { hadiths } from "./hadith"
+import { hadiths, resolveFavoriteKeys } from "./hadith"
 import { pageText } from "./page-share"
 
 function load(book: Edition) {
@@ -42,5 +42,19 @@ describe("Reading by narration", () => {
     expect(text[201].end).toBe(247)
     expect(text[201].body.at(-1)).toContain("رواه البخاري")
     expect(text[679].body[0]).toContain("ابن عمر")
+  })
+
+  it("assigns unique stable keys per narration and migrates legacy index favorites safely", () => {
+    const keys9260 = items.map(h => h.key)
+    expect(new Set(keys9260).size).toBe(items.length)
+    const [a, b] = items.filter(h => h.id === 1889)
+    expect(a.key).toBe("1889:0")
+    expect(b.key).toBe("1889:1")
+
+    // Migrates legacy index-based favorites to stable keys
+    const idxA = items.indexOf(a)
+    expect(resolveFavoriteKeys(items, undefined, [0, idxA, 999999])).toEqual([items[0].key, "1889:0"])
+    // Prefers already-migrated stable keys and drops invalid ones
+    expect(resolveFavoriteKeys(items, ["1889:1", "99999:0", "1889:1"], [0])).toEqual(["1889:1"])
   })
 })
