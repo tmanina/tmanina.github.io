@@ -1,6 +1,8 @@
 import { ar, marker, type Edition, type Page } from "./books"
 
 export type Hadith = Page & {
+  /** Stable edition-local key: `<shamelaPageId>:<occurrenceOnPage>` (immune to index shifts). */
+  key: string
   number: string
   explanation: string[]
   group: string[]
@@ -16,12 +18,18 @@ const commentary = new Set([
   "3501:2", "3525:2", "3566:1", "3572:2", "3591:0", "3636:1", "3639:3",
 ])
 
-function entry(page: Page, number: string, body: string[]): Hadith {
-  return { ...page, number, body, notes: [], explanation: [], group: [], end: page.id }
+function entry(page: Page, number: string, body: string[], occurrence: number): Hadith {
+  return { ...page, key: `${page.id}:${occurrence}`, number, body, notes: [], explanation: [], group: [], end: page.id }
 }
 
 export function hadiths(pages: Page[], book: Edition): Hadith[] {
   const result: Hadith[] = []
+  const pageOcc = new Map<number, number>()
+  const nextOcc = (pageId: number) => {
+    const n = pageOcc.get(pageId) ?? 0
+    pageOcc.set(pageId, n + 1)
+    return n
+  }
   if (book === 2348) {
     for (const page of pages) {
       const start = page.body.findIndex(t => /^[٠-٩]+ - (?!باب|كتاب|كتَاب)/.test(t))
@@ -35,7 +43,7 @@ export function hadiths(pages: Page[], book: Edition): Hadith[] {
         continue
       }
       const body = page.body.slice(start, page.id === 2107 ? 2 : undefined)
-      result.push(entry(page, body[0].split(" ")[0], body))
+      result.push(entry(page, body[0].split(" ")[0], body, nextOcc(page.id)))
     }
     return result
   }
@@ -66,7 +74,7 @@ export function hadiths(pages: Page[], book: Edition): Hadith[] {
           unnumbered.has(key) || line.startsWith("التاسع: عن عمر")) {
           if (explaining) pending = []
           explaining = false
-          const item = entry(page, number, [line])
+          const item = entry(page, number, [line], nextOcc(page.id))
           pending.push(item)
           result.push(item)
           continue
@@ -107,4 +115,25 @@ export function explanationTitle(item: Hadith) {
 
 export function hadithLabel(item: Hadith) {
   return item.number ? "حديث " + item.number : "حديث غير مرقّم · موضع " + ar(item.id)
+}
+
+/**
+ * Migrates legacy index-based `favorites` to stable `<pageId>:<occ>` keys once.
+ * If `favoriteKeys` already exists, returns deduplicated valid keys only.
+ */
+export function resolveFavoriteKeys(
+  items: Hadith[],
+  favoriteKeys: string[] | undefined,
+  legacyFavorites: number[]
+): string[] {
+  const validKeys = new Set(items.map(h => h.key))
+  if (Array.isArray(favoriteKeys)) {
+    return Array.from(new Set(favoriteKeys.filter(k => validKeys.has(k))))
+  }
+  const migrated: string[] = []
+  for (const idx of legacyFavorites) {
+    const h = items[idx]
+    if (h && !migrated.includes(h.key)) migrated.push(h.key)
+  }
+  return migrated
 }

@@ -68,7 +68,16 @@ export function Tools({ book, page, item, size, resize, marked, bookmark, notify
       <button aria-label="تكبير الخط" disabled={size >= 36} onClick={() => resize(size + 1)}><Plus /></button>
     </div>
     <div>
-      <button aria-label="حفظ علامة" aria-pressed={marked} onClick={bookmark}><Heart fill={marked ? "currentColor" : "none"} /></button>
+      <button
+        className={s.heartBtn}
+        aria-label={marked ? "إزالة من المفضلة" : "حفظ في المفضلة"}
+        title={marked ? "محفوظ في المفضلة (اضغط للإزالة)" : "حفظ في المفضلة"}
+        aria-pressed={marked}
+        onClick={bookmark}
+      >
+        <Heart fill={marked ? "currentColor" : "none"} />
+        <span className={s.favLabel}>{marked ? "في المفضلة" : "مفضلة"}</span>
+      </button>
       <button aria-label={item ? "نسخ المتن" : "نسخ الصفحة"} disabled={busy} onClick={() => share("copy")}><Copy /></button>
       <div ref={menu}>
         <button aria-label={item ? "مشاركة الحديث" : "مشاركة الصفحة"} disabled={busy} aria-expanded={open} onClick={() => { setTextOptions(false); setOpen(!open) }}>
