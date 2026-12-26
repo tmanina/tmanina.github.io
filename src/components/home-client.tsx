@@ -48,7 +48,8 @@ export function HomeClient() {
   const [moreOpen, setMoreOpen] = React.useState(false)
   const [target, setTarget] = React.useState<"reminders" | "hadith-search" | null>(null)
   const currentTab = moreOpen ? "more" : activeTab
-  const compact = moreOpen || (activeTab === "adhkar-list" && !sectionId) || activeTab === "qibla"
+  const compact = moreOpen || (activeTab === "adhkar-list" && !sectionId) || activeTab === "qibla" ||
+    (activeTab === "media" && sectionId === "live")
   const [showLibraryBadge, setShowLibraryBadge] = React.useState(false)
   React.useEffect(() => {
     const key = 'libraryUpdatesBadge_v2'
