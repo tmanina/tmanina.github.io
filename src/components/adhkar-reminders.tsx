@@ -66,13 +66,17 @@ function checkMissedViaSW(settings: ReminderSettings) {
   })
 }
 
-function showReminder(title: string, body: string) {
-  if (typeof Notification === "undefined" || Notification.permission !== "granted") return
-  new Notification(title, {
-    body,
-    icon: "/icon-192x192.png",
-    badge: "/icon-192x192.png",
-  })
+async function showReminder(title: string, body: string) {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return false
+  const options = { body, icon: "/icon-192x192.png", badge: "/icon-192x192.png" }
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration()
+    if (registration?.active) await registration.showNotification(title, options)
+    else new Notification(title, options)
+    return true
+  } catch {
+    return false
+  }
 }
 
 export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLElement> }) {
@@ -182,13 +186,12 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
         body: "إشعارات الخلفية لأذكار الصباح والمساء تعمل بنجاح حتى والتطبيق مغلق.",
         targetUrl: "/?view=adhkar-list&id=morning",
       })
-      if (!ok) {
-        showReminder("تذكير أذكار طمأنينة", "تم إرسال إشعار محلي تجريبي.")
+      if (ok) {
+        setToast({ message: "قبلت خدمة الإشعارات طلب الإرسال. راجع إشعارات جهازك.", variant: "success" })
+      } else {
+        setToast({ message: "تعذّر إرسال إشعار الخلفية. راجع الإنترنت وإذن الإشعارات ثم حاول تاني.", variant: "warning" })
+        void showReminder("تذكير أذكار طمأنينة", "تجربة محلية فقط. لم يتأكد إرسال إشعار الخلفية.")
       }
-      setToast({
-        message: ok ? "تم إرسال إشعار خلفية حقيقي لجهازك ✓" : "تم إرسال إشعار محلي تجريبي.",
-        variant: "success",
-      })
     } finally {
       setSendingTest(false)
     }

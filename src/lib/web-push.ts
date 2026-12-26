@@ -70,10 +70,19 @@ async function prepareSubscription(target: Target, create: boolean): Promise<Pus
   return sub
 }
 
+// Browser registration and push permission services can stall indefinitely.
+function bounded<T>(operation: Promise<T>, fallback: T, timeout: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>
+  const expiry = new Promise<T>(resolve => {
+    timer = setTimeout(() => resolve(fallback), timeout)
+  })
+  return Promise.race([operation, expiry]).finally(() => clearTimeout(timer))
+}
+
 let pending: Promise<PushSubscription | null> | undefined
 function getOrCreatePushSubscription(target: Target) {
   // Home and reminder components can start simultaneously.
-  pending ??= prepareSubscription(target, true).catch(() => null).finally(() => { pending = undefined })
+  pending ??= bounded(prepareSubscription(target, true), null, 10000).catch(() => null).finally(() => { pending = undefined })
   return pending
 }
 
@@ -150,8 +159,11 @@ export async function sendServerTestPush(options?: {
   if (!target) return false
   const subscription = await getOrCreatePushSubscription(target)
   if (!subscription) return false
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 10000)
   try {
     const res = await fetch(`${target.url}/test`, {
+      signal: controller.signal,
       method: "POST",
       redirect: "error",
       headers: { "Content-Type": "application/json" },
@@ -165,5 +177,7 @@ export async function sendServerTestPush(options?: {
     return res.ok
   } catch {
     return false
+  } finally {
+    clearTimeout(timer)
   }
 }

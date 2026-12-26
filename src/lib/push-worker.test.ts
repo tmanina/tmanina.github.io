@@ -1,4 +1,5 @@
-import { webcrypto } from "node:crypto"
+import config from "../../workers/tmanina-push-test/public.json"
+import { createECDH, randomBytes, webcrypto } from "node:crypto"
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest"
 import worker from "../../workers/tmanina-push-test/worker.js"
 
@@ -45,6 +46,28 @@ describe("TEST Worker isolation", () => {
     expect(kv.list).toHaveBeenCalledWith(expect.objectContaining({ prefix: "test:sub:" }))
     expect((await post("unsubscribe")).status).toBe(200)
     expect(kv.delete).toHaveBeenCalledWith(key)
+  })
+
+  it("sends via the supported manual redirect mode and rejects provider redirects", async () => {
+    const { env, post } = setup()
+    const server = createECDH("prime256v1")
+    const device = createECDH("prime256v1")
+    const original = config.publicKey
+    config.publicKey = server.generateKeys().toString("base64url")
+    env.VAPID_PRIVATE_KEY = Buffer.from(server.getPrivateKey().toString("hex").padStart(64, "0"), "hex").toString("base64url")
+    const keys = { p256dh: device.generateKeys().toString("base64url"), auth: randomBytes(16).toString("base64url") }
+    const provider = vi.fn().mockResolvedValueOnce(new Response(null, { status: 201 }))
+      .mockResolvedValueOnce(new Response(null, { status: 302 }))
+    vi.stubGlobal("fetch", provider)
+    try {
+      const send = () => post("test", testOrigin, { subscription: { endpoint, keys } })
+      expect((await send()).status).toBe(200)
+      expect(provider.mock.calls[0][1].redirect).toBe("manual")
+      expect((await send()).status).toBe(502)
+      expect(provider).toHaveBeenCalledTimes(2)
+    } finally {
+      config.publicKey = original
+    }
   })
 
   it("does not use production KV as a fallback", async () => {

@@ -169,7 +169,7 @@ async function sendWebPush(subscription, payloadObj, env) {
   const authorization = await createVapidAuthHeader(subscription.endpoint, env)
 
   const res = await fetch(subscription.endpoint, {
-    ...(env.TEST_PUSH === true ? { redirect: "error" } : {}),
+    ...(env.TEST_PUSH === true ? { redirect: "manual" } : {}),
     method: "POST",
     headers: {
       Authorization: authorization,

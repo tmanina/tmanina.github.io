@@ -34,6 +34,19 @@ describe("TEST web push", () => {
     await sendServerTestPush()
     expect(send.mock.calls.map(([path]) => path)).toEqual([url + "/unsubscribe", url + "/subscribe", url + "/test"])
   })
+  it("releases a stalled subscription and allows retry", async () => {
+    vi.useFakeTimers()
+    try {
+      getSubscription.mockReturnValueOnce(new Promise(() => {}))
+      const first = sendServerTestPush()
+      await vi.advanceTimersByTimeAsync(10001)
+      expect(await first).toBe(false)
+      expect(await sendServerTestPush()).toBe(true)
+      expect(send).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
   it("blocks mismatched builds before opening a subscription", async () => {
     document.documentElement.dataset.pushEnv = "production"
     await syncPushRemindersWithServer()
