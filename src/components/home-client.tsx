@@ -18,6 +18,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 const IslamicCalendar = dynamic(() => import("@/components/islamic-calendar").then(m => m.IslamicCalendar), { loading: () => <div className="w-8 h-8 border-4 border-border border-t-[hsl(var(--primary))] rounded-full animate-spin mx-auto mt-10" /> })
 const Dashboard = dynamic(() => import("@/components/dashboard").then(m => m.Dashboard), { loading: L })
 const PrayerTimes = dynamic(() => import("@/components/prayer-times").then(m => m.PrayerTimes), { loading: L })
+const QiblaCompass = dynamic(() => import("@/components/qibla-compass").then(m => m.QiblaCompass), { loading: L })
 const About = dynamic(() => import("@/components/about").then(m => m.About), { loading: L })
 const SharePage = dynamic(() => import("@/components/share-page").then(m => m.SharePage), { loading: L })
 const MediaPage = dynamic(() => import("@/components/media-page").then(m => m.MediaPage), { loading: L })
@@ -45,7 +46,7 @@ export function HomeClient() {
   const activeTab = searchParams.get("view") || "home"
   const sectionId = searchParams.get("id")
   const [moreOpen, setMoreOpen] = React.useState(false)
-  const [target, setTarget] = React.useState<"reminders" | "qibla" | "hadith-search" | null>(null)
+  const [target, setTarget] = React.useState<"reminders" | "hadith-search" | null>(null)
   const currentTab = moreOpen ? "more" : activeTab
   const compact = moreOpen || (activeTab === "adhkar-list" && !sectionId)
   const [showLibraryBadge, setShowLibraryBadge] = React.useState(false)
@@ -115,8 +116,8 @@ export function HomeClient() {
       return
     }
 
-    const shortcut = tab === "reminders" || tab === "qibla" || tab === "hadith-search" ? tab : null
-    const view = shortcut === "qibla" ? "prayer-times" : shortcut ? "home" : tab
+    const shortcut = tab === "reminders" || tab === "hadith-search" ? tab : null
+    const view = shortcut ? "home" : tab
     setTarget(shortcut)
     setMoreOpen(false)
     if (activeTab === view && sectionId === (id ?? null)) {
@@ -297,7 +298,13 @@ export function HomeClient() {
 
             {activeTab === "prayer-times" && (
               <div className="animate-fade-in">
-                <PrayerTimes country="EG" city="Cairo" qiblaRef={target === "qibla" ? focusShortcut : undefined} />
+                <PrayerTimes country="EG" city="Cairo" onOpenQibla={() => setActiveTab("qibla")} />
+              </div>
+            )}
+
+            {activeTab === "qibla" && (
+              <div className="animate-fade-in">
+                <QiblaCompass />
               </div>
             )}
 

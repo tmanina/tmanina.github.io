@@ -49,6 +49,7 @@ const cityOptions = Object.entries(egyptCities) as Array<[City, CityInfo]>
 
 interface PrayerTimesProps {
   qiblaRef?: React.Ref<HTMLDivElement>
+  onOpenQibla?: () => void
   country: string
   city: string
 }
@@ -122,7 +123,7 @@ const findNearestCity = (latitude: number, longitude: number): City => {
   ).city
 }
 
-export function PrayerTimes({ city, qiblaRef }: PrayerTimesProps) {
+export function PrayerTimes({ city, qiblaRef, onOpenQibla }: PrayerTimesProps) {
   const [currentTime, setCurrentTime] = React.useState(new Date())
   const [selectedCity, setSelectedCity] = React.useState<City>(() => {
     return getStoredCity() ?? resolveCity(city)
@@ -563,9 +564,20 @@ export function PrayerTimes({ city, qiblaRef }: PrayerTimesProps) {
               <p className="m-0 text-xs text-[hsl(var(--muted-foreground))]">من الشمال الجغرافي</p>
             </div>
           </div>
-          <span className="rounded-full bg-[var(--tint)] px-3 py-1 text-xs font-bold text-[var(--ink)] dark:bg-[hsl(var(--primary)/0.16)] dark:text-[hsl(var(--primary))]">
-            {cityData.name}
-          </span>
+          {onOpenQibla ? (
+            <button
+              type="button"
+              onClick={onOpenQibla}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--action)] px-3.5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:opacity-95 active:scale-95 dark:bg-[hsl(var(--primary))] dark:text-[#1c1608]"
+            >
+              <Compass className="size-3.5" aria-hidden="true" />
+              <span>البوصلة الحية</span>
+            </button>
+          ) : (
+            <span className="rounded-full bg-[var(--tint)] px-3 py-1 text-xs font-bold text-[var(--ink)] dark:bg-[hsl(var(--primary)/0.16)] dark:text-[hsl(var(--primary))]">
+              {cityData.name}
+            </span>
+          )}
         </div>
       </div>
 
