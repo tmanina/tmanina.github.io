@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { BellRing, Sun, Moon } from "lucide-react"
+import { BellRing, CheckCircle2, Moon, Send, ShieldCheck, Sun } from "lucide-react"
 import { FloatingToast } from "@/components/floating-toast"
 import type { ToastVariant } from "@/components/floating-toast"
 import { sendServerTestPush, syncPushRemindersWithServer } from "@/lib/web-push"
@@ -78,6 +78,7 @@ function showReminder(title: string, body: string) {
 export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLElement> }) {
   const [settings, setSettings] = React.useState<ReminderSettings>(() => loadSettings())
   const [permission, setPermission] = React.useState<NotificationPermission | "unsupported">("default")
+  const [sendingTest, setSendingTest] = React.useState(false)
   const [toast, setToast] = React.useState<{ message: string; variant: ToastVariant } | null>(null)
 
   React.useEffect(() => {
@@ -97,10 +98,9 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
   React.useEffect(() => {
     if (!settings.enabled || permission !== "granted") return
     const now = Date.now()
-    // Only check once per hour
     if (now - settings.lastChecked < 60 * 60 * 1000) return
     checkMissedViaSW(settings)
-    setSettings(prev => ({ ...prev, lastChecked: now }))
+    setSettings((prev) => ({ ...prev, lastChecked: now }))
   }, [permission, settings.enabled])
 
   // Client-side fallback timers (work while page is open)
@@ -163,257 +163,171 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
 
   const toggleEnabled = () => {
     if (permission !== "granted") {
-      requestPermission()
+      void requestPermission()
       return
     }
-    setSettings(prev => ({ ...prev, enabled: !prev.enabled }))
+    setSettings((prev) => ({ ...prev, enabled: !prev.enabled }))
   }
 
   const updateTime = (key: "morning" | "evening", value: string) => {
-    setSettings(prev => ({ ...prev, [key]: value }))
+    setSettings((prev) => ({ ...prev, [key]: value }))
+  }
+
+  const handleTestNotification = async () => {
+    if (sendingTest) return
+    setSendingTest(true)
+    try {
+      const ok = await sendServerTestPush({
+        title: "تذكير أذكار طمأنينة ☀️🌙",
+        body: "إشعارات الخلفية لأذكار الصباح والمساء تعمل بنجاح حتى والتطبيق مغلق.",
+        targetUrl: "/?view=adhkar-list&id=morning",
+      })
+      if (!ok) {
+        showReminder("تذكير أذكار طمأنينة", "تم إرسال إشعار محلي تجريبي.")
+      }
+      setToast({
+        message: ok ? "تم إرسال إشعار خلفية حقيقي لجهازك ✓" : "تم إرسال إشعار محلي تجريبي.",
+        variant: "success",
+      })
+    } finally {
+      setSendingTest(false)
+    }
   }
 
   return (
-    <section ref={sectionRef} tabIndex={-1} className="adhkar-card">
-      <style jsx>{`
-        .adhkar-card {
-          border-radius: 1rem;
-          overflow: hidden;
-          background: hsl(var(--card));
-          border: 1px solid hsl(var(--border));
-        }
-        .adhkar-header {
-          background: var(--tint);
-          padding: 0.85rem 1.1rem;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-        }
-        .adhkar-header-left {
-          display: flex;
-          align-items: center;
-          gap: 0.6rem;
-        }
-        .adhkar-icon-wrap {
-          width: 38px;
-          height: 38px;
-          border-radius: 10px;
-          background: hsl(var(--card));
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: hsl(var(--foreground));
-          font-size: 0.95rem;
-          flex-shrink: 0;
-        }
-        .adhkar-header-text h3 {
-          margin: 0;
-          font-size: 0.88rem;
-          font-weight: 700;
-          color: hsl(var(--foreground));
-        }
-        .adhkar-header-text p {
-          margin: 0;
-          font-size: 0.68rem;
-          color: hsl(var(--muted-foreground));
-        }
-        .adhkar-toggle-btn {
-          width: 44px;
-          height: 24px;
-          border-radius: 12px;
-          border: none;
-          cursor: pointer;
-          transition: background 0.3s ease;
-          background: hsl(var(--muted-foreground));
-          position: relative;
-          flex-shrink: 0;
-        }
-        .adhkar-toggle-btn.active {
-          background: var(--action);
-        }
-        .adhkar-toggle-knob {
-          position: absolute;
-          top: 3px;
-          left: 3px;
-          width: 18px;
-          height: 18px;
-          border-radius: 50%;
-          background: white;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.2);
-          transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-        .adhkar-toggle-btn:not(.active) .adhkar-toggle-knob {
-          background: white;
-        }
-        .adhkar-toggle-btn.active .adhkar-toggle-knob {
-          transform: translateX(20px);
-        }
-        .adhkar-body {
-          padding: 0.75rem 1.1rem 0.85rem;
-        }
-        .adhkar-times {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 0.5rem;
-        }
-        .adhkar-time-card {
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-          padding: 0.55rem 0.65rem;
-          border-radius: 0.65rem;
-          border: 1.5px solid hsl(var(--border));
-          background: hsl(var(--background));
-          transition: border-color 0.2s;
-        }
-        .adhkar-time-card:focus-within {
-          border-color: hsl(var(--primary));
-        }
-        .adhkar-time-info {
-          flex: 1;
-          min-width: 0;
-        }
-        .adhkar-time-label {
-          font-size: 0.62rem;
-          font-weight: 600;
-          color: hsl(var(--muted-foreground));
-          margin-bottom: 0.1rem;
-          line-height: 1;
-        }
-        .adhkar-time-input {
-          width: 100%;
-          border: none;
-          background: transparent;
-          font-size: 0.82rem;
-          font-weight: 700;
-          color: hsl(var(--foreground));
-          font-family: inherit;
-          padding: 0;
-          outline: none;
-          direction: ltr;
-          cursor: pointer;
-          line-height: 1.2;
-        }
-        .adhkar-time-input::-webkit-calendar-picker-indicator {
-          cursor: pointer;
-          opacity: 0.4;
-          transform: scale(0.8);
-        }
-        .adhkar-status {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 0.35rem;
-          margin-bottom: 0.5rem;
-          font-size: 0.65rem;
-          color: hsl(var(--muted-foreground));
-        }
-        .adhkar-status-dot {
-          width: 5px;
-          height: 5px;
-          border-radius: 50%;
-          background: hsl(var(--muted-foreground));
-        }
-        .adhkar-status.active {
-          color: hsl(var(--primary));
-        }
-        .adhkar-status.active .adhkar-status-dot {
-          background: hsl(var(--primary));
-          animation: pulse-dot 2s ease-in-out infinite;
-        }
-        @keyframes pulse-dot {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.4; }
-        }
-        .adhkar-unsupported {
-          margin-top: 0.4rem;
-          font-size: 0.65rem;
-          color: hsl(var(--destructive));
-          text-align: center;
-        }
-        @media (max-width: 360px) {
-          .adhkar-time-card { padding: 0.45rem 0.55rem; }
-          .adhkar-time-input { font-size: 0.78rem; }
-        }
-      `}</style>
-
-      <div className="adhkar-header">
-        <div className="adhkar-header-left">
-          <div className="adhkar-icon-wrap">
-            <BellRing size={21} className="text-[hsl(var(--primary))]" aria-hidden="true" />
+    <section
+      ref={sectionRef}
+      tabIndex={-1}
+      dir="rtl"
+      className="overflow-hidden rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-sm"
+    >
+      {/* Premium Header */}
+      <div className="flex items-center justify-between gap-3 bg-gradient-to-l from-[var(--tint)] via-[var(--tint)]/55 to-transparent px-4 py-4 sm:px-5 dark:from-[hsl(var(--primary)/0.16)] dark:to-transparent">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[hsl(var(--card))] text-[hsl(var(--primary))] shadow-sm ring-1 ring-[hsl(var(--border))]">
+            <BellRing size={21} aria-hidden="true" />
           </div>
-          <div className="adhkar-header-text">
-            <h3>تذكير الأذكار</h3>
-            <p>{settings.enabled ? "مفعل — إشعارات يومية" : "فعّل التذكير لأذكار الصباح والمساء"}</p>
+          <div className="min-w-0">
+            <h3 className="m-0 truncate text-base font-extrabold text-[hsl(var(--foreground))]">
+              تذكير الأذكار
+            </h3>
+            <p className="m-0 mt-0.5 truncate text-xs font-semibold text-[hsl(var(--muted-foreground))]">
+              {settings.enabled
+                ? "إشعارات يومية تلقائية للصباح والمساء"
+                : "فعّل التذكير ليصلك تنبيه وردك اليومي"}
+            </p>
           </div>
         </div>
+
+        {/* Premium Switch */}
         <button
           type="button"
+          role="switch"
+          aria-checked={settings.enabled}
           onClick={toggleEnabled}
-          className={`adhkar-toggle-btn ${settings.enabled ? "active" : ""}`}
           aria-label={settings.enabled ? "تعطيل التذكير" : "تفعيل التذكير"}
+          className={`relative inline-flex h-7 w-13 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors duration-300 ${
+            settings.enabled
+              ? "bg-[var(--action)] dark:bg-[hsl(var(--primary))]"
+              : "bg-[hsl(var(--muted-foreground)/0.35)]"
+          }`}
+          style={{ width: "52px" }}
         >
-          <span className="adhkar-toggle-knob" />
+          <span
+            className={`block size-5 rounded-full bg-white shadow-md transition-transform duration-300 ${
+              settings.enabled ? "-translate-x-6" : "translate-x-0"
+            }`}
+          />
         </button>
       </div>
 
-      <div className="adhkar-body">
-        <div className={`adhkar-status ${settings.enabled ? "active" : ""}`}>
-          <span className="adhkar-status-dot" />
-          {settings.enabled ? "التذكير مفعل (يعمل في الخلفية)" : "التذكير معطّل"}
+      {/* Body */}
+      <div className="space-y-4 p-4 sm:p-5">
+        {/* Live Status Pill + Test Button */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--background))]/70 px-3.5 py-2.5">
+          <div className="flex items-center gap-2 text-xs font-bold">
+            <span
+              className={`size-2 rounded-full ${
+                settings.enabled
+                  ? "bg-emerald-500 animate-pulse"
+                  : "bg-[hsl(var(--muted-foreground)/0.5)]"
+              }`}
+            />
+            <span className={settings.enabled ? "text-[hsl(var(--primary))]" : "text-[hsl(var(--muted-foreground))]"}>
+              {settings.enabled ? "التذكير مفعّل (يعمل في الخلفية)" : "التذكير متوقف حالياً"}
+            </span>
+          </div>
+
           {settings.enabled && permission === "granted" && (
             <button
               type="button"
-              onClick={async () => {
-                const ok = await sendServerTestPush({
-                  title: "تذكير أذكار طمأنينة ☀️🌙",
-                  body: "إشعارات الخلفية لأذكار الصباح والمساء تعمل بنجاح حتى والتطبيق مغلق.",
-                  targetUrl: "/?view=adhkar-list&id=morning",
-                })
-                if (!ok) {
-                  showReminder("تذكير أذكار طمأنينة", "تم إرسال إشعار محلي تجريبي.")
-                }
-                setToast({
-                  message: ok ? "تم إرسال إشعار خلفية حقيقي لجهازك ✓" : "تم إرسال إشعار محلي تجريبي.",
-                  variant: "success",
-                })
-              }}
-              className="ms-2 rounded-full border border-border bg-background px-2 py-0.5 text-[10px] font-bold text-[hsl(var(--primary))] hover:bg-[var(--tint)]"
+              disabled={sendingTest}
+              onClick={handleTestNotification}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[hsl(var(--primary)/0.35)] bg-[var(--tint)] px-3 py-1 text-xs font-extrabold text-[var(--ink)] transition hover:bg-[var(--action)] hover:text-white active:scale-95 disabled:opacity-60 dark:bg-[hsl(var(--primary)/0.18)] dark:text-[hsl(var(--primary))] dark:hover:bg-[hsl(var(--primary))] dark:hover:text-[#1c1608]"
             >
-              تجربة
+              <Send className="size-3" aria-hidden="true" />
+              <span>{sendingTest ? "جارٍ الإرسال..." : "تجربة الإشعار"}</span>
             </button>
           )}
         </div>
 
-        <div className="adhkar-times">
-          <div className="adhkar-time-card">
-            <Sun className="size-4 shrink-0" aria-hidden="true" />
-            <div className="adhkar-time-info">
-              <div className="adhkar-time-label">الصباح</div>
+        {/* Morning & Evening Time Pickers */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="group flex items-center gap-3 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] p-3.5 transition focus-within:border-[hsl(var(--primary))] focus-within:ring-2 focus-within:ring-[hsl(var(--primary)/0.18)]">
+            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+              <Sun className="size-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="block text-xs font-bold text-[hsl(var(--muted-foreground))]">
+                أذكار الصباح
+              </span>
               <input
                 type="time"
                 value={settings.morning}
                 onChange={(e) => updateTime("morning", e.target.value)}
-                className="adhkar-time-input"
+                aria-label="وقت تذكير أذكار الصباح"
+                className="mt-0.5 w-full cursor-pointer border-0 bg-transparent p-0 font-mono text-base font-extrabold text-[hsl(var(--foreground))] outline-none"
+                dir="ltr"
               />
             </div>
-          </div>
-          <div className="adhkar-time-card">
-            <Moon className="size-4 shrink-0" aria-hidden="true" />
-            <div className="adhkar-time-info">
-              <div className="adhkar-time-label">المساء</div>
+          </label>
+
+          <label className="group flex items-center gap-3 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] p-3.5 transition focus-within:border-[hsl(var(--primary))] focus-within:ring-2 focus-within:ring-[hsl(var(--primary)/0.18)]">
+            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--tint)] text-[var(--ink)] dark:bg-[hsl(var(--primary)/0.16)] dark:text-[hsl(var(--primary))]">
+              <Moon className="size-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="block text-xs font-bold text-[hsl(var(--muted-foreground))]">
+                أذكار المساء
+              </span>
               <input
                 type="time"
                 value={settings.evening}
                 onChange={(e) => updateTime("evening", e.target.value)}
-                className="adhkar-time-input"
+                aria-label="وقت تذكير أذكار المساء"
+                className="mt-0.5 w-full cursor-pointer border-0 bg-transparent p-0 font-mono text-base font-extrabold text-[hsl(var(--foreground))] outline-none"
+                dir="ltr"
               />
             </div>
-          </div>
+          </label>
         </div>
 
-        {permission === "unsupported" && (
-          <p className="adhkar-unsupported">متصفحك لا يدعم التنبيهات</p>
+        {/* Helpful Note / Unsupported Warning */}
+        {permission === "unsupported" ? (
+          <p className="m-0 rounded-2xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-2 text-center text-xs font-bold text-rose-600 dark:text-rose-400">
+            متصفحك الحالي لا يدعم إشعارات التنبيه.
+          </p>
+        ) : (
+          <p className="m-0 flex items-center gap-2 text-xs text-[hsl(var(--muted-foreground))]">
+            {settings.enabled ? (
+              <CheckCircle2 className="size-4 shrink-0 text-emerald-500" aria-hidden="true" />
+            ) : (
+              <ShieldCheck className="size-4 shrink-0 text-[hsl(var(--primary))]" aria-hidden="true" />
+            )}
+            <span>
+              يتم حفظ أوقاتك على جهازك ومزامنتها لإرسال التذكير في موعده حتى والتطبيق مغلق.
+            </span>
+          </p>
         )}
       </div>
 
