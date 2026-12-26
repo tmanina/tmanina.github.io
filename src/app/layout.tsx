@@ -46,7 +46,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="ar" dir="rtl" suppressHydrationWarning>
+    <html lang="ar" dir="rtl" data-push-env={isTesting ? "testing" : "production"} suppressHydrationWarning>
       <head>
         {/* App utility styles - loaded separately for proper CSS cascade */}
         <link rel="stylesheet" href="/app.css?v=10" />

@@ -11,6 +11,12 @@
  *  - Text variable:        ALLOWED_ORIGIN   (e.g. https://tmanina.github.io)
  */
 
+// The TEST worker also has a dedicated KV binding. Separate prefixes keep its
+// scheduler isolated even if a namespace is accidentally bound incorrectly.
+function subscriptionPrefix(env) {
+  return env.TEST_PUSH === true ? "test:sub:" : "sub:"
+}
+
 const SUB_TTL_SECONDS = 180 * 24 * 60 * 60 // 180 days
 const TRIGGER_WINDOW_MINUTES = 20 // Tolerates cron jitter while sentLog prevents duplicates
 
@@ -158,10 +164,12 @@ async function encryptWebPushPayload(subscription, payloadObj) {
 }
 
 async function sendWebPush(subscription, payloadObj, env) {
+  if (env.TEST_PUSH === true) payloadObj = { ...payloadObj, title: `TEST · ${payloadObj.title}` }
   const body = await encryptWebPushPayload(subscription, payloadObj)
   const authorization = await createVapidAuthHeader(subscription.endpoint, env)
 
   const res = await fetch(subscription.endpoint, {
+    ...(env.TEST_PUSH === true ? { redirect: "error" } : {}),
     method: "POST",
     headers: {
       Authorization: authorization,
@@ -248,7 +256,7 @@ export default {
         return jsonResponse({ error: "Invalid subscription" }, 400, corsHeaders)
       }
 
-      const key = `sub:${(await sha256Hex(subscription.endpoint)).slice(0, 32)}`
+      const key = `${subscriptionPrefix(env)}${(await sha256Hex(subscription.endpoint)).slice(0, 32)}`
       const existingRaw = await env.PUSH_KV.get(key)
       const existing = existingRaw ? JSON.parse(existingRaw) : null
 
@@ -297,7 +305,7 @@ export default {
       if (typeof endpoint !== "string" || !endpoint.startsWith("https://")) {
         return jsonResponse({ error: "Invalid endpoint" }, 400, corsHeaders)
       }
-      const key = `sub:${(await sha256Hex(endpoint)).slice(0, 32)}`
+      const key = `${subscriptionPrefix(env)}${(await sha256Hex(endpoint)).slice(0, 32)}`
       await env.PUSH_KV.delete(key)
       return jsonResponse({ ok: true }, 200, corsHeaders)
     }
@@ -344,7 +352,7 @@ async function runScheduledReminders(env) {
   const nowMs = Date.now()
 
   do {
-    const page = await env.PUSH_KV.list({ prefix: "sub:", cursor, limit: 100 })
+    const page = await env.PUSH_KV.list({ prefix: subscriptionPrefix(env), cursor, limit: 100 })
     cursor = page.list_complete ? undefined : page.cursor
 
     await Promise.all(

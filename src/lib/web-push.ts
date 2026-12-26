@@ -1,11 +1,14 @@
 "use client"
 
 import { loadKhatmaState, getPlanDisplayName } from "@/lib/khatma"
+import { resolvePushTarget } from "@/lib/push-target"
+import testPush from "../../workers/tmanina-push-test/public.json"
 
-// Public Cloudflare Worker endpoint & public VAPID applicationServerKey (no secrets here!)
-export const PUSH_WORKER_URL = "https://tmanina-push.cheer-icky-runner.workers.dev"
-export const VAPID_PUBLIC_KEY =
-  "BCQW9uloU7vn3jXk5oPb6dJN8EjSVlsvEeRk-Cf4C49bWAfzbYg4qCyaSKNb71_WeYCF1NWGqveaaRFENKdir48"
+function getPushTarget() {
+  const build = document.documentElement.dataset.pushEnv
+  if (build !== "testing" && build !== "production") return null
+  return resolvePushTarget(window.location.origin, build === "testing", testPush.publicKey)
+}
 
 const ADHKAR_STORAGE_KEY = "adhkar_reminder_settings"
 
@@ -44,21 +47,34 @@ export function isWebPushSupported(): boolean {
   )
 }
 
-async function getOrCreatePushSubscription(): Promise<PushSubscription | null> {
-  if (!isWebPushSupported() || Notification.permission !== "granted") return null
-  try {
-    const registration = await navigator.serviceWorker.ready
-    let sub = await registration.pushManager.getSubscription()
-    if (!sub) {
-      sub = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
-      })
+type Target = NonNullable<ReturnType<typeof getPushTarget>>
+
+// The test origin may still have a subscription bound to the old shared key.
+// Never forward that subscription to either server or rotate a production subscription.
+async function prepareSubscription(target: Target, create: boolean): Promise<PushSubscription | null> {
+  const registration = await navigator.serviceWorker.ready
+  let sub = await registration.pushManager.getSubscription()
+  const key = urlBase64ToUint8Array(target.publicKey)
+  if (sub && target.publicKey === testPush.publicKey) {
+    const previous = sub.options.applicationServerKey
+    if (!previous) return null
+    const bytes = new Uint8Array(previous)
+    if (bytes.length !== key.length || !key.every((byte, i) => byte === bytes[i])) {
+      if (!(await sub.unsubscribe())) return null
+      sub = null
     }
-    return sub
-  } catch {
-    return null
   }
+  if (!sub && create) {
+    sub = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+  }
+  return sub
+}
+
+let pending: Promise<PushSubscription | null> | undefined
+function getOrCreatePushSubscription(target: Target) {
+  // Home and reminder components can start simultaneously.
+  pending ??= prepareSubscription(target, true).catch(() => null).finally(() => { pending = undefined })
+  return pending
 }
 
 /**
@@ -67,6 +83,9 @@ async function getOrCreatePushSubscription(): Promise<PushSubscription | null> {
  */
 export async function syncPushRemindersWithServer(): Promise<{ synced: boolean; active: boolean }> {
   if (!isWebPushSupported()) return { synced: false, active: false }
+
+  const target = getPushTarget()
+  if (!target) return { synced: false, active: false }
 
   const adhkar = readAdhkarSettings()
   const khatmaState = loadKhatmaState()
@@ -80,27 +99,29 @@ export async function syncPushRemindersWithServer(): Promise<{ synced: boolean; 
 
   if (Notification.permission !== "granted" || !anyEnabled) {
     try {
-      const registration = await navigator.serviceWorker.ready
-      const existing = await registration.pushManager.getSubscription()
+      const existing = await prepareSubscription(target, false)
       if (existing) {
-        await fetch(`${PUSH_WORKER_URL}/unsubscribe`, {
+        const response = await fetch(`${target.url}/unsubscribe`, {
           method: "POST",
+          redirect: "error",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ endpoint: existing.endpoint }),
-        }).catch(() => {})
+        })
+        return { synced: response.ok, active: false }
       }
     } catch {
-      // ignore cleanup errors
+      return { synced: false, active: false }
     }
     return { synced: true, active: false }
   }
 
-  const subscription = await getOrCreatePushSubscription()
+  const subscription = await getOrCreatePushSubscription(target)
   if (!subscription) return { synced: false, active: false }
 
   try {
-    const res = await fetch(`${PUSH_WORKER_URL}/subscribe`, {
+    const res = await fetch(`${target.url}/subscribe`, {
       method: "POST",
+      redirect: "error",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         subscription: subscription.toJSON(),
@@ -124,11 +145,15 @@ export async function sendServerTestPush(options?: {
   body?: string
   targetUrl?: string
 }): Promise<boolean> {
-  const subscription = await getOrCreatePushSubscription()
+  if (!isWebPushSupported() || Notification.permission !== "granted") return false
+  const target = getPushTarget()
+  if (!target) return false
+  const subscription = await getOrCreatePushSubscription(target)
   if (!subscription) return false
   try {
-    const res = await fetch(`${PUSH_WORKER_URL}/test`, {
+    const res = await fetch(`${target.url}/test`, {
       method: "POST",
+      redirect: "error",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         subscription: subscription.toJSON(),

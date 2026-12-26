@@ -1,0 +1,9 @@
+{
+  "name": "tmanina-push-test",
+  "main": "worker.js",
+  "compatibility_date": "2026-03-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "kv_namespaces": [{ "binding": "PUSH_TEST_KV" }],
+  "triggers": { "crons": ["*/5 * * * *"] }
+}
