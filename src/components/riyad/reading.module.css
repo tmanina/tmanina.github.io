@@ -2,42 +2,67 @@
   display: flex;
   text-align: start;
   align-items: center;
-  gap: clamp(14px, 4vw, 24px);
+  gap: clamp(14px, 4vw, 22px);
   padding: 16px;
   background: linear-gradient(110deg, transparent 40%, hsl(var(--primary) / .07)), hsl(var(--card));
   border: 1px solid hsl(var(--border));
   border-radius: 22px;
-  box-shadow: 0 4px 14px #1d3b5310;
+  box-shadow: 0 4px 16px #1d3b5312;
+  transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
 }
-.book:hover { border-color: hsl(var(--primary) / .55); }
+.book:hover {
+  border-color: hsl(var(--primary) / .55);
+  box-shadow: 0 10px 26px #1d3b531c;
+}
 .book:disabled { opacity: .7; }
 .cover {
   flex: none;
   position: relative;
-  width: clamp(80px, 23vw, 96px);
-  aspect-ratio: .72;
-  background: linear-gradient(90deg, #0002, transparent 40%, #fff1 87%, #0003 88%, transparent 93%), #63373a;
-  color: #ffdfaa;
-  box-shadow: inset 0 -3px #f1dcba, inset 0 -5px #352819, -3px 5px 8px #30211735;
-  border-radius: 5px 2px 2px 5px;
+  width: clamp(88px, 24vw, 108px);
+  aspect-ratio: 3 / 4;
+  background: #5a2129;
+  color: #f9e3ad;
+  border-radius: 7px 3px 3px 7px;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  font: bold 18px/1.14 var(--font-amiri), serif;
-  text-align: center;
-  padding-left: 6px;
+  box-shadow:
+    inset 0 -3px 0 #ead5b0,
+    inset 0 -5px 0 #2b2116,
+    -5px 8px 16px rgba(18, 13, 9, 0.34),
+    0 2px 6px rgba(18, 13, 9, 0.2);
+  transition: transform .25s ease;
 }
-.cover[data-blue=true] { background-color: #203e5c; }
-.cover::before {
-  content: "";
+.book:hover .cover { transform: translateY(-2px) rotate(-0.6deg); }
+.cover[data-blue=true] { background-color: #1a3552; }
+.coverImg {
   position: absolute;
-  inset: 7px 11px 11px 6px;
-  border: 3px double #e4bc7977;
-  border-radius: 14px 3px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
-.cover span { font: 16px serif; }
-.cover small { font-size: 13px; }
+.coverTitle {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  font: 700 13.5px/1.22 var(--font-amiri), serif;
+  text-align: center;
+  color: #fbe6b5;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+.coverTitle small {
+  font-size: 10.5px;
+  opacity: 0.95;
+  margin-bottom: 1px;
+}
 .reader {
   --paper: #faf7ef;
   --sheet: #fffefa;
