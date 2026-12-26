@@ -114,6 +114,19 @@ describe("LivePlayer", () => {
     expect(screen.getByLabelText("المسجد الحرام").getAttribute("src")).toBe("https://win.holol.com/live/quran/playlist.m3u8")
   })
 
+  it("switches between primary and backup stream sources with a single click", () => {
+    mount()
+    expect(screen.getByLabelText("المسجد الحرام").getAttribute("src")).toBe("https://win.holol.com/live/quran/playlist.m3u8")
+
+    // Switch from primary (720p) to backup source (Globecast)
+    fireEvent.click(screen.getByRole("button", { name: "تغيير البث" }))
+    expect(screen.getByLabelText("المسجد الحرام").getAttribute("src")).toBe("https://cdn-globecast.akamaized.net/live/eds/saudi_quran/hls_roku/index.m3u8")
+
+    // Switch back to primary (720p)
+    fireEvent.click(screen.getByRole("button", { name: "تغيير البث" }))
+    expect(screen.getByLabelText("المسجد الحرام").getAttribute("src")).toBe("https://win.holol.com/live/quran/playlist.m3u8")
+  })
+
   it("returns to the library", () => {
     const back = vi.fn()
     mount(back)

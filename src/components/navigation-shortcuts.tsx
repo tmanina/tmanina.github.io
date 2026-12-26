@@ -4,7 +4,7 @@ import * as React from "react"
 import {
   Bell, BookMarked, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronLeft,
   createLucideIcon, Clock, Compass, Download, HandHeart, Headphones, Home, Info,
-  LibraryBig, Menu, Moon, MoonStar, Radio, Search, Share2, Sun, Sunrise, type LucideIcon,
+  LibraryBig, Menu, Moon, MoonStar, Radio, RadioTower, Search, Share2, Sun, Sunrise, type LucideIcon,
 } from "lucide-react"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useTextMushaf } from "@/components/quran-reader/use-text-mushaf"
@@ -46,8 +46,10 @@ const activity: Shortcut = {
 const mushaf: Shortcut = { tab: "media", id: "mushaf", label: "المصحف الرقمي", description: "قراءة الصفحات", icon: BookMarked, tone: "blue" }
 const calendar: Shortcut = { tab: "calendar", label: "التقويم", description: "الهجري والميلادي", icon: CalendarDays, tone: "teal" }
 const qibla: Shortcut = { tab: "qibla", label: "اتجاه القبلة", description: "بوصلة واقعية بـ GPS", icon: Compass, tone: "blue" }
+const liveStream: Shortcut = { tab: "media", id: "live", label: "البث المباشر", description: "بث المسجد الحرام والنبوي", icon: RadioTower, tone: "rose" }
 const shortcuts: Shortcut[] = [
   mushaf,
+  liveStream,
   { tab: "media", id: "audio", label: "القرآن الصوتي", description: "استماع للتلاوات", icon: Headphones, tone: "rose" },
   qibla,
   calendar,
@@ -60,6 +62,7 @@ const sections: Shortcut[] = [
   mushaf,
   { tab: "prayer-times", label: "مواقيت الصلاة", icon: Clock, tone: "blue" },
   { tab: "media", label: "المكتبة الإسلامية", icon: LibraryBig, tone: "sand" },
+  liveStream,
   { tab: "media", id: "radio", label: "الإذاعة", icon: Radio, tone: "rose" },
 ]
 const tracking: Shortcut[] = [
