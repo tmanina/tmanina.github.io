@@ -17,6 +17,19 @@ public final class ReminderReceiver extends BroadcastReceiver {
     private static final int PRAYER = 801, NIGHT = 802, SALAWAT = 803, MORNING = 804, EVENING = 805;
     private static final String[] NAMES = {"الفجر", "الظهر", "العصر", "المغرب", "العشاء"};
 
+    // Only the recurring reminder needs to be available before first unlock.
+    private static Context bootContext(Context c) {
+        return Build.VERSION.SDK_INT >= 24 ? c.createDeviceProtectedStorageContext() : c;
+    }
+
+    private static boolean locked(Context c) {
+        return Build.VERSION.SDK_INT >= 24 && !c.getSystemService(android.os.UserManager.class).isUserUnlocked();
+    }
+
+    static long lastRestore(Context c) {
+        return bootContext(c).getSharedPreferences(PREFS, 0).getLong("restored", 0);
+    }
+
     static synchronized void update(Context c, String times, int night, boolean salawat, boolean audible,
                                     int minutes, boolean voice, boolean silent) {
         SharedPreferences prefs = c.getSharedPreferences(PREFS, 0);
@@ -49,13 +62,30 @@ public final class ReminderReceiver extends BroadcastReceiver {
             arm(c, EVENING, 0, 0);
             prefs.edit().remove("overlayMorning").remove("overlayEvening").apply();
         }
+        Context boot = bootContext(c);
+        if (Build.VERSION.SDK_INT >= 24) {
+            SharedPreferences.Editor state = boot.getSharedPreferences(PREFS, 0).edit();
+            if (prefs.getBoolean("salawat", false)) {
+                state.putBoolean("salawat", true)
+                    .putInt("salawatMinutes", prefs.getInt("salawatMinutes", 30))
+                    .putLong("salawatAnchor", prefs.getLong("salawatAnchor", 0))
+                    .putBoolean("salawatVoice", prefs.getBoolean("salawatVoice", false))
+                    .putBoolean("salawatSilent", prefs.getBoolean("salawatSilent", false)).apply();
+            } else state.clear().apply();
+        }
+        scheduleSalawat(boot, now);
+    }
+
+    private static void scheduleSalawat(Context c, long now) {
+        SharedPreferences prefs = c.getSharedPreferences(PREFS, 0);
         int minutes = prefs.getInt("salawatMinutes", 30);
         long anchor = prefs.getLong("salawatAnchor", 0);
         if (anchor <= 0 || anchor > now) {
             anchor = now;
             prefs.edit().putLong("salawatAnchor", now).apply();
         }
-        arm(c, SALAWAT, prefs.getBoolean("salawat", false) ? SalawatInterval.next(now, anchor, minutes) : 0, 0);
+        arm(c, SALAWAT, prefs.getBoolean("salawat", false) && SalawatInterval.valid(minutes)
+            ? SalawatInterval.next(now, anchor, minutes) : 0, 0);
     }
 
     private static long daily(long now, int minute) {
@@ -92,19 +122,29 @@ public final class ReminderReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent intent) {
         synchronized (ReminderReceiver.class) {
             long now = System.currentTimeMillis();
-            SharedPreferences prefs = c.getSharedPreferences(PREFS, 0);
-            if (ACTION.equals(intent.getAction())) {
-                // Multiple alarms can fall on the same minute. Deliver all before rearming.
+            Context boot = bootContext(c);
+            boolean beforeUnlock = locked(c);
+            String action = intent.getAction();
+            if (ACTION.equals(action)) {
                 boolean prayerDue = false;
-                for (int id = PRAYER; id <= SALAWAT; id++) {
+                for (int id = beforeUnlock ? SALAWAT : PRAYER; id <= SALAWAT; id++) {
+                    Context storage = id == SALAWAT ? boot : c;
+                    SharedPreferences prefs = storage.getSharedPreferences(PREFS, 0);
                     long at = prefs.getLong("at" + id, 0);
                     if (at > 0 && at <= now && now - at < 15 * 60000L) {
                         if (id == PRAYER) prayerDue = true;
-                        notifyUser(c, id, prefs.getInt("index" + id, 0), prayerDue);
+                        notifyUser(storage, id, prefs.getInt("index" + id, 0), prayerDue);
                     }
                 }
             }
-            schedule(c, now);
+            // Boot only schedules future alarms. The same PendingIntent replaces the
+            // early alarm on unlock without starting playback from the boot broadcast.
+            if (beforeUnlock) scheduleSalawat(boot, now);
+            else schedule(c, now);
+            if (Intent.ACTION_BOOT_COMPLETED.equals(action) || Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)) {
+                SharedPreferences state = boot.getSharedPreferences(PREFS, 0);
+                if (state.getBoolean("salawat", false)) state.edit().putLong("restored", now).apply();
+            }
         }
     }
 
@@ -117,7 +157,8 @@ public final class ReminderReceiver extends BroadcastReceiver {
         boolean audible = prefs.getBoolean(prayer ? "audible" : "salawatSilent", false);
         int clip = voice ? R.raw.salawat : index == 0 ? R.raw.takbir_fajr : R.raw.takbir;
         boolean playing = (prayer || (voice && !prayerDue)) && TakbirService.play(c, clip, audible);
-        String channelId = prayer ? (playing ? "prayer_banner_v1" : index == 0 ? "fajr_v1" : "takbir_v1")
+        boolean alarmFallback = voice && audible && !playing && !prayerDue;
+        String channelId = alarmFallback ? "salawat_alarm_v1" : prayer ? (playing ? "prayer_banner_v1" : index == 0 ? "fajr_v1" : "takbir_v1")
             : id == NIGHT ? "night_v1" : voice ? (playing || prayerDue ? "salawat_banner_v1" : "salawat_voice_v1") : "salawat_v1";
         String channelName = prayer ? (playing ? "وقت الصلاة" : index == 0 ? "تكبير الفجر" : "تكبير الصلاة")
             : voice ? "تذكير صوتي بالصلاة على النبي" : title;
@@ -127,7 +168,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(channelId, channelName, prayer ? NotificationManager.IMPORTANCE_HIGH : NotificationManager.IMPORTANCE_DEFAULT);
             if (playing || (voice && prayerDue)) channel.setSound(null, null);
-            else if (prayer || voice) channel.setSound(sound, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
+            else if (prayer || voice) channel.setSound(sound, new AudioAttributes.Builder().setUsage(alarmFallback ? AudioAttributes.USAGE_ALARM : AudioAttributes.USAGE_NOTIFICATION).build());
             manager.createNotificationChannel(channel);
         }
         PendingIntent open = PendingIntent.getActivity(c, id, new Intent(c, MainActivity.class)
@@ -143,7 +184,8 @@ public final class ReminderReceiver extends BroadcastReceiver {
         }
         if (prayerDue && !prayer) builder.setSilent(true);
         if (Build.VERSION.SDK_INT < 26 && !playing && !(prayerDue && !prayer)) {
-            if (prayer || voice) builder.setSound(sound);
+            if (alarmFallback) builder.setSound(sound, android.media.AudioManager.STREAM_ALARM);
+            else if (prayer || voice) builder.setSound(sound);
             else builder.setDefaults(Notification.DEFAULT_SOUND);
         }
         try {

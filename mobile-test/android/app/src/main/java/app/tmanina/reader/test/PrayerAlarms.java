@@ -35,6 +35,15 @@ public class PrayerAlarms extends Plugin {
     }
 
     @PluginMethod
+    public void reminderStatus(PluginCall call) {
+        JSObject status = new JSObject();
+        status.put("restored", ReminderReceiver.lastRestore(getContext()));
+        status.put("alarmMuted", getContext().getSystemService(android.media.AudioManager.class)
+            .getStreamVolume(android.media.AudioManager.STREAM_ALARM) == 0);
+        call.resolve(status);
+    }
+
+    @PluginMethod
     public void preview(PluginCall call) {
         int clip = call.getBoolean("salawat", false) ? R.raw.salawat
             : call.getBoolean("fajr", false) ? R.raw.takbir_fajr : R.raw.takbir;

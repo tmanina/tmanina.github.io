@@ -29,9 +29,10 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
         </service>
-        <service android:name=".TakbirService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
-        <receiver android:name=".ReminderReceiver" android:exported="false">
+        <service android:name=".TakbirService" android:directBootAware="true" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <receiver android:name=".ReminderReceiver" android:directBootAware="true" android:exported="false">
             <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIME_SET" />

@@ -3,7 +3,7 @@
 import * as React from "react"
 import { BellRing, BookOpen, ChevronLeft, Clock3, Moon, Sparkles, Sun, Volume2 } from "lucide-react"
 import { reminderPermission, isAndroidTest } from "@/lib/android-test"
-import { parseMinutes, previewTakbir, exactAllowed, readExtras, saveExtras, syncNativeAlarms, type ExtraReminders } from "@/lib/test-reminders"
+import { parseMinutes, previewSilentSalawat, reminderStatus, previewTakbir, exactAllowed, readExtras, saveExtras, syncNativeAlarms, type ExtraReminders } from "@/lib/test-reminders"
 import { syncPushRemindersWithServer } from "@/lib/web-push"
 import type { ToastVariant } from "@/components/floating-toast"
 
@@ -49,11 +49,13 @@ export function TestReminders({ notify, navigate, takbir }: {
   const [exact, setExact] = React.useState<boolean | null>(null)
   const [blocked, setBlocked] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
+  const [status, setStatus] = React.useState<Awaited<ReturnType<typeof reminderStatus>>>()
   const [saved, setSaved] = React.useState(true)
 
   React.useEffect(() => {
     const check = () => {
       void reminderPermission().then(value => setBlocked(value === "denied" || value === "unsupported"))
+      if (native) void reminderStatus().then(setStatus).catch(() => setStatus(undefined))
       if (native) void exactAllowed().then(setExact).catch(() => setExact(null))
     }
     check()
@@ -76,7 +78,10 @@ export function TestReminders({ notify, navigate, takbir }: {
       }
       saveExtras(next)
       setExtra(next)
-      if (native) await syncNativeAlarms()
+      if (native) {
+        await syncNativeAlarms()
+        setStatus(await reminderStatus().catch(() => undefined))
+      }
       else if (!(await syncPushRemindersWithServer()).synced) throw new Error("Offline")
       setSaved(true)
       notify("تم حفظ إعدادات التذكير", "success")
@@ -84,6 +89,21 @@ export function TestReminders({ notify, navigate, takbir }: {
       setSaved(false)
       notify("تعذرت المزامنة. قد تظل المواعيد السابقة سارية حتى إعادة المحاولة.", "warning")
     } finally { setBusy(false) }
+  }
+
+  async function testAlarm() {
+    try {
+      const current = await reminderStatus()
+      setStatus(current)
+      if (current?.alarmMuted) {
+        notify("ارفع صوت المنبّهات في الهاتف ثم أعد التجربة.", "warning")
+        return
+      }
+      preview.current?.pause()
+      await previewSilentSalawat()
+    } catch {
+      notify("تعذّر بدء التنبيه. راجع إذن الإشعارات وصوت المنبّهات.", "warning")
+    }
   }
 
   async function precision() {
@@ -184,7 +204,21 @@ export function TestReminders({ notify, navigate, takbir }: {
                   onChange={e => void update({ ...extra, salawatSilent: e.target.checked })} />
                 سماع الصلاة على النبي أثناء الصامت
               </label>}
-              <p className="leading-5 text-muted-foreground">تبدأ المدة من التفعيل أو تغييرها. قد يؤخّر أندرويد التنبيهات أثناء السكون. يستخدم الصامت مستوى صوت المنبّهات.</p>
+              {extra.salawatVoice && extra.salawatSilent && <div className="space-y-2">
+                <button type="button" onClick={testAlarm} disabled={busy}
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card text-sm font-bold">
+                  <Volume2 size={16} />تجربة صوت المنبّه
+                </button>
+                <p className="leading-5">{status?.alarmMuted ? "صوت المنبّهات مغلق. ارفعه من إعدادات الهاتف." :
+                  "يستخدم التذكير صوت المنبّهات حتى في الصامت. قد يمنع وضع عدم الإزعاج الصوت."}</p>
+              </div>}
+              <p className="leading-5 text-muted-foreground">تبدأ المدة من التفعيل أو تغييرها. قد يؤخّر أندرويد التنبيهات أثناء السكون.</p>
+              {extra.salawat && <div className="rounded-xl bg-card p-3 leading-5">
+                <p className="font-bold">بعد إعادة تشغيل الهاتف</p>
+                <p>{status?.restored ? "آخر استعادة للتذكير " + new Date(status.restored).toLocaleString("ar-EG", {
+                  day: "numeric", month: "long", hour: "numeric", minute: "2-digit"
+                }) : "لم تُسجّل استعادة بعد. إذا لم يعد التذكير تلقائيًا، راجع السماح بالتشغيل التلقائي وقيود البطارية للتطبيق."}</p>
+              </div>}
             </div>}
           </div>
           <div className="pb-3">

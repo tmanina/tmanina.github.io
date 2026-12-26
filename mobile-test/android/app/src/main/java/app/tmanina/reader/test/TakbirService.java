@@ -18,6 +18,7 @@ public final class TakbirService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private MediaPlayer player;
     private AudioManager audio;
+    private android.media.AudioFocusRequest focusRequest;
     private final AudioManager.OnAudioFocusChangeListener focus = change -> {
         if (change < 0) stopSelf();
     };
@@ -62,14 +63,21 @@ public final class TakbirService extends Service {
             release();
             audio = getSystemService(AudioManager.class);
             boolean audible = intent.getBooleanExtra("audible", false);
-            if (audio.requestAudioFocus(focus, audible ? AudioManager.STREAM_ALARM : AudioManager.STREAM_NOTIFICATION, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-                    != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-                stopSelf();
-                return START_NOT_STICKY;
-            }
-
             AudioAttributes attrs = new AudioAttributes.Builder().setUsage(audible ? AudioAttributes.USAGE_ALARM : AudioAttributes.USAGE_NOTIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+            int result;
+            if (Build.VERSION.SDK_INT >= 26) {
+                focusRequest = new android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    .setAudioAttributes(attrs).setOnAudioFocusChangeListener(focus).build();
+                result = audio.requestAudioFocus(focusRequest);
+            } else {
+                result = audio.requestAudioFocus(focus, audible ? AudioManager.STREAM_ALARM : AudioManager.STREAM_NOTIFICATION,
+                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+            }
+            if (result != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                stopSelf(startId);
+                return START_NOT_STICKY;
+            }
             player = MediaPlayer.create(this, clip, attrs, AudioManager.AUDIO_SESSION_ID_GENERATE);
             if (player == null) throw new IllegalStateException("Cannot play clip");
             player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
@@ -87,7 +95,11 @@ public final class TakbirService extends Service {
         handler.removeCallbacksAndMessages(null);
         if (player != null) player.release();
         player = null;
-        if (audio != null) audio.abandonAudioFocus(focus);
+        if (audio != null) {
+            if (Build.VERSION.SDK_INT >= 26 && focusRequest != null) audio.abandonAudioFocusRequest(focusRequest);
+            else audio.abandonAudioFocus(focus);
+        }
+        focusRequest = null;
         audio = null;
     }
 

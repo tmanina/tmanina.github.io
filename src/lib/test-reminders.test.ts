@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { parseMinutes, defaults, prayerCalendar, readExtras, saveExtras, syncNativeAlarms, webExtras } from "./test-reminders"
+import { reminderStatus, previewSilentSalawat, parseMinutes, defaults, prayerCalendar, readExtras, saveExtras, syncNativeAlarms, webExtras } from "./test-reminders"
 import { createDefaultTakbirSettings } from "./prayer-takbir"
 import { parseCatalog } from "@/components/test-library"
 
@@ -29,6 +29,26 @@ describe("TEST independent reminders", () => {
     document.documentElement.dataset.pushEnv = "production"
     await syncNativeAlarms()
     expect(update).toHaveBeenCalledTimes(3)
+  })
+
+  it("preserves opt-in alarm audio after reopening and tests the native salawat clip", async () => {
+    const preview = vi.fn()
+    const update = vi.fn()
+    const status = { restored: 1798320105432, alarmMuted: false }
+    document.documentElement.dataset.pushEnv = "testing"
+    vi.stubGlobal("Capacitor", { getPlatform: () => "android", Plugins: {
+      PrayerAlarms: { update, preview, reminderStatus: async () => status },
+    } })
+    saveExtras({ ...defaults, salawat: true, salawatMinutes: 5, salawatSilent: true })
+    await syncNativeAlarms()
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({
+      salawat: true, salawatSilent: true, salawatVoice: true, salawatMinutes: 5, audible: false,
+    }))
+    expect(await reminderStatus()).toEqual(status)
+    await previewSilentSalawat()
+    expect(preview).toHaveBeenCalledWith({ salawat: true })
+    saveExtras({ ...readExtras(), salawatVoice: false })
+    expect(readExtras().salawatSilent).toBe(false)
   })
 
   it("accepts exact Arabic and Latin minute values and migrates existing reminders quietly", () => {
