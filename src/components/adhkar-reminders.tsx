@@ -194,6 +194,8 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
     }
   }
 
+  const active = settings.enabled && permission === "granted"
+
   return (
     <section
       ref={sectionRef}
@@ -208,13 +210,11 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
             <BellRing size={21} aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h3 className="m-0 truncate text-base font-extrabold text-[hsl(var(--foreground))]">
+            <h3 className="m-0 text-lg font-extrabold text-[hsl(var(--foreground))]">
               تذكير الأذكار
             </h3>
-            <p className="m-0 mt-0.5 truncate text-xs font-semibold text-[hsl(var(--muted-foreground))]">
-              {settings.enabled
-                ? "إشعارات يومية تلقائية للصباح والمساء"
-                : "فعّل التذكير ليصلك تنبيه وردك اليومي"}
+            <p className="m-0 mt-0.5 text-sm font-semibold text-[hsl(var(--muted-foreground))]">
+              {active ? "التذكير اليومي مفعّل" : "التذكير متوقف"}
             </p>
           </div>
         </div>
@@ -223,94 +223,59 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
         <button
           type="button"
           role="switch"
-          aria-checked={settings.enabled}
+          aria-checked={active}
           onClick={toggleEnabled}
-          aria-label={settings.enabled ? "تعطيل التذكير" : "تفعيل التذكير"}
-          className={`relative inline-flex h-7 w-13 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors duration-300 ${
-            settings.enabled
+          aria-label={active ? "تعطيل التذكير" : "تفعيل التذكير"}
+          className={`relative inline-flex h-7 w-[52px] before:absolute before:-inset-y-2 before:inset-x-0 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors duration-300 ${
+            active
               ? "bg-[var(--action)] dark:bg-[hsl(var(--primary))]"
               : "bg-[hsl(var(--muted-foreground)/0.35)]"
           }`}
-          style={{ width: "52px" }}
         >
           <span
             className={`block size-5 rounded-full bg-white shadow-md transition-transform duration-300 ${
-              settings.enabled ? "-translate-x-6" : "translate-x-0"
+              active ? "-translate-x-6" : "translate-x-0"
             }`}
           />
         </button>
       </div>
 
       {/* Body */}
-      <div className="space-y-4 p-4 sm:p-5">
-        {/* Live Status Pill + Test Button */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--background))]/70 px-3.5 py-2.5">
-          <div className="flex items-center gap-2 text-xs font-bold">
-            <span
-              className={`size-2 rounded-full ${
-                settings.enabled
-                  ? "bg-emerald-500 animate-pulse"
-                  : "bg-[hsl(var(--muted-foreground)/0.5)]"
-              }`}
-            />
-            <span className={settings.enabled ? "text-[hsl(var(--primary))]" : "text-[hsl(var(--muted-foreground))]"}>
-              {settings.enabled ? "التذكير مفعّل (يعمل في الخلفية)" : "التذكير متوقف حالياً"}
-            </span>
-          </div>
-
-          {settings.enabled && permission === "granted" && (
-            <button
-              type="button"
-              disabled={sendingTest}
-              onClick={handleTestNotification}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[hsl(var(--primary)/0.35)] bg-[var(--tint)] px-3 py-1 text-xs font-extrabold text-[var(--ink)] transition hover:bg-[var(--action)] hover:text-white active:scale-95 disabled:opacity-60 dark:bg-[hsl(var(--primary)/0.18)] dark:text-[hsl(var(--primary))] dark:hover:bg-[hsl(var(--primary))] dark:hover:text-[#1c1608]"
-            >
-              <Send className="size-3" aria-hidden="true" />
-              <span>{sendingTest ? "جارٍ الإرسال..." : "تجربة الإشعار"}</span>
-            </button>
-          )}
+      <div className="space-y-2 px-3 pb-4 pt-1 sm:px-5">
+        <div className="divide-y divide-[hsl(var(--border))]">
+          {(["morning", "evening"] as const).map(kind => {
+            const morning = kind === "morning"
+            const Icon = morning ? Sun : Moon
+            const label = morning ? "أذكار الصباح" : "أذكار المساء"
+            return (
+              <label key={kind} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <span className="flex items-center gap-2 text-sm font-bold">
+                  <span className={`grid size-9 place-items-center rounded-xl ${morning
+                    ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                    : "bg-[var(--tint)] text-[hsl(var(--primary))]"}`}>
+                    <Icon size={19} aria-hidden="true" />
+                  </span>
+                  {label}
+                </span>
+                <input
+                  type="time"
+                  value={settings[kind]}
+                  onChange={e => updateTime(kind, e.target.value)}
+                  aria-label={`وقت تذكير ${label}`}
+                  className="mr-auto h-11 min-w-0 max-w-full cursor-pointer rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-2 font-mono text-base font-bold text-[hsl(var(--foreground))] focus-visible:outline-[hsl(var(--primary))]"
+                  dir="ltr"
+                />
+              </label>
+            )
+          })}
         </div>
-
-        {/* Morning & Evening Time Pickers */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="group flex items-center gap-3 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] p-3.5 transition focus-within:border-[hsl(var(--primary))] focus-within:ring-2 focus-within:ring-[hsl(var(--primary)/0.18)]">
-            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
-              <Sun className="size-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <span className="block text-xs font-bold text-[hsl(var(--muted-foreground))]">
-                أذكار الصباح
-              </span>
-              <input
-                type="time"
-                value={settings.morning}
-                onChange={(e) => updateTime("morning", e.target.value)}
-                aria-label="وقت تذكير أذكار الصباح"
-                className="mt-0.5 w-full cursor-pointer border-0 bg-transparent p-0 font-mono text-base font-extrabold text-[hsl(var(--foreground))] outline-none"
-                dir="ltr"
-              />
-            </div>
-          </label>
-
-          <label className="group flex items-center gap-3 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] p-3.5 transition focus-within:border-[hsl(var(--primary))] focus-within:ring-2 focus-within:ring-[hsl(var(--primary)/0.18)]">
-            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--tint)] text-[var(--ink)] dark:bg-[hsl(var(--primary)/0.16)] dark:text-[hsl(var(--primary))]">
-              <Moon className="size-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <span className="block text-xs font-bold text-[hsl(var(--muted-foreground))]">
-                أذكار المساء
-              </span>
-              <input
-                type="time"
-                value={settings.evening}
-                onChange={(e) => updateTime("evening", e.target.value)}
-                aria-label="وقت تذكير أذكار المساء"
-                className="mt-0.5 w-full cursor-pointer border-0 bg-transparent p-0 font-mono text-base font-extrabold text-[hsl(var(--foreground))] outline-none"
-                dir="ltr"
-              />
-            </div>
-          </label>
-        </div>
+        {active && (
+          <button type="button" disabled={sendingTest} onClick={handleTestNotification}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--tint)] text-sm font-bold text-[hsl(var(--primary))] disabled:opacity-60">
+            <Send size={16} aria-hidden="true" />
+            {sendingTest ? "جارٍ الإرسال..." : "تجربة الإشعار"}
+          </button>
+        )}
 
         {/* Helpful Note / Unsupported Warning */}
         {permission === "unsupported" ? (
@@ -318,14 +283,16 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
             متصفحك الحالي لا يدعم إشعارات التنبيه.
           </p>
         ) : (
-          <p className="m-0 flex items-center gap-2 text-xs text-[hsl(var(--muted-foreground))]">
-            {settings.enabled ? (
+          <p className="m-0 flex items-center gap-2 text-sm leading-6 text-[hsl(var(--muted-foreground))]">
+            {active ? (
               <CheckCircle2 className="size-4 shrink-0 text-emerald-500" aria-hidden="true" />
             ) : (
               <ShieldCheck className="size-4 shrink-0 text-[hsl(var(--primary))]" aria-hidden="true" />
             )}
             <span>
-              يتم حفظ أوقاتك على جهازك ومزامنتها لإرسال التذكير في موعده حتى والتطبيق مغلق.
+              {permission === "denied"
+                ? "اسمح بالإشعارات من إعدادات المتصفح لتفعيل التذكير."
+                : active ? "تحتاج إشعارات الخلفية إلى اتصال بالإنترنت." : "اختر الموعدين وفعّل التذكير من أعلى البطاقة."}
             </span>
           </p>
         )}
