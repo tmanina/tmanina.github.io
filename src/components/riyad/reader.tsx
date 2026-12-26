@@ -1,5 +1,6 @@
 "use client"
 
+import { optionalAsset } from "@/lib/android-test"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowRight, Bookmark, BookOpen, ChevronLeft, ChevronRight, Download, ExternalLink, Heart, List, Search, Settings2, Trash2, X } from "lucide-react"
 import { FloatingToast, type ToastVariant } from "@/components/floating-toast"
@@ -131,7 +132,7 @@ export default function Reader({ book, close, initialPanel }: { book: Edition; c
       let data = await downloadStore(book, "get").catch(() => undefined)
       const local = Boolean(data)
       if (!data) {
-        const response = await fetch(`/books/riyad-${book}.json`, { signal: controller.signal })
+        const response = await fetch(optionalAsset(`/books/riyad-${book}.json`), { signal: controller.signal })
         if (!response.ok) throw new Error()
         data = await response.blob()
       }

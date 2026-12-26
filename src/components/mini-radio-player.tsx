@@ -1,5 +1,6 @@
 "use client"
 
+import { useListening } from "@/components/use-listening"
 import * as React from "react"
 import { Pause, Play, Radio, Volume2 } from "lucide-react"
 import { useRadioContext } from "@/contexts/radio-context"
@@ -38,7 +39,23 @@ export function MiniRadioPlayer({ hideWhenIdle = false }: { hideWhenIdle?: boole
     const handleCloseToast = React.useCallback(() => setToast(null), [])
 
     const currentRadio = RADIOS[currentRadioIndex]
-    const audioRef = React.useRef<HTMLAudioElement>(null)
+    const { audioRef, browserRef, native } = useListening({
+        metadata: url => ({title: RADIOS.find(r => r.url === url)?.name || "إذاعة القرآن الكريم", artist: "طمأنينة · بث مباشر", live: true}),
+        playing: () => {
+            wantsPlaybackRef.current = true
+            setActiveRadio(currentRadioRef.current.id, true)
+            handlePlaying()
+        },
+        pause: () => {
+            wantsPlaybackRef.current = false
+            startingPlaybackRef.current = false
+            clearRecoveryTimers()
+            setIsPlaying(false)
+            setIsBuffering(false)
+        },
+        error: () => handleAudioError(),
+        ended: () => handleEnded(),
+    })
     const retryCountRef = React.useRef(0)
     const retryTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
     const stallTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -231,6 +248,7 @@ export function MiniRadioPlayer({ hideWhenIdle = false }: { hideWhenIdle?: boole
 
     // Media Session API - show playing info in mobile notification/lock screen
     React.useEffect(() => {
+        if (native) return
         if (!('mediaSession' in navigator) || activeRadioId !== currentRadio.id) return
 
         navigator.mediaSession.metadata = new MediaMetadata({
@@ -322,6 +340,7 @@ export function MiniRadioPlayer({ hideWhenIdle = false }: { hideWhenIdle?: boole
     }
 
     React.useEffect(() => {
+        if (native) return
         const resumeIfInterrupted = () => {
             if (wantsPlaybackRef.current && audioRef.current &&
                 (audioRef.current.paused || audioRef.current.error)) {
@@ -355,8 +374,8 @@ export function MiniRadioPlayer({ hideWhenIdle = false }: { hideWhenIdle?: boole
                 }
             `}</style>
 
-            <audio
-                ref={audioRef}
+            {!native && <audio
+                ref={browserRef}
                 onError={handleAudioError}
                 onWaiting={handleWaiting}
                 onStalled={handleWaiting}
@@ -365,7 +384,7 @@ export function MiniRadioPlayer({ hideWhenIdle = false }: { hideWhenIdle?: boole
                 onEnded={handleEnded}
                 crossOrigin="anonymous"
                 preload="metadata"
-            />
+            />}
 
             <div className={`${hideWhenIdle && !isPlaying && !isBuffering && !audioError ? "hidden" : "flex"} mini-radio mb-4 flex-wrap items-center gap-2.5 rounded-2xl border border-border bg-card p-3 md:gap-3 lg:px-4`}>
                 <div className="flex w-full gap-1 rounded-xl bg-background p-1 [direction:ltr] md:order-2 md:w-auto">

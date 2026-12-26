@@ -11,7 +11,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
-// Plays only the two bundled recordings, never an Android ringtone.
+// Plays only the bundled recordings, never an Android ringtone.
 public final class TakbirService extends Service {
     private static final String CHANNEL = "prayer_clip_v1";
     private static final int ID = 811;
@@ -22,21 +22,21 @@ public final class TakbirService extends Service {
         if (change < 0) stopSelf();
     };
 
-    static boolean play(Context c, boolean fajr, boolean audible) {
+    static boolean play(Context c, int clip, boolean audible) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         AudioManager manager = c.getSystemService(AudioManager.class);
         if (!NotificationManagerCompat.from(c).areNotificationsEnabled()
                 || (!audible && manager.getRingerMode() != AudioManager.RINGER_MODE_NORMAL)
                 || manager.getStreamVolume(audible ? AudioManager.STREAM_ALARM : AudioManager.STREAM_NOTIFICATION) == 0) return false;
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL, "التحكم في صوت التكبير", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel channel = new NotificationChannel(CHANNEL, "التحكم في صوت التذكير", NotificationManager.IMPORTANCE_LOW);
             channel.setSound(null, null);
             nm.createNotificationChannel(channel);
             if (nm.getNotificationChannel(CHANNEL).getImportance() == NotificationManager.IMPORTANCE_NONE) return false;
         }
         try {
             ContextCompat.startForegroundService(c, new Intent(c, TakbirService.class)
-                .putExtra("audible", audible).putExtra("fajr", fajr));
+                .putExtra("audible", audible).putExtra("clip", clip));
             return true;
         } catch (RuntimeException unavailable) {
             // Android may restrict background playback for an approximate alarm.
@@ -49,11 +49,13 @@ public final class TakbirService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        int clip = intent.getIntExtra("clip", R.raw.takbir);
+        boolean salawat = clip == R.raw.salawat;
         PendingIntent stop = PendingIntent.getService(this, ID, new Intent(this, TakbirService.class)
             .setAction("stop"), PendingIntent.FLAG_IMMUTABLE);
         Notification notification = new NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_reminder).setContentTitle("طمأنينة TEST · تشغيل التكبير")
-            .setContentText("اضغط لإيقاف التكبير").setContentIntent(stop).setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setSmallIcon(R.drawable.ic_reminder).setContentTitle(salawat ? "طمأنينة TEST · الصلاة على النبي" : "طمأنينة TEST · تشغيل التكبير")
+            .setContentText("اضغط لإيقاف الصوت").setContentIntent(stop).setCategory(NotificationCompat.CATEGORY_ALARM)
             .setOngoing(true).addAction(R.drawable.ic_reminder, "إيقاف", stop).build();
         try {
             startForeground(ID, notification);
@@ -65,7 +67,7 @@ public final class TakbirService extends Service {
                 stopSelf();
                 return START_NOT_STICKY;
             }
-            int clip = intent.getBooleanExtra("fajr", false) ? R.raw.takbir_fajr : R.raw.takbir;
+
             AudioAttributes attrs = new AudioAttributes.Builder().setUsage(audible ? AudioAttributes.USAGE_ALARM : AudioAttributes.USAGE_NOTIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
             player = MediaPlayer.create(this, clip, attrs, AudioManager.AUDIO_SESSION_ID_GENERATE);

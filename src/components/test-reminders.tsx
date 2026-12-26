@@ -3,7 +3,7 @@
 import * as React from "react"
 import { BellRing, BookOpen, ChevronLeft, Clock3, Moon, Sparkles, Sun, Volume2 } from "lucide-react"
 import { reminderPermission, isAndroidTest } from "@/lib/android-test"
-import { previewTakbir, exactAllowed, readExtras, saveExtras, syncNativeAlarms, type ExtraReminders } from "@/lib/test-reminders"
+import { parseMinutes, previewSalawat, previewTakbir, exactAllowed, readExtras, saveExtras, syncNativeAlarms, type ExtraReminders } from "@/lib/test-reminders"
 import { syncPushRemindersWithServer } from "@/lib/web-push"
 import type { ToastVariant } from "@/components/floating-toast"
 
@@ -14,6 +14,9 @@ export function TestReminders({ notify, navigate, takbir }: {
 }) {
   const native = isAndroidTest()
   const [extra, setExtra] = React.useState(readExtras)
+  const [custom, setCustom] = React.useState(() => ![5, 10, 20].includes(extra.salawatMinutes))
+  const [minutes, setMinutes] = React.useState(String(extra.salawatMinutes))
+  const duration = parseMinutes(minutes)
   const [exact, setExact] = React.useState<boolean | null>(null)
   const [blocked, setBlocked] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
@@ -100,7 +103,67 @@ export function TestReminders({ notify, navigate, takbir }: {
           الإشعارات محظورة أو غير مدعومة. راجع إعدادات جهازك قبل الاعتماد على التذكيرات.
         </p>}
         <div className="divide-y divide-border">
-          {row("salawat", "الصلاة على النبي ﷺ", "كل نصف ساعة، حتى في الليل", Sparkles)}
+          <div className="pb-3">
+            {row("salawat", "الصلاة على النبي ﷺ", native
+              ? `التكرار بالدقائق · ${extra.salawatMinutes.toLocaleString("ar-EG")} · طوال اليوم`
+              : "كل نصف ساعة، حتى في الليل", Sparkles)}
+            {native && <div className="space-y-3 rounded-2xl bg-[var(--tint)] p-3 text-xs">
+              <label className="flex flex-wrap items-center justify-between gap-2 font-bold">
+                <span className="flex items-center gap-2"><Clock3 size={15} />تكرار التذكير</span>
+                <select aria-label="تكرار الصلاة على النبي" disabled={busy}
+                  value={custom ? "custom" : String(extra.salawatMinutes)}
+                  onChange={e => {
+                    const value = e.target.value
+                    setCustom(value === "custom")
+                    if (value === "custom") { setMinutes(String(extra.salawatMinutes)); return }
+                    setMinutes(value)
+                    void update({ ...extra, salawatMinutes: Number(value) })
+                  }}
+                  className="min-h-11 max-w-full rounded-xl border border-border bg-card px-2 text-sm">
+                  <option value="5">كل ٥ دقائق</option>
+                  <option value="10">كل ١٠ دقائق</option>
+                  <option value="20">كل ٢٠ دقيقة</option>
+                  <option value="custom">مدة مخصّصة</option>
+                </select>
+              </label>
+              {custom && <form onSubmit={e => {
+                e.preventDefault()
+                if (duration) void update({ ...extra, salawatMinutes: duration })
+              }}>
+                <div className="flex items-center gap-2">
+                  <input type="text" dir="ltr" inputMode="numeric" aria-label="عدد الدقائق" aria-invalid={!duration}
+                    className="min-h-11 w-16 flex-1 rounded-xl border border-border bg-card px-2 text-center text-base tabular-nums"
+                    value={minutes} onChange={e => setMinutes(e.target.value)} />
+                  <span>دقيقة</span>
+                  <button disabled={busy || !duration || duration === extra.salawatMinutes} type="submit"
+                    className="min-h-11 rounded-xl bg-[var(--action)] px-4 font-bold text-white disabled:opacity-50">حفظ المدة</button>
+                </div>
+                {!duration && <p className="mt-2 font-bold">أدخل عدد دقائق صحيحًا من ١ إلى ١٤٤٠.</p>}
+              </form>}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
+                <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+                  <input type="checkbox" className="size-5 accent-[var(--action)]" disabled={busy} checked={extra.salawatVoice}
+                    onChange={e => void update({ ...extra, salawatVoice: e.target.checked, salawatSilent: false })} />
+                  تذكير صوتي
+                </label>
+                <button type="button" className="flex min-h-11 items-center gap-2 rounded-xl bg-card px-3 font-bold"
+                  onClick={async () => {
+                    if (await reminderPermission() !== "granted") {
+                      const clip = new Audio("/salawat.mp3")
+                      await clip.play().catch(() => notify("تعذّر تشغيل التسجيل.", "warning"))
+                      return
+                    }
+                    await previewSalawat().catch(() => notify("راجع مستوى صوت المنبّهات.", "warning"))
+                  }}><Volume2 size={16} />سماع التسجيل</button>
+              </div>
+              {extra.salawatVoice && <label className="flex min-h-11 items-center gap-2 font-bold">
+                <input type="checkbox" className="size-5 shrink-0 accent-[var(--action)]" checked={extra.salawatSilent} disabled={busy}
+                  onChange={e => void update({ ...extra, salawatSilent: e.target.checked })} />
+                سماع الصلاة على النبي أثناء الصامت
+              </label>}
+              <p className="leading-5 text-muted-foreground">تبدأ المدة من التفعيل أو تغييرها. قد يؤخّر أندرويد التنبيهات أثناء السكون. يستخدم الصامت مستوى صوت المنبّهات.</p>
+            </div>}
+          </div>
           <div className="pb-3">
             {row("night", "قيام الليل", "يوميًا بتوقيت جهازك", Moon)}
             <label className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--tint)] px-3 py-1 text-xs font-bold">

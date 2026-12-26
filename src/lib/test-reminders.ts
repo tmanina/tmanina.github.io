@@ -4,14 +4,22 @@ import { egyptCities, type City } from "@/lib/egypt-prayer-cities"
 import { getEgyptClock, getEgyptDateKey, type PrayerTimings } from "@/lib/prayer-timings"
 import { createDefaultTakbirSettings, loadTakbirSettings, TAKBIR_PRAYER_ORDER, type TakbirSettings } from "@/lib/prayer-takbir"
 
-export type ExtraReminders = { audible: boolean; salawat: boolean; night: boolean; time: string; webPrayer: boolean }
-export const defaults: ExtraReminders = { audible: false, salawat: false, night: false, time: "22:00", webPrayer: false }
+export type SalawatOptions = { salawatMinutes: number; salawatVoice: boolean; salawatSilent: boolean }
+export function parseMinutes(text: string): number | null {
+  const value = text.trim().replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632))
+  return /^[0-9]{1,4}$/.test(value) && Number(value) >= 1 && Number(value) <= 1440 ? Number(value) : null
+}
+export type ExtraReminders = SalawatOptions & { audible: boolean; salawat: boolean; night: boolean; time: string; webPrayer: boolean }
+export const defaults: ExtraReminders = { salawatMinutes: 20, salawatVoice: true, salawatSilent: false, audible: false, salawat: false, night: false, time: "22:00", webPrayer: false }
 const key = "tmanina_test_reminders_v1"
 
 export function readExtras(): ExtraReminders {
   try {
     const data = JSON.parse(window.localStorage.getItem(key) || "{}")
     return {
+      salawatMinutes: (typeof data.salawatMinutes === "number" && parseMinutes(String(data.salawatMinutes))) || (data.salawat === true ? 30 : 20),
+      salawatVoice: typeof data.salawatVoice === "boolean" ? data.salawatVoice : data.salawat !== true,
+      salawatSilent: data.salawatSilent === true && data.salawatVoice === true,
       audible: data.audible === true, salawat: data.salawat === true, night: data.night === true, webPrayer: data.webPrayer === true,
       time: typeof data.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(data.time) ? data.time : defaults.time,
     }
@@ -62,9 +70,9 @@ export function webExtras() {
 
 type Bridge = {
   PrayerAlarms: {
-    addListener(event: "prayerDue", listener: (data: { title: string }) => void): Promise<{ remove(): void }>
-    preview(data: { fajr: boolean }): Promise<void>
-    update(data: { audible: boolean; times: number[]; salawat: boolean; night: number }): Promise<void>
+    addListener(event: "prayerDue", listener: (data: { title: string }) => void): { remove(): void } | Promise<{ remove(): void }>
+    preview(data: { fajr: boolean } | { salawat: true }): Promise<void>
+    update(data: SalawatOptions & { audible: boolean; times: number[]; salawat: boolean; night: number }): Promise<void>
   }
   LocalNotifications: {
     checkExactNotificationSetting(): Promise<{ exact_alarm: string }>
@@ -93,10 +101,10 @@ export async function syncNativeAlarms(today?: PrayerTimings) {
   const now = new Date()
   const dayKey = city + getEgyptDateKey(now)
   if (today) current = { key: dayKey, timings: today }
-  const { audible, salawat, night, time } = readExtras()
+  const { audible, salawat, night, time, salawatMinutes, salawatVoice, salawatSilent } = readExtras()
   const [hour, minute] = time.split(":").map(Number)
   await bridge()!.PrayerAlarms.update({
-    audible, salawat, night: night ? hour * 60 + minute : -1,
+    audible, salawat, salawatMinutes, salawatVoice, salawatSilent, night: night ? hour * 60 + minute : -1,
     times: prayerCalendar(city, loadTakbirSettings(), 370, now, current?.key === dayKey ? current.timings : undefined),
   })
 }
@@ -109,5 +117,10 @@ export function previewTakbir(fajr: boolean) {
 export function listenForPrayer(show: (title: string) => void) {
   if (!hasNativeAlarms()) return
   const handle = bridge()?.PrayerAlarms.addListener?.("prayerDue", ({ title }) => show(title))
-  return () => { void handle?.then(listener => listener.remove()) }
+  return () => { if (handle) void Promise.resolve(handle).then(listener => listener.remove()) }
+}
+
+
+export function previewSalawat() {
+  return bridge()!.PrayerAlarms.preview({ salawat: true })
 }

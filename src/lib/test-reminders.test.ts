@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { defaults, prayerCalendar, readExtras, saveExtras, syncNativeAlarms, webExtras } from "./test-reminders"
+import { parseMinutes, defaults, prayerCalendar, readExtras, saveExtras, syncNativeAlarms, webExtras } from "./test-reminders"
 import { createDefaultTakbirSettings } from "./prayer-takbir"
 import { parseCatalog } from "@/components/test-library"
 
@@ -17,18 +17,29 @@ describe("TEST independent reminders", () => {
     expect(readExtras()).toEqual(defaults)
     saveExtras({ ...defaults, salawat: true })
     await syncNativeAlarms()
-    expect(update).toHaveBeenLastCalledWith({ salawat: true, audible: false, night: -1, times: [] })
+    expect(update).toHaveBeenLastCalledWith({ salawatMinutes: 20, salawatVoice: true, salawatSilent: false, salawat: true, audible: false, night: -1, times: [] })
     saveExtras({ ...defaults, night: true, audible: true })
     await syncNativeAlarms()
-    expect(update).toHaveBeenLastCalledWith({ salawat: false, audible: true, night: 1320, times: [] })
+    expect(update).toHaveBeenLastCalledWith({ salawatMinutes: 20, salawatVoice: true, salawatSilent: false, salawat: false, audible: true, night: 1320, times: [] })
     expect(webExtras()).toEqual({ salawat: false, night: "22:00", prayers: [] })
     saveExtras({ ...defaults, webPrayer: true })
     expect(webExtras().prayers).toHaveLength(150)
     await syncNativeAlarms()
-    expect(update).toHaveBeenLastCalledWith({ salawat: false, audible: false, night: -1, times: [] })
+    expect(update).toHaveBeenLastCalledWith({ salawatMinutes: 20, salawatVoice: true, salawatSilent: false, salawat: false, audible: false, night: -1, times: [] })
     document.documentElement.dataset.pushEnv = "production"
     await syncNativeAlarms()
     expect(update).toHaveBeenCalledTimes(3)
+  })
+
+  it("accepts exact Arabic and Latin minute values and migrates existing reminders quietly", () => {
+    expect(parseMinutes("١٧")).toBe(17)
+    expect(parseMinutes("7")).toBe(7)
+    for (const text of ["", "-1", "٠", "1.5", "٣e٢", "7min", "1441"]) expect(parseMinutes(text)).toBeNull()
+    localStorage.setItem("tmanina_test_reminders_v1", JSON.stringify({ salawat: true, night: true }))
+    expect(readExtras()).toMatchObject({ salawatMinutes: 30, salawatVoice: false, salawatSilent: false, night: true })
+    saveExtras({ ...defaults, salawat: true, salawatMinutes: 17, salawatSilent: true })
+    expect(readExtras()).toMatchObject({ salawatMinutes: 17, salawatSilent: true })
+    expect(webExtras()).toEqual({ salawat: true, night: null, prayers: [] })
   })
 
   it("schedules only selected prayers across Egyptian days including DST", () => {

@@ -1,5 +1,6 @@
 "use client"
 
+import { isAndroidTest } from "@/lib/android-test"
 import * as React from "react"
 import { ArrowUpRight, Download, LoaderCircle, Smartphone, X } from "lucide-react"
 import { TmaninaMark } from "@/components/tmanina-mark"
@@ -32,7 +33,7 @@ export function useInstallation() {
     const apple = /iPhone|iPad|iPod/.test(browser.userAgent) ||
       (browser.platform === "MacIntel" && browser.maxTouchPoints > 1)
     const android = /Android/.test(browser.userAgent)
-    const standalone = () => display.matches || browser.standalone
+    const standalone = () => isAndroidTest() || display.matches || browser.standalone
     setIos(apple)
     setCanLaunch(typeof browser.install === "function")
     let active = true

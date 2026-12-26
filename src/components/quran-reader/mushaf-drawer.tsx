@@ -47,6 +47,7 @@ interface MushafDrawerProps {
   downloadingOffline: boolean
   onStartOfflineDownload: () => void
   onPauseOfflineDownload: () => void
+  onRemoveOffline?: () => Promise<void>
   onClose: () => void
   onSelectPage: (page: number, highlightVerse?: string) => void
   onToggleBookmark: () => void
@@ -104,6 +105,7 @@ export function MushafDrawer({
   downloadingOffline,
   onStartOfflineDownload,
   onPauseOfflineDownload,
+  onRemoveOffline,
   onClose,
   onSelectPage,
   onToggleBookmark,
@@ -112,6 +114,8 @@ export function MushafDrawer({
   onOpenTafsir,
   onCopyText,
 }: MushafDrawerProps) {
+  const [confirmRemoval, setConfirmRemoval] = useState(false)
+  const [removing, setRemoving] = useState(false)
   const [tab, setTab] = useState<DrawerTab>(initialTab)
   const [surahQuery, setSurahQuery] = useState("")
   const [selectedJuz, setSelectedJuz] = useState<number>(0) // 0 = all 30 ajza
@@ -265,6 +269,7 @@ export function MushafDrawer({
                 <button
                   type="button"
                   className={downloadingOffline ? styles.offlinePauseBtn : styles.offlineDownloadBtn}
+                  disabled={removing}
                   onClick={downloadingOffline ? onPauseOfflineDownload : onStartOfflineDownload}
                 >
                   {downloadingOffline ? (
@@ -279,6 +284,21 @@ export function MushafDrawer({
                 </button>
               )}
             </div>
+            {onRemoveOffline && !downloadingOffline && (
+              <div className="flex flex-wrap items-center gap-2 py-1 text-xs">
+                {confirmRemoval && <span>هتحذف الصفحات والخطوط وفهرس البحث، وهتفضل علاماتك وآخر قراءة.</span>}
+                <button type="button" disabled={removing} className="min-h-10 font-bold underline"
+                  onClick={async () => {
+                    if (!confirmRemoval) return setConfirmRemoval(true)
+                    setRemoving(true)
+                    try { await onRemoveOffline() }
+                    finally { setRemoving(false); setConfirmRemoval(false) }
+                  }}>
+                  {removing ? "جارٍ الحذف…" : confirmRemoval ? "تأكيد الحذف" : "حذف تنزيل المصحف"}
+                </button>
+                {confirmRemoval && <button type="button" disabled={removing} className="min-h-10 px-2" onClick={() => setConfirmRemoval(false)}>إلغاء</button>}
+              </div>
+            )}
             {!isFullyOffline && (
               <div className={styles.offlineTrack} aria-hidden="true">
                 <div className={styles.offlineFill} style={{ width: `${offlinePercent}%` }} />

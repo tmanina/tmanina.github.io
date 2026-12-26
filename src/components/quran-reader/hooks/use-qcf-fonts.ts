@@ -1,5 +1,6 @@
 "use client"
 
+import { optionalAsset } from "@/lib/android-test"
 import * as React from "react"
 
 const pad3 = (n: number) => String(n).padStart(3, "0")
@@ -7,7 +8,7 @@ const QCF_DIR = "/fonts/qcf/mushaf-woff2"
 const QCF_BSML_URL = `${QCF_DIR}/QCF_BSML.woff2`
 
 function qcfPageUrl(page: number) {
-  return `${QCF_DIR}/QCF_P${pad3(page)}.woff2`
+  return optionalAsset(`${QCF_DIR}/QCF_P${pad3(page)}.woff2`)
 }
 
 function qcfFamily(page: number) {

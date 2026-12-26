@@ -1,5 +1,6 @@
 "use client"
 
+import { useListening } from "@/components/use-listening"
 import * as React from "react"
 import "./sahaba-player.css";
 
@@ -29,7 +30,15 @@ export function SahabaPlayer({ onBack }: SahabaPlayerProps) {
     const [sleepTimer, setSleepTimer] = React.useState<number | null>(null)
     const [timerEndTime, setTimerEndTime] = React.useState<number | null>(null)
 
-    const audioRef = React.useRef<HTMLAudioElement>(null)
+    const { audioRef, browserRef, native } = useListening({
+        metadata: url => ({title: sahabaList.find(item => item.url === url)?.name || "حياة الصحابة", artist: "طمأنينة · حياة الصحابة"}),
+        playing: () => setIsPlaying(true),
+        pause: () => setIsPlaying(false),
+        time: (position, length) => {
+            if (!isDragging) setCurrentTime(position)
+            setDuration(length)
+        },
+    })
 
     // List of Sahaba stories
     const sahabaList: Sahaba[] = [
@@ -170,6 +179,7 @@ export function SahabaPlayer({ onBack }: SahabaPlayerProps) {
 
     // Setup Media Session API for background playback
     React.useEffect(() => {
+        if (native) return
         if ('mediaSession' in navigator && playingSahaba && isPlaying) {
             navigator.mediaSession.metadata = new MediaMetadata({
                 title: playingSahaba.name,
@@ -216,6 +226,7 @@ export function SahabaPlayer({ onBack }: SahabaPlayerProps) {
 
     // Keep audio playing in background - handle visibility change
     React.useEffect(() => {
+        if (native) return
         const handleVisibilityChange = () => {
             if (document.visibilityState === 'visible' && playingSahaba && isPlaying) {
                 if (audioRef.current && audioRef.current.paused) {
@@ -239,6 +250,7 @@ export function SahabaPlayer({ onBack }: SahabaPlayerProps) {
 
     // Auto-reconnect on audio stall
     React.useEffect(() => {
+        if (native) return
         const audio = audioRef.current
         if (!audio || !playingSahaba) return
 
@@ -274,6 +286,7 @@ export function SahabaPlayer({ onBack }: SahabaPlayerProps) {
 
     // Keep-alive ping
     React.useEffect(() => {
+        if (native) return
         if (!playingSahaba || !isPlaying) return
 
         const keepAliveInterval = setInterval(() => {
@@ -755,8 +768,8 @@ export function SahabaPlayer({ onBack }: SahabaPlayerProps) {
             )}
 
             {/* Audio Element */}
-            <audio
-                ref={audioRef}
+            {!native && <audio
+                ref={browserRef}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
                 onTimeUpdate={(e) => {
@@ -765,7 +778,7 @@ export function SahabaPlayer({ onBack }: SahabaPlayerProps) {
                     }
                 }}
                 onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-            />
+            />}
         </div>
     )
 }

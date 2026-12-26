@@ -1,5 +1,7 @@
 "use client"
 
+import { nativeAudio, type AndroidAudio } from "@/lib/android-audio"
+
 /**
  * Singleton HTML5 Audio engine for Adhkar & Dua playback.
  * - Plays individual dhikrs/duas ONCE cleanly (never auto-repeats N times unless user enables loop).
@@ -44,7 +46,7 @@ const IDLE_STATE: AdhkarAudioState = {
 }
 
 class AdhkarAudioEngine {
-  private audio: HTMLAudioElement | null = null
+  private audio: HTMLAudioElement | AndroidAudio | null = null
   private state: AdhkarAudioState = { ...IDLE_STATE }
   private listeners = new Set<Listener>()
   private queue: string[] = []
@@ -53,10 +55,10 @@ class AdhkarAudioEngine {
   private onCompleteCb: (() => void) | null = null
   private onErrorCb: ((message: string) => void) | null = null
 
-  private ensureAudio(): HTMLAudioElement | null {
+  private ensureAudio(): HTMLAudioElement | AndroidAudio | null {
     if (typeof window === "undefined") return null
     if (!this.audio) {
-      const el = new Audio()
+      const el = nativeAudio(() => ({ title: this.state.title, artist: "طمأنينة · " + this.state.sectionLabel })) ?? new Audio()
       el.preload = "metadata"
       el.addEventListener("playing", () => {
         this.setState({ isPlaying: true, isLoading: false })
@@ -156,7 +158,7 @@ class AdhkarAudioEngine {
   }
 
   // A late rejection from an interrupted load must never stop the next track.
-  private startPlayback(audio: HTMLAudioElement) {
+  private startPlayback(audio: HTMLAudioElement | AndroidAudio) {
     const request = ++this.playRequest
     void audio.play().catch(() => {
       if (request !== this.playRequest) return

@@ -1,3 +1,4 @@
+import { isAndroidTest } from "@/lib/android-test"
 import type { Verse } from "./types"
 import { getPageForVerse, normalizeArabic } from "./mushaf-index"
 import { TOTAL_PAGES } from "./utils"
@@ -354,6 +355,15 @@ export async function searchQuranVerses(
   }
 }
 
+// Only the Android app owns this origin. Keep bookmarks, reading state and other caches.
+export async function removeAndroidMushaf() {
+  if (!isAndroidTest() || !canUseCacheStorage()) throw new Error("Unavailable")
+  await window.caches.delete(MUSHAF_CACHE_NAME)
+  versesMemoryCache.clear()
+  searchIndexMemory = null
+  loadedFontFamilies.clear()
+}
+
 /** Count how many Mushaf pages + search index are already stored offline */
 export async function getOfflineCacheStatus(): Promise<OfflineStatus> {
   const cache = await openMushafCache()
@@ -365,7 +375,7 @@ export async function getOfflineCacheStatus(): Promise<OfflineStatus> {
     const urlSet = new Set(keys.map(req => req.url))
     let cachedPages = 0
     for (let p = 1; p <= TOTAL_PAGES; p++) {
-      if (urlSet.has(getPageApiUrl(p))) cachedPages++
+      if (urlSet.has(getPageApiUrl(p)) && (!isAndroidTest() || urlSet.has(getPageFontUrl(p)))) cachedPages++
     }
     return {
       cachedPages,

@@ -1,8 +1,8 @@
 "use client"
 
-import { isAndroidTest, reminderPermission } from "@/lib/android-test"
+import { isAndroidTest, reminderPermission, overlayEnabled, overlayPermission, previewOverlay, setOverlayEnabled } from "@/lib/android-test"
 import * as React from "react"
-import { BellRing, CheckCircle2, Moon, Send, ShieldCheck, Sun } from "lucide-react"
+import { PanelsTopLeft, BellRing, CheckCircle2, Moon, Send, ShieldCheck, Sun } from "lucide-react"
 import { FloatingToast } from "@/components/floating-toast"
 import type { ToastVariant } from "@/components/floating-toast"
 import { sendServerTestPush, syncPushRemindersWithServer } from "@/lib/web-push"
@@ -83,11 +83,20 @@ async function showReminder(title: string, body: string) {
 export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLElement> }) {
   const [settings, setSettings] = React.useState<ReminderSettings>(() => loadSettings())
   const [permission, setPermission] = React.useState<NotificationPermission | "unsupported">("default")
+  const [floating, setFloating] = React.useState(overlayEnabled)
+  const [overlayAllowed, setOverlayAllowed] = React.useState(false)
+  const [overlayBusy, setOverlayBusy] = React.useState(false)
   const [sendingTest, setSendingTest] = React.useState(false)
   const [toast, setToast] = React.useState<{ message: string; variant: ToastVariant } | null>(null)
 
   React.useEffect(() => {
-    void reminderPermission().then(setPermission)
+    function refresh() {
+      void reminderPermission().then(setPermission)
+      if (isAndroidTest()) void overlayPermission().then(setOverlayAllowed).catch(() => setOverlayAllowed(false))
+    }
+    refresh()
+    window.addEventListener("focus", refresh)
+    return () => window.removeEventListener("focus", refresh)
   }, [])
 
   // Save + schedule via SW & background Cloudflare Web Push whenever settings change
@@ -205,6 +214,25 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
     }
   }
 
+  async function toggleFloating() {
+    setOverlayBusy(true)
+    try {
+      const next = !(floating && overlayAllowed)
+      if (next && !await overlayPermission(true)) {
+        setToast({ variant: "info", message: "لم يُمنح إذن الظهور. تظل إشعارات الأذكار العادية كما هي." })
+        return
+      }
+      setOverlayAllowed(next)
+      setOverlayEnabled(next)
+      setFloating(next)
+      const result = await syncPushRemindersWithServer()
+      if (!result.synced) throw new Error("Schedule unavailable")
+      setToast({ variant: "success", message: next ? "تم تفعيل أيقونة الأذكار العائمة" : "تم إيقاف الأيقونة العائمة" })
+    } catch {
+      setToast({ variant: "warning", message: "راجع إذن الظهور فوق التطبيقات وإشعارات طمأنينة في إعدادات الهاتف." })
+    } finally { setOverlayBusy(false) }
+  }
+
   const active = settings.enabled && permission === "granted"
 
   return (
@@ -286,6 +314,33 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
             <Send size={16} aria-hidden="true" />
             {sendingTest ? "جارٍ الإرسال..." : "تجربة الإشعار"}
           </button>
+        )}
+
+        {isAndroidTest() && (
+          <div className="rounded-2xl border border-border bg-[var(--tint)] px-3 py-2">
+            <button type="button" role="switch" aria-checked={floating && overlayAllowed} aria-label="أيقونة الأذكار العائمة"
+              className="flex min-h-12 w-full items-center gap-2 text-start text-sm font-bold"
+              disabled={overlayBusy || (!active && !floating)} onClick={() => void toggleFloating()}>
+              <PanelsTopLeft size={18} className="text-[hsl(var(--primary))]" />
+              <span className="flex-1">أيقونة الأذكار العائمة</span>
+              <span aria-hidden className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 ${floating && overlayAllowed
+                ? "justify-end bg-[var(--action)] dark:bg-[#d9bc77]" : "bg-slate-400 dark:bg-neutral-600"}`}>
+                <span className={`size-5 rounded-full bg-white shadow-sm ${floating && overlayAllowed ? "dark:bg-[#231a0c]" : ""}`} />
+              </span>
+            </button>
+            <p className="text-sm leading-6 text-muted-foreground">
+              {active ? "تظهر فوق التطبيقات عند موعد الأذكار والشاشة مفتوحة. اسمح بالظهور لطمأنينة TEST فقط إذا رغبت في ذلك." : "فعّل تذكير الأذكار أولًا لإظهار الاختصار وقت الصباح والمساء."}
+            </p>
+            {active && floating && overlayAllowed && (
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {[true, false].map(morning => <button key={String(morning)} type="button"
+                  className="min-h-11 rounded-xl border border-border bg-card text-xs font-bold"
+                  onClick={() => void previewOverlay(morning).catch(() => setToast({ message: "تعذّر عرض الأيقونة. راجع إذن الظهور.", variant: "warning" }))}>
+                  {morning ? "معاينة الصباح" : "معاينة المساء"}
+                </button>)}
+              </div>
+            )}
+          </div>
         )}
 
         {/* Helpful Note / Unsupported Warning */}

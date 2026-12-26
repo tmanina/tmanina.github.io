@@ -9,6 +9,7 @@ import dynamic from "next/dynamic"
 import { Header } from "@/components/header"
 import { InstallPrompt, useInstallation } from "@/components/install-prompt"
 import { SplashScreen } from "@/components/splash-screen"
+import { NowListening } from "@/components/now-listening"
 import { BottomNav } from "@/components/bottom-nav"
 import { DhikrCounter } from "@/components/dhikr-counter"
 import { TasbihCircle } from "@/components/tasbih-circle"
@@ -232,6 +233,7 @@ export function HomeClient() {
         }}>
           <RadioProvider>
           <MiniRadioPlayer hideWhenIdle={compact} />
+          <NowListening />
           <BottomNav onInstall={install.phase === "standalone" ? undefined : () => { setInstallFromMenu(true); install.show() }}
             installLabel={install.phase === "installed" ? "فتح التطبيق" : install.phase === "installing" ? "جاري التثبيت…" : "تثبيت التطبيق"}
             activeTab={currentTab} onTabChange={setActiveTab} hasLibraryBadge={showLibraryBadge} />

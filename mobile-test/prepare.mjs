@@ -6,11 +6,13 @@ if (!readFileSync("../out/index.html", "utf8").includes('data-push-env="testing"
   throw new Error("Expected a testing export")
 }
 mkdirSync("android/app/src/main/res/raw", { recursive: true })
+cpSync("audio/salawat.mp3", "android/app/src/main/res/raw/salawat.mp3")
 for (const [file, resource] of [["takbir", "takbir"], ["takbir-fajr", "takbir_fajr"]]) {
   cpSync("../out/audio/" + file + ".mp3", "android/app/src/main/res/raw/" + resource + ".mp3")
 }
 rmSync("dist", { recursive: true, force: true })
 mkdirSync("dist")
+cpSync("audio/salawat.mp3", "dist/salawat.mp3")
 // Only package assets referenced by the local UI. Books and page-specific
 // resources remain on the existing TEST host until the reader opens them.
 for (const file of [

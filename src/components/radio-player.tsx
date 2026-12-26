@@ -1,5 +1,6 @@
 "use client"
 
+import { useListening } from "@/components/use-listening"
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useRadioContext } from "@/contexts/radio-context"
@@ -35,7 +36,18 @@ export function RadioPlayer({ onBack }: RadioPlayerProps) {
     const [toast, setToast] = React.useState<{ message: string; variant: ToastVariant } | null>(null)
     const handleCloseToast = React.useCallback(() => setToast(null), [])
 
-    const audioRef = React.useRef<HTMLAudioElement>(null)
+    const { audioRef, browserRef, native } = useListening({
+        metadata: url => ({title: radios.find(r => r.url === url)?.name || "إذاعة القرآن الكريم", artist: "طمأنينة · بث مباشر", live: true}),
+        playing: () => {
+            setIsPlaying(true)
+            if (playingRadio) setActiveRadio(playingRadio.id, true)
+        },
+        pause: () => setIsPlaying(false),
+        error: () => {
+            setIsPlaying(false)
+            setToast({message: "تعذّر تشغيل الإذاعة. جرّب محطة أخرى.", variant: "warning"})
+        },
+    })
     const playingRadioRef = React.useRef(playingRadio)
     playingRadioRef.current = playingRadio
     const isPlayingRef = React.useRef(isPlaying)
@@ -55,6 +67,7 @@ export function RadioPlayer({ onBack }: RadioPlayerProps) {
 
     // Setup Media Session API for background playback and notifications
     React.useEffect(() => {
+        if (native) return
         if ('mediaSession' in navigator && playingRadio && isPlaying) {
             // Get the category name for the current radio
             const categoryId = categorizeRadioFn(playingRadio)
@@ -110,6 +123,7 @@ export function RadioPlayer({ onBack }: RadioPlayerProps) {
 
     // Keep audio playing in background - handle visibility change
     React.useEffect(() => {
+        if (native) return
         const handleVisibilityChange = () => {
             if (document.visibilityState === 'visible' && playingRadio && isPlaying) {
                 // Tab became visible - check if audio is still playing
@@ -132,6 +146,7 @@ export function RadioPlayer({ onBack }: RadioPlayerProps) {
 
     // Auto-reconnect on audio stall or error
     React.useEffect(() => {
+        if (native) return
         const audio = audioRef.current
         if (!audio) return
 
@@ -191,6 +206,7 @@ export function RadioPlayer({ onBack }: RadioPlayerProps) {
 
     // Keep-alive ping - prevent browser from suspending audio
     React.useEffect(() => {
+        if (native) return
         if (!playingRadio || !isPlaying) return
 
         // Create a periodic check every 30 seconds to keep the connection alive
@@ -356,14 +372,14 @@ export function RadioPlayer({ onBack }: RadioPlayerProps) {
             </Button>
 
             {/* Hidden audio element */}
-            <audio
-                ref={audioRef}
+            {!native && <audio
+                ref={browserRef}
                 onEnded={stopRadio}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
                 onError={() => setIsPlaying(false)}
                 crossOrigin="anonymous"
-            />
+            />}
 
             {/* Header */}
             <div className="bg-[var(--action)] text-white px-8 py-10 rounded-[20px] mb-8">

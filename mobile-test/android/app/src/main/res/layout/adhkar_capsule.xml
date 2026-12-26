@@ -1,0 +1,23 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:layoutDirection="rtl"
+    android:background="@drawable/adhkar_capsule" android:gravity="center_vertical"
+    android:elevation="6dp" android:paddingHorizontal="6dp" android:paddingVertical="5dp">
+    <LinearLayout android:id="@+id/open_adhkar" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:minHeight="48dp" android:orientation="horizontal" android:gravity="center_vertical"
+        android:focusable="true" android:clickable="true">
+        <ImageView android:layout_width="42dp" android:layout_height="42dp" android:src="@drawable/test_mark"
+            android:importantForAccessibility="no"/>
+        <LinearLayout android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingStart="9dp" android:paddingEnd="12dp" android:gravity="start">
+            <TextView android:id="@+id/adhkar_period" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="طمأنينة · افتح الأذكار" android:textColor="#F9DCA0" android:textSize="12sp"/>
+        </LinearLayout>
+    </LinearLayout>
+    <View android:layout_width="1dp" android:layout_height="24dp" android:background="#55FFFFFF"/>
+    <TextView android:id="@+id/close_adhkar" android:layout_width="48dp" android:layout_height="48dp"
+        android:gravity="center" android:text="×" android:textSize="26sp" android:textColor="#FFFFFF"
+        android:contentDescription="إغلاق" android:focusable="true" android:clickable="true"/>
+</LinearLayout>

@@ -1,0 +1,48 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { optionalAsset, scheduleAndroid } from "./android-test"
+import { sendServerTestPush, syncPushRemindersWithServer } from "./web-push"
+import { MUSHAF_CACHE_NAME, removeAndroidMushaf } from "@/components/quran-reader/mushaf-cache"
+
+const schedule = vi.fn()
+const cancel = vi.fn()
+const erase = vi.fn()
+const fetchMock = vi.fn()
+
+describe("Android TEST", () => {
+  beforeEach(() => {
+    document.documentElement.dataset.pushEnv = "testing"
+    vi.stubGlobal("Capacitor", { getPlatform: () => "android", Plugins: { LocalNotifications: {
+      checkPermissions: async () => ({ display: "granted" }), schedule, cancel,
+    } } })
+    vi.stubGlobal("caches", { delete: erase })
+    vi.stubGlobal("fetch", fetchMock)
+  })
+  afterEach(() => {
+    delete document.documentElement.dataset.pushEnv
+    vi.unstubAllGlobals()
+    vi.clearAllMocks()
+  })
+
+  it("schedules daily reminders by local clock and cancels disabled slots", async () => {
+    await scheduleAndroid({enabled:true, morning:"07:05", evening:"19:00"}, {enabled:false, time:"12:00"})
+    expect(cancel).toHaveBeenCalledWith({notifications: [{id:703}]})
+    expect(schedule.mock.calls[0][0].notifications.map((n: {schedule: {on: unknown}}) => n.schedule.on))
+      .toEqual([{hour:7,minute:5},{hour:19,minute:0}])
+  })
+
+  it("does not contact Web Push for tests or sync", async () => {
+    expect(await sendServerTestPush()).toBe(true)
+    expect((await syncPushRemindersWithServer()).synced).toBe(true)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("removes only the native Mushaf download and preserves web paths", async () => {
+    expect(optionalAsset("/books/a")).toBe("https://tmanina-test.pages.dev/books/a")
+    await removeAndroidMushaf()
+    expect(erase).toHaveBeenCalledWith(MUSHAF_CACHE_NAME)
+    document.documentElement.dataset.pushEnv = "production"
+    expect(optionalAsset("/books/a")).toBe("/books/a")
+    await expect(removeAndroidMushaf()).rejects.toThrow()
+    expect(erase).toHaveBeenCalledOnce()
+  })
+})

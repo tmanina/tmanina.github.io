@@ -1,8 +1,9 @@
 "use client"
 
+import { optionalAsset } from "@/lib/android-test"
 import * as React from "react"
 import {
-    ArrowRight, BookMarked, BookOpen, BookOpenText, ChevronLeft, Flower, HandHeart, Headphones,
+    ArrowRight, BookOpen, BookOpenText, ChevronLeft, Flower, HandHeart, Headphones,
     Layers, Podcast, Radio, ScrollText, ShieldPlus, Sprout, Tv, Users, Video, type LucideIcon,
 } from "lucide-react"
 import { RiyadShelf } from "@/components/riyad/shelf"
@@ -18,7 +19,6 @@ const HadithLibrary = dynamic(() => import("./hadith-library").then(m => m.Hadit
 // const DorarHadithSearch = dynamic(() => import("./hadith-library").then(m => m.DorarHadithSearch), { loading: LoadingSpinner })
 const RuqyahPlayer = dynamic(() => import("./ruqyah-player").then(m => m.RuqyahPlayer), { loading: LoadingSpinner })
 
-const VectorMushaf = dynamic(() => import("./vector-mushaf").then(m => m.VectorMushaf), { loading: () => <div className="text-center py-12"><div className="w-10 h-10 border-4 border-border border-t-[hsl(var(--primary))] rounded-full animate-spin mx-auto mb-4" /><p className="text-muted-foreground text-sm">جاري تحميل المصحف...</p></div> })
 const RadioPlayer = dynamic(() => import("./radio-player").then(m => m.RadioPlayer), { loading: LoadingSpinner })
 const SahabaPlayer = dynamic(() => import("./sahaba-player").then(m => m.SahabaPlayer), { loading: LoadingSpinner })
 const LivePlayer = dynamic(() => import("./live-player").then(m => m.LivePlayer), { loading: LoadingSpinner })
@@ -59,10 +59,6 @@ const libraryGroups: { heading: string; cards: LibraryCard[] }[] = [
                 description: "اسحب للتقليب، واضغط وسط الصفحة للفهرس والتفسير", action: "قراءة بملء الشاشة",
             },
             {
-                id: "mushaf", title: "المصحف الرقمي", icon: BookMarked, tone: "blue", badge: "جديد",
-                description: "صور 100% مطابقة للمطبوع", action: "عرض المصحف",
-            },
-            {
                 id: "mushaf-tafsir", title: "مصحف مع التفسير", icon: BookOpenText, tone: "gold", badge: "جديد",
                 description: "تفسير ابن كثير، الطبري، السعدي، الميسّر", action: "قراءة مع التفسير",
             },
@@ -81,7 +77,7 @@ const libraryGroups: { heading: string; cards: LibraryCard[] }[] = [
         cards: [
             {
                 id: "hadiths", title: "موسوعة الأحاديث النبوية", icon: ScrollText, tone: "blue", badge: "موسوعة شاملة",
-                description: "الأحاديث حسب الموضوع، صحيح البخاري ومسلم، رياض الصالحين، الأربعون النووية بالشرح، وبحث الدرر السنية", action: "تصفح الموسوعة",
+                description: "الأحاديث حسب الموضوع، صحيح البخاري ومسلم، الأربعون النووية بالشرح، وبحث الدرر السنية", action: "تصفح الموسوعة",
             },
             {
                 id: "hadith-topics", title: "الأحاديث حسب الموضوع", icon: Layers, tone: "blue", badge: "تصنيفات",
@@ -160,7 +156,7 @@ function useLibraryConnection() {
             const controller = new AbortController()
             request = controller
             timeout = window.setTimeout(() => controller.abort(), 5000)
-            const available = await fetch("/manifest.json", {
+            const available = await fetch(optionalAsset("/manifest.json"), {
                 method: "HEAD", cache: "no-store", signal: controller.signal,
             }).then(response => response.ok).catch(() => false)
             if (request !== controller) return
@@ -190,7 +186,14 @@ export function MediaPage() {
     const searchParams = useSearchParams()
     const { reader, openReader } = useTextMushaf()
     const online = useLibraryConnection()
-    const activeSection = online ? searchParams.get("id") : null
+    const requested = searchParams.get("id")
+    const activeSection = online && requested !== "mushaf" ? requested : null
+    // Keep existing links to the retired image reader opening the same page.
+    React.useEffect(() => {
+        if (requested !== "mushaf") return
+        const page = Number(searchParams.get("page"))
+        openReader(Number.isInteger(page) && page >= 1 && page <= 604 ? { page } : {})
+    }, [requested, searchParams])
     const [startWithTopics, setStartWithTopics] = React.useState(false)
     // 2-day temporary "new" badge state
     const [showNewBadge, setShowNewBadge] = React.useState(false)
@@ -252,7 +255,7 @@ export function MediaPage() {
                                             <button
                                                 key={card.id}
                                                 type="button"
-                                                disabled={!online || card.id === "video"}
+                                                disabled={(!online && card.id !== "text-preview") || card.id === "video"}
                                                 onClick={() => handleSectionChange(card.id)}
                                                 className="shortcut-card flex items-start gap-3 rounded-2xl border border-border bg-card p-3 text-start enabled:hover:border-[hsl(var(--primary))] disabled:cursor-not-allowed disabled:opacity-60 md:p-4"
                                             >
@@ -335,10 +338,6 @@ export function MediaPage() {
 
                     {activeSection === 'surah-list' && (
                         <SurahList />
-                    )}
-
-                    {activeSection === 'mushaf' && (
-                        <VectorMushaf onBack={() => handleSectionChange(null)} />
                     )}
 
                     {activeSection === 'mushaf-tafsir' && (

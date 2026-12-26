@@ -1,5 +1,6 @@
 "use client"
 
+import { useListening } from "@/components/use-listening"
 import * as React from "react"
 import { Button } from "@/components/ui/button"
 import {
@@ -38,7 +39,16 @@ export function AudioQuran({ onBack }: AudioQuranProps) {
     const [showTimerDropdown, setShowTimerDropdown] = React.useState(false)
     const [sleepTimer, setSleepTimer] = React.useState<number | null>(null)
     const [timerEndTime, setTimerEndTime] = React.useState<number | null>(null)
-    const audioRef = React.useRef<HTMLAudioElement>(null)
+    const { audioRef, browserRef, native } = useListening({
+        metadata: () => ({title: selectedSurah ? "سورة " + surahNames[selectedSurah] : "القرآن الكريم", artist: selectedReciter?.name || "طمأنينة"}),
+        playing: () => setIsPlaying(true),
+        pause: () => setIsPlaying(false),
+        ended: () => { setIsPlaying(false); playNextSurah() },
+        time: (position, length) => {
+            if (!isDragging) setCurrentTime(position)
+            setDuration(length)
+        },
+    })
 
     React.useEffect(() => {
         loadReciters()
@@ -102,7 +112,14 @@ export function AudioQuran({ onBack }: AudioQuranProps) {
         }
     }
 
+    React.useEffect(() => {
+        if (!native || !audioUrl || !showPlayer) return
+        native.src = audioUrl
+        void native.play().catch(() => setIsPlaying(false))
+    }, [native, audioUrl, showPlayer])
+
     const handleBackFromPlayer = () => {
+        if (native) native.src = ""
         setShowPlayer(false)
         setSelectedSurah(null)
         setAudioUrl("")
@@ -324,6 +341,7 @@ export function AudioQuran({ onBack }: AudioQuranProps) {
 
     // Setup Media Session API for lock screen controls
     React.useEffect(() => {
+        if (native) return
         if ('mediaSession' in navigator && selectedSurah && selectedReciter && audioUrl) {
             navigator.mediaSession.metadata = new MediaMetadata({
                 title: `سورة ${surahNames[selectedSurah]}`,
@@ -372,6 +390,7 @@ export function AudioQuran({ onBack }: AudioQuranProps) {
 
     // Keep audio playing in background - handle visibility change
     React.useEffect(() => {
+        if (native) return
         const handleVisibilityChange = () => {
             if (document.visibilityState === 'visible' && isPlaying && audioUrl) {
                 // Tab became visible - check if audio is still playing
@@ -396,6 +415,7 @@ export function AudioQuran({ onBack }: AudioQuranProps) {
 
     // Auto-reconnect on audio stall or error
     React.useEffect(() => {
+        if (native) return
         const audio = audioRef.current
         if (!audio || !audioUrl) return
 
@@ -432,6 +452,7 @@ export function AudioQuran({ onBack }: AudioQuranProps) {
 
     // Keep-alive ping - prevent browser from suspending audio
     React.useEffect(() => {
+        if (native) return
         if (!isPlaying || !audioUrl) return
 
         const keepAliveInterval = setInterval(() => {
@@ -699,8 +720,8 @@ export function AudioQuran({ onBack }: AudioQuranProps) {
                         </div>
 
                         {/* Hidden Audio Element */}
-                        <audio
-                            ref={audioRef}
+                        {!native && <audio
+                            ref={browserRef}
                             src={audioUrl}
                             autoPlay
                             className="hidden"
@@ -713,7 +734,7 @@ export function AudioQuran({ onBack }: AudioQuranProps) {
                             }}
                             onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
                             onEnded={playNextSurah}
-                        />
+                        />}
                     </div>
                 </div>
             ) : !selectedReciter ? (

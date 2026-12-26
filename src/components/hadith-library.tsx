@@ -12,7 +12,6 @@ import {
   type HadithItem,
   type SharhEntry,
   type ReviewedSharhEntry,
-  type ReviewedSharhFile,
   type DorarApiResponse,
   type DorarSearchResult,
   COL_DESC,
@@ -317,8 +316,6 @@ export function HadithLibrary({ onBack, startWithTopics }: HadithLibraryProps) {
   const [perPage, setPerPage] = React.useState(10)
   const [page, setPage] = React.useState(1)
   const [sharhData, setSharhData] = React.useState<Record<string, SharhEntry>>({})
-  const [riyadSharhData, setRiyadSharhData] = React.useState<Record<string, ReviewedSharhEntry>>({})
-  const [sharhPool, setSharhPool] = React.useState<string[]>([])
   const [reading, setReading] = React.useState<HadithItem | null>(null)
   const [translated, setTranslated] = React.useState(false)
   const [lastKey, setLastKey] = React.useState("")
@@ -349,7 +346,7 @@ export function HadithLibrary({ onBack, startWithTopics }: HadithLibraryProps) {
       .then((r) => r.json())
       .then((d) => {
         const list: HadithCollection[] = d?.data || []
-        setCollections(list.filter((c) => c.totalAvailable > 0 && c.hasBooks))
+        setCollections(list.filter((c) => c.slug !== "riyadussalihin" && c.totalAvailable > 0 && c.hasBooks))
         setColLoading(false)
       })
       .catch(() => { setColError(true); setColLoading(false) })
@@ -361,16 +358,6 @@ export function HadithLibrary({ onBack, startWithTopics }: HadithLibraryProps) {
     fetch("/data/sharh.json")
       .then((r) => r.json())
       .then((d) => setSharhData(d || {}))
-      .catch(() => {})
-  }, [])
-
-  React.useEffect(() => {
-    fetch("/data/riyad-uthaymeen-shamela-final.json")
-      .then((r) => r.json())
-      .then((d: ReviewedSharhFile) => {
-        setRiyadSharhData(d?.entries || {})
-        setSharhPool(d?.sharhPool || [])
-      })
       .catch(() => {})
   }, [])
 
@@ -435,9 +422,9 @@ export function HadithLibrary({ onBack, startWithTopics }: HadithLibraryProps) {
   // Wrapper that captures current state for resolveSharhEntry
   const getSharhEntry = React.useCallback(
     (h: HadithItem): SharhEntry | ReviewedSharhEntry | null => {
-      return resolveSharhEntry(h, riyadSharhData, sharhData, sharhPool)
+      return resolveSharhEntry(h, {}, sharhData, [])
     },
-    [riyadSharhData, sharhData, sharhPool]
+    [sharhData]
   )
 
   const filtered = React.useMemo(() => {
@@ -527,7 +514,6 @@ export function HadithLibrary({ onBack, startWithTopics }: HadithLibraryProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {collections.map((col) => {
               const isForty = col.slug === "forty"
-              const isRiyad = col.slug === "riyadussalihin"
               return (
                 <div
                   key={col.slug}
@@ -538,11 +524,6 @@ export function HadithLibrary({ onBack, startWithTopics }: HadithLibraryProps) {
                     {isForty && (
                       <span className="absolute top-3 end-3 bg-white/25 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full backdrop-blur-sm">
                         شرح كامل وفوائد
-                      </span>
-                    )}
-                    {isRiyad && (
-                      <span className="absolute top-3 end-3 bg-white/25 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full backdrop-blur-sm">
-                        شرح ابن عثيمين
                       </span>
                     )}
                     <div className="rounded-full flex items-center justify-center mx-auto mb-3" style={{ width: "72px", height: "72px", backgroundColor: "rgba(255,255,255,0.2)", backdropFilter: "blur(10px)" }}>

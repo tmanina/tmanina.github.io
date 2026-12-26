@@ -1,0 +1,1 @@
+The offline reminder uses the unchanged Freesound MP3 preview of [Sale'ala'Muhammad صَلِّ عَلَىٰ مُحَمَّدٍ](https://freesound.org/people/ibrahim_baig/sounds/788917/) by ibrahim_baig ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). [Audio source](https://cdn.freesound.org/previews/788/788917_16918854-hq.mp3).

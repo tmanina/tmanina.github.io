@@ -1,5 +1,6 @@
 "use client"
 
+import { isAndroidTest } from "@/lib/android-test"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import dynamic from "next/dynamic"
 import {
@@ -35,6 +36,7 @@ import {
 } from "./mushaf-storage"
 import {
   downloadFullMushafOffline,
+  removeAndroidMushaf,
   ensureSearchIndex,
   fetchPageVersesCached,
   getOfflineCacheStatus,
@@ -404,6 +406,7 @@ export default function TextMushaf({
     getOfflineCacheStatus().then(status => {
       if (active) setOfflineStatus(status)
     })
+    if (isAndroidTest()) return () => { active = false }
     const warmTimer = window.setTimeout(() => {
       ensureSearchIndex()
         .then(() => {
@@ -1062,6 +1065,16 @@ export default function TextMushaf({
           downloadingOffline={downloadingOffline}
           onStartOfflineDownload={startOfflineDownload}
           onPauseOfflineDownload={pauseOfflineDownload}
+          onRemoveOffline={isAndroidTest() ? async () => {
+            if (downloadAbort.current) return
+            try {
+              await removeAndroidMushaf()
+              setOfflineStatus(await getOfflineCacheStatus())
+              notify("حُذف تنزيل المصحف وبقيت علاماتك وآخر قراءة.")
+            } catch {
+              notify("تعذّر حذف التنزيل. حاول مرة أخرى.", true)
+            }
+          } : undefined}
           onClose={() => setDrawerTab(null)}
           onSelectPage={(targetPage, highlightKey) => go(targetPage, highlightKey)}
           onToggleBookmark={toggleCurrentPageBookmark}

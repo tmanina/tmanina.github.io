@@ -14,13 +14,43 @@ type LocalNotifications = {
   cancel(options: { notifications: { id: number }[] }): Promise<unknown>
   addListener(event: string, cb: (event: {notification: Notice}) => void): { remove(): void }
 }
+type OverlayPlugin = {
+  overlayPermission(options: { request: boolean }): Promise<{ granted: boolean }>
+  previewOverlay(options: { morning: boolean }): Promise<void>
+  adhkarTimes(options: { morning: number; evening: number }): Promise<void>
+  addListener(event: "openAdhkar", listener: (payload: { period: string }) => void): { remove(): void } | Promise<{ remove(): void }>
+}
 type NativeWindow = Window & {
-  Capacitor?: { getPlatform(): string; Plugins: { LocalNotifications: LocalNotifications } }
+  Capacitor?: { getPlatform(): string; Plugins: { LocalNotifications: LocalNotifications; PrayerAlarms?: OverlayPlugin } }
 }
 
 export function isAndroidTest() {
   return typeof window !== "undefined" && document.documentElement.dataset.pushEnv === "testing" &&
     (window as NativeWindow).Capacitor?.getPlatform() === "android"
+}
+
+function overlays() {
+  return isAndroidTest() ? (window as NativeWindow).Capacitor?.Plugins.PrayerAlarms : undefined
+}
+
+const overlayKey = "tmanina_test_adhkar_overlay"
+export function overlayEnabled() {
+  try { return isAndroidTest() && window.localStorage.getItem(overlayKey) === "1" }
+  catch { return false }
+}
+
+export function setOverlayEnabled(enabled: boolean) {
+  window.localStorage.setItem(overlayKey, enabled ? "1" : "0")
+}
+
+export async function overlayPermission(request = false) {
+  return Boolean((await overlays()?.overlayPermission?.({ request }))?.granted)
+}
+
+export async function previewOverlay(morning: boolean) {
+  const plugin = overlays()
+  if (!plugin) throw new Error("Overlay unavailable")
+  await plugin.previewOverlay({ morning })
 }
 
 function plugin() {
@@ -47,7 +77,13 @@ export function listenForReminder() {
     const url = notification.extra?.url
     if (routes.includes(url)) window.location.assign(url)
   })
-  return () => { void handle.remove() }
+  const floating = overlays()?.addListener?.("openAdhkar", ({ period }) => {
+    if (period === "morning" || period === "evening") window.location.assign(routes[period === "morning" ? 0 : 1])
+  })
+  return () => {
+    void handle.remove()
+    if (floating) void Promise.resolve(floating).then(listener => listener.remove())
+  }
 }
 
 let queue = Promise.resolve()
@@ -69,6 +105,17 @@ export function scheduleAndroid(adhkar: {enabled: boolean; morning: string; even
   add(1, adhkar.enabled, adhkar.evening, "حان وقت أذكار المساء")
   add(2, khatma.enabled, khatma.time, "حان موعد وردك القرآني")
   queue = queue.catch(() => {}).then(async () => {
+    const bubble = overlays()
+    const enabled = overlayEnabled() && adhkar.enabled
+    const minutes = (index: number) => {
+      const on = daily.find(item => item.id === 701 + index)?.schedule?.on
+      return enabled && on ? on.hour * 60 + on.minute : -1
+    }
+    if (bubble?.adhkarTimes) {
+      await bubble.adhkarTimes({ morning: minutes(0), evening: minutes(1) }).catch(() => {
+        // An unavailable overlay must not prevent ordinary notifications.
+      })
+    }
     if (cancel.length) await plugin().cancel({ notifications: cancel })
     if (daily.length) {
       if (await reminderPermission() !== "granted") throw new Error("Notification permission required")
