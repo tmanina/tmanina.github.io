@@ -21,14 +21,17 @@ import {
   VolumeX,
   type LucideIcon,
 } from "lucide-react"
+import { isAndroidTest, reminderPermission } from "@/lib/android-test"
+import { readExtras } from "@/lib/test-reminders"
+import { syncPushRemindersWithServer } from "@/lib/web-push"
+import { TestReminders } from "@/components/test-reminders"
 import { FloatingToast } from "@/components/floating-toast"
 import type { ToastVariant } from "@/components/floating-toast"
 import { egyptCities, type City, type CityInfo } from "@/lib/egypt-prayer-cities"
 import {
   getEgyptClock,
   getEgyptDateKey,
-  getPrayerTimingsUrl,
-  parsePrayerTimings,
+  loadPrayerTimings,
   type PrayerTimings,
 } from "@/lib/prayer-timings"
 import {
@@ -148,7 +151,18 @@ export function PrayerTimes({ city, qiblaRef, onOpenQibla }: PrayerTimesProps) {
     setToast({ message, variant })
   }, [])
 
-  const toggleTakbirEnabled = () => {
+  function syncWebPrayer() {
+    if (document.documentElement.dataset.pushEnv !== "testing" || isAndroidTest() || !readExtras().webPrayer) return
+    void syncPushRemindersWithServer().then(result => {
+      if (!result.synced) showToast("لم تصل تغييرات مواقيت الصلاة لخادم TEST. أعد فتح التطبيق بالإنترنت.", "warning")
+    })
+  }
+
+  const toggleTakbirEnabled = async () => {
+    if (!takbirSettings.enabled && isAndroidTest() && await reminderPermission(true) !== "granted") {
+      showToast("اسمح بالإشعارات لتفعيل تكبير الصلاة على أندرويد.", "warning")
+      return
+    }
     const next: TakbirSettings = { ...takbirSettings, enabled: !takbirSettings.enabled }
     setTakbirSettings(next)
     saveTakbirSettings(next)
@@ -187,6 +201,7 @@ export function PrayerTimes({ city, qiblaRef, onOpenQibla }: PrayerTimesProps) {
   const handleCityChange = (newCity: City) => {
     setSelectedCity(newCity)
     saveCity(newCity)
+    syncWebPrayer()
   }
 
   const handleUseCurrentLocation = () => {
@@ -221,12 +236,7 @@ export function PrayerTimes({ city, qiblaRef, onOpenQibla }: PrayerTimesProps) {
 
     const fetchPrayerTimes = async () => {
       try {
-        const prayerResponse = await fetch(getPrayerTimingsUrl(egyptDateKey, cityInfo), {
-          signal: controller.signal,
-        })
-        if (!prayerResponse.ok) throw new Error("Prayer times request failed")
-        const timings = parsePrayerTimings(await prayerResponse.json())
-        if (!timings) throw new Error("Prayer times response was malformed")
+        const timings = await loadPrayerTimings(egyptDateKey, cityInfo, controller.signal)
         if (!controller.signal.aborted) setPrayerTimesData(timings)
       } catch (error) {
         if (controller.signal.aborted) return
@@ -428,6 +438,9 @@ export function PrayerTimes({ city, qiblaRef, onOpenQibla }: PrayerTimesProps) {
           )
         })}
       </ul>
+
+      {isClient && document.documentElement.dataset.pushEnv === "testing" &&
+        <TestReminders notify={showToast} />}
 
       {/* Premium Prayer Takbir Alert Card */}
       <div className="overflow-hidden rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-sm">

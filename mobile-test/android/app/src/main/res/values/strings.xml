@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">طمأنينة TEST</string>
+    <string name="title_activity_main">طمأنينة TEST</string>
+    <string name="package_name">app.tmanina.reader.test</string>
+    <string name="custom_url_scheme">app.tmanina.reader.test</string>
+</resources>

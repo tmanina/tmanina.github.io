@@ -2,12 +2,13 @@
 
 import * as React from "react"
 import { Volume2, X } from "lucide-react"
+import { hasNativeAlarms, syncNativeAlarms } from "@/lib/test-reminders"
+import { FloatingToast } from "@/components/floating-toast"
 import { egyptCities, type City } from "@/lib/egypt-prayer-cities"
 import {
   getEgyptClock,
   getEgyptDateKey,
-  getPrayerTimingsUrl,
-  parsePrayerTimings,
+  loadPrayerTimings,
   type PrayerTimings,
 } from "@/lib/prayer-timings"
 import {
@@ -40,13 +41,15 @@ function readSelectedCity(): City {
 export function PrayerTakbirWatcher() {
   const [settings, setSettings] = React.useState<TakbirSettings>(() => loadTakbirSettings())
   const [city, setCity] = React.useState<City>(() => readSelectedCity())
-  const [timings, setTimings] = React.useState<PrayerTimings | null>(null)
+  const [schedule, setSchedule] = React.useState<{ day: string; city: City; times: PrayerTimings } | null>(null)
+  const [day, setDay] = React.useState(() => getEgyptDateKey(new Date()))
   const [activeAlert, setActiveAlert] = React.useState<{
     prayerName: string
     cityName: string
     phrase: string
     audioBlocked: boolean
   } | null>(null)
+  const [alarmError, setAlarmError] = React.useState(false)
   const dismissTimer = React.useRef<number | undefined>(undefined)
 
   // Sync settings and selected governorate across components/tabs
@@ -66,36 +69,45 @@ export function PrayerTakbirWatcher() {
     }
   }, [])
 
+  React.useEffect(() => {
+    if (!hasNativeAlarms()) return
+    const refresh = () => {
+      if (document.hidden) return
+      void syncNativeAlarms().catch(() => setAlarmError(true))
+    }
+    refresh()
+    document.addEventListener("visibilitychange", refresh)
+    return () => document.removeEventListener("visibilitychange", refresh)
+  }, [city, settings, day])
+
   // Fetch timings for the chosen Egyptian governorate only while Takbir alerts are enabled
   React.useEffect(() => {
-    if (!settings.enabled) {
-      setTimings(null)
-      return
-    }
-
+    setSchedule(null)
+    if (!settings.enabled) return
     const controller = new AbortController()
-    const cityInfo = egyptCities[city]
-    const dateKey = getEgyptDateKey(new Date())
-
-    fetch(getPrayerTimingsUrl(dateKey, cityInfo), { signal: controller.signal })
-      .then(res => (res.ok ? res.json() : null))
-      .then(json => {
-        if (controller.signal.aborted || !json) return
-        const parsed = parsePrayerTimings(json)
-        if (parsed) setTimings(parsed)
+    loadPrayerTimings(day, egyptCities[city], controller.signal)
+      .then(times => {
+        if (controller.signal.aborted) return
+        if (hasNativeAlarms()) void syncNativeAlarms(times).catch(() => setAlarmError(true))
+        else setSchedule({ day, city, times })
       })
       .catch(() => {})
-
     return () => controller.abort()
-  }, [settings.enabled, city])
+  }, [settings.enabled, city, day])
 
   // Check every 15 seconds if a prayer time for the selected governorate just entered
   React.useEffect(() => {
-    if (!settings.enabled || !timings) return
+    if (!settings.enabled) return
 
     const checkNow = async () => {
       const now = new Date()
       const dateKey = getEgyptDateKey(now)
+      if (dateKey !== day) {
+        setDay(dateKey)
+        return
+      }
+      if (schedule?.day !== day || schedule.city !== city) return
+      const timings = schedule.times
       const clock = getEgyptClock(now)
       const currentHHMM = `${String(clock.hour).padStart(2, "0")}:${String(clock.minute).padStart(2, "0")}`
       const latestSettings = loadTakbirSettings()
@@ -123,10 +135,11 @@ export function PrayerTakbirWatcher() {
           audioBlocked: !started,
         })
         window.clearTimeout(dismissTimer.current)
-        dismissTimer.current = window.setTimeout(() => setActiveAlert(null), 22_000)
+        const testing = document.documentElement.dataset.pushEnv === "testing"
+        dismissTimer.current = window.setTimeout(() => setActiveAlert(null), testing ? 2000 : 22_000)
 
         // Also show system notification if user granted permission
-        if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        if (!testing && typeof Notification !== "undefined" && Notification.permission === "granted") {
           try {
             const title = `حان الآن موعد صلاة ${meta.name} (${cityName})`
             if ("serviceWorker" in navigator) {
@@ -158,9 +171,18 @@ export function PrayerTakbirWatcher() {
     void checkNow()
     const timer = window.setInterval(() => { void checkNow() }, 15_000)
     return () => window.clearInterval(timer)
-  }, [settings.enabled, timings, city])
+  }, [settings.enabled, schedule, city, day])
 
+  if (alarmError) return <FloatingToast isVisible variant="warning" message="تعذرت جدولة التنبيهات المحلية. راجع إعدادات المواقيت." onClose={() => setAlarmError(false)} />
   if (!activeAlert) return null
+  if (document.documentElement.dataset.pushEnv === "testing") {
+    return <FloatingToast isVisible autoCloseMs={2000} variant="info"
+      message={`حان وقت صلاة ${activeAlert.prayerName} — ${activeAlert.cityName}`}
+      onClose={() => setActiveAlert(null)}
+      action={activeAlert.audioBlocked ? { label: "تشغيل", onClick: () => {
+        void playTakbirAudio(activeAlert.prayerName === "الفجر" ? "fajr" : "regular")
+      } } : undefined} />
+  }
 
   return (
     <div

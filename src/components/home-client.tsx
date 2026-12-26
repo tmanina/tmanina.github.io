@@ -1,5 +1,6 @@
 "use client"
 
+import { isAndroidTest, listenForReminder } from "@/lib/android-test"
 import * as React from "react"
 import { VerseLandscape } from "@/components/tmanina-mark"
 import { ChartNoAxesCombined, ChevronLeft } from "lucide-react"
@@ -148,6 +149,7 @@ export function HomeClient() {
   }, [randomAyahs])
 
   React.useEffect(() => {
+    if (isAndroidTest()) return listenForReminder()
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').then((registration) => {
         setInterval(() => {
@@ -163,7 +165,7 @@ export function HomeClient() {
 
   // Quietly refresh Web Push schedule on app open so KV TTL & timezone stay synced
   React.useEffect(() => {
-    if (typeof Notification === "undefined" || Notification.permission !== "granted") return
+    if (!isAndroidTest() && (typeof Notification === "undefined" || Notification.permission !== "granted")) return
     import("@/lib/web-push").then(({ syncPushRemindersWithServer }) => {
       void syncPushRemindersWithServer()
     }).catch(() => {})
@@ -171,6 +173,7 @@ export function HomeClient() {
 
   // Background daily Khatma reminder checker (respects explicit user Notification permission)
   React.useEffect(() => {
+    if (isAndroidTest()) return
     let cancelled = false
     const checkReminder = async () => {
       if (cancelled || typeof Notification === "undefined" || Notification.permission !== "granted") return

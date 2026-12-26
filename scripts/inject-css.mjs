@@ -50,6 +50,10 @@ const appFiles = fs.readdirSync(staticDir, { recursive: true })
   .map(file => '/_next/static/' + file.split(path.sep).join('/'))
   .sort();
 const index = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
+if (index.includes('data-push-env="testing"')) {
+  // Only the short local prayer clips are included in the TEST offline shell.
+  appFiles.push('/audio/takbir.mp3', '/audio/takbir-fajr.mp3');
+}
 const stylesheet = index.match(/href="(\/app\.css[^"]*)"/)?.[1];
 if (!stylesheet || !appFiles.length) throw new Error('Offline shell missing build assets');
 const worker = fs.readFileSync(path.resolve(__dirname, '../public/sw.js'), 'utf8');

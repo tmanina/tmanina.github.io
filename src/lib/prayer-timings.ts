@@ -1,3 +1,6 @@
+import { CalculationMethod, Coordinates, PrayerTimes } from "adhan"
+import { isAndroidTest } from "@/lib/android-test"
+
 export interface PrayerTimings {
   fajr: string
   sunrise: string
@@ -58,5 +61,39 @@ export function parsePrayerTimings(response: unknown): PrayerTimings | null {
     asr: timings.Asr as string,
     maghrib: timings.Maghrib as string,
     isha: timings.Isha as string,
+  }
+}
+
+export async function loadPrayerTimings(
+  dateKey: string,
+  location: { latitude: number; longitude: number },
+  signal: AbortSignal
+): Promise<PrayerTimings> {
+  const localFallback = isAndroidTest() || (typeof document !== "undefined" && document.documentElement.dataset.pushEnv === "testing")
+  if (!localFallback || navigator.onLine !== false) {
+    try {
+      const response = await fetch(getPrayerTimingsUrl(dateKey, location), { signal })
+      const timings = response.ok ? parsePrayerTimings(await response.json()) : null
+      if (!timings) throw new Error("Invalid prayer timings")
+      return timings
+    } catch (error) {
+      if (!localFallback || signal.aborted) throw error
+    }
+  }
+
+  // Adhan reads local calendar fields. Use the Cairo calendar day even when travelling.
+  const [day, month, year] = dateKey.split("-").map(Number)
+  const times = new PrayerTimes(
+    new Coordinates(location.latitude, location.longitude),
+    new Date(year, month - 1, day, 12),
+    CalculationMethod.Egyptian()
+  )
+  function format(date: Date) {
+    const { hour, minute } = dateParts(egyptTimeFormatter, date)
+    return hour + ":" + minute
+  }
+  return {
+    fajr: format(times.fajr), sunrise: format(times.sunrise), dhuhr: format(times.dhuhr),
+    asr: format(times.asr), maghrib: format(times.maghrib), isha: format(times.isha),
   }
 }

@@ -277,7 +277,16 @@ export default {
       if (existing?.adhkar?.evening !== nextAdhkar.evening) delete sentLog.evening
       if (existing?.khatma?.time !== nextKhatma.time) delete sentLog.khatma
 
+      const extra = env.TEST_PUSH === true ? {
+        salawat: body.extra?.salawat === true,
+        night: isValidTime(body.extra?.night) ? body.extra.night : null,
+        prayers: Array.isArray(body.extra?.prayers) ? body.extra.prayers.slice(0, 150)
+          .filter(n => Number.isSafeInteger(n) && n > 0 && n % 10 < 5) : [],
+      } : undefined
+      if (extra && extra.night !== existing?.extra?.night) delete sentLog.night
+
       const record = {
+        extra,
         subscription: {
           endpoint: subscription.endpoint,
           keys: {
@@ -407,6 +416,30 @@ async function runScheduledReminders(env) {
           url: "/?view=khatma",
         })
 
+        if (env.TEST_PUSH === true && record.extra) {
+          const extra = record.extra
+          const url = "/?view=prayer-times"
+          checkSlot("night", true, extra.night, {
+            title: "تذكير بقيام الليل", body: "حان موعدك لقيام الليل.", tag: "test-night", url,
+          })
+          const nowMinute = Math.floor(nowMs / 60000)
+          const slot = nowMinute - localMinutes % 30
+          if (extra.salawat && nowMinute - slot < 15 && sentLog.salawat !== slot) {
+            dueNotifications.push({ kind: "salawat", stamp: slot, payload: {
+              title: "صلِّ على محمد ﷺ", body: "تذكير الصلاة على النبي", tag: "test-salawat", url,
+            } })
+          }
+          const names = ["الفجر", "الظهر", "العصر", "المغرب", "العشاء"]
+          for (const entry of extra.prayers || []) {
+            const age = nowMinute - Math.floor(entry / 10)
+            if (age < 0 || age >= 15 || sentLog.prayer === entry) continue
+            dueNotifications.push({ kind: "prayer", stamp: entry, payload: {
+              title: "حان وقت صلاة " + names[entry % 10], body: "مواقيت الصلاة", tag: "test-prayer", url,
+            } })
+            break
+          }
+        }
+
         if (!dueNotifications.length) return
 
         let changed = false
@@ -419,7 +452,7 @@ async function runScheduledReminders(env) {
               return
             }
             if (res.ok) {
-              sentLog[item.kind] = localDate
+              sentLog[item.kind] = item.stamp ?? localDate
               changed = true
             }
           } catch {

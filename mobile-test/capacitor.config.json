@@ -1,0 +1,7 @@
+{
+  "appId": "app.tmanina.reader.test",
+  "appName": "طمأنينة TEST",
+  "webDir": "dist",
+  "android": { "allowMixedContent": false, "adjustMarginsForEdgeToEdge": "auto" },
+  "server": { "androidScheme": "https" }
+}

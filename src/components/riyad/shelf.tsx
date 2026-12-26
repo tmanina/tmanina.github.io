@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { TestLibrary } from "@/components/test-library"
 import dynamic from "next/dynamic"
 import { ArrowLeft, CircleCheck, Heart } from "lucide-react"
 import { ar, books, downloadStore, type Edition } from "./books"
@@ -47,6 +48,7 @@ export function RiyadShelf({ online }: { online: boolean | null }) {
   }, [active])
 
   return (
+    <>
     <section aria-label="رياض الصالحين وشرحه">
       <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">رياض الصالحين وشرحه
         <span className="rounded-full bg-[var(--tint)] px-2.5 py-1 text-xs text-[hsl(var(--primary))]">تجريبي</span>
@@ -116,5 +118,7 @@ export function RiyadShelf({ online }: { online: boolean | null }) {
         />
       )}
     </section>
+    <TestLibrary />
+    </>
   )
 }

@@ -1,0 +1,103 @@
+import { CalculationMethod, Coordinates, PrayerTimes } from "adhan"
+import { isAndroidTest } from "@/lib/android-test"
+import { egyptCities, type City } from "@/lib/egypt-prayer-cities"
+import { getEgyptClock, getEgyptDateKey, type PrayerTimings } from "@/lib/prayer-timings"
+import { createDefaultTakbirSettings, loadTakbirSettings, TAKBIR_PRAYER_ORDER, type TakbirSettings } from "@/lib/prayer-takbir"
+
+export type ExtraReminders = { audible: boolean; salawat: boolean; night: boolean; time: string; webPrayer: boolean }
+export const defaults: ExtraReminders = { audible: false, salawat: false, night: false, time: "22:00", webPrayer: false }
+const key = "tmanina_test_reminders_v1"
+
+export function readExtras(): ExtraReminders {
+  try {
+    const data = JSON.parse(window.localStorage.getItem(key) || "{}")
+    return {
+      audible: data.audible === true, salawat: data.salawat === true, night: data.night === true, webPrayer: data.webPrayer === true,
+      time: typeof data.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(data.time) ? data.time : defaults.time,
+    }
+  } catch { return defaults }
+}
+
+export function saveExtras(value: ExtraReminders) {
+  window.localStorage.setItem(key, JSON.stringify(value))
+}
+
+export function selectedPrayerCity(): City {
+  try {
+    const city = window.localStorage.getItem("selectedPrayerCity")
+    if (city && Object.prototype.hasOwnProperty.call(egyptCities, city)) return city as City
+  } catch { /* Storage unavailable */ }
+  return "cairo"
+}
+
+// Each entry is an absolute UTC minute followed by the prayer index. No coordinates leave the device.
+export function prayerCalendar(city: City, settings: TakbirSettings, days: number, now: Date, today?: PrayerTimings) {
+  const entries: number[] = []
+  if (!settings.enabled || !TAKBIR_PRAYER_ORDER.some(k => settings.prayers[k])) return entries
+  const [day, month, year] = getEgyptDateKey(now).split("-").map(Number)
+  const { latitude, longitude } = egyptCities[city]
+  const coords = new Coordinates(latitude, longitude)
+  const params = CalculationMethod.Egyptian()
+  for (let i = 0; i < days; i++) {
+    const times = new PrayerTimes(coords, new Date(year, month - 1, day + i, 12), params)
+    TAKBIR_PRAYER_ORDER.forEach((name, index) => {
+      if (!settings.prayers[name]) return
+      let minute = Math.floor(times[name].getTime() / 60000)
+      if (i === 0 && today) {
+        const clock = getEgyptClock(times[name])
+        const [hour, min] = today[name].split(":").map(Number)
+        minute += (hour - clock.hour) * 60 + min - clock.minute
+      }
+      entries.push(minute * 10 + index)
+    })
+  }
+  return entries.sort((a, b) => a - b)
+}
+
+export function webExtras() {
+  const { salawat, night, time, webPrayer } = readExtras()
+  return { salawat, night: night ? time : null,
+    prayers: webPrayer ? prayerCalendar(selectedPrayerCity(), { ...createDefaultTakbirSettings(), enabled: true }, 30, new Date()) : [] }
+}
+
+type Bridge = {
+  PrayerAlarms: { preview(data: { fajr: boolean }): Promise<void>; update(data: { audible: boolean; times: number[]; salawat: boolean; night: number }): Promise<void> }
+  LocalNotifications: {
+    checkExactNotificationSetting(): Promise<{ exact_alarm: string }>
+    changeExactNotificationSetting(): Promise<{ exact_alarm: string }>
+  }
+}
+
+function bridge() {
+  return (window as Window & { Capacitor?: { Plugins: Bridge } }).Capacitor?.Plugins
+}
+
+export function hasNativeAlarms() {
+  return isAndroidTest() && Boolean(bridge()?.PrayerAlarms?.update)
+}
+
+export async function exactAllowed(request = false) {
+  const plugin = bridge()!.LocalNotifications
+  const state = await (request ? plugin.changeExactNotificationSetting() : plugin.checkExactNotificationSetting())
+  return state.exact_alarm === "granted"
+}
+
+let current: { key: string; timings: PrayerTimings } | undefined
+export async function syncNativeAlarms(today?: PrayerTimings) {
+  if (!hasNativeAlarms()) return
+  const city = selectedPrayerCity()
+  const now = new Date()
+  const dayKey = city + getEgyptDateKey(now)
+  if (today) current = { key: dayKey, timings: today }
+  const { audible, salawat, night, time } = readExtras()
+  const [hour, minute] = time.split(":").map(Number)
+  await bridge()!.PrayerAlarms.update({
+    audible, salawat, night: night ? hour * 60 + minute : -1,
+    times: prayerCalendar(city, loadTakbirSettings(), 370, now, current?.key === dayKey ? current.timings : undefined),
+  })
+}
+
+
+export function previewTakbir(fajr: boolean) {
+  return bridge()!.PrayerAlarms.preview({ fajr })
+}

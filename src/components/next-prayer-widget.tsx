@@ -3,7 +3,7 @@
 import * as React from "react"
 import { CloudSun, Compass, MapPin, MoonStar, Sun, Sunrise, Sunset } from "lucide-react"
 import { egyptCities, type City } from "@/lib/egypt-prayer-cities"
-import { getEgyptClock, getEgyptDateKey, getPrayerTimingsUrl, parsePrayerTimings } from "@/lib/prayer-timings"
+import { getEgyptClock, getEgyptDateKey, loadPrayerTimings } from "@/lib/prayer-timings"
 
 type PrayerKey = "fajr" | "dhuhr" | "asr" | "maghrib" | "isha"
 
@@ -83,10 +83,7 @@ export function NextPrayerWidget({ onQibla }: { onQibla?: () => void }) {
 
     const loadTimings = async () => {
       try {
-        const response = await fetch(getPrayerTimingsUrl(egyptDateKey, selectedCity), { signal: controller.signal })
-        if (!response.ok) throw new Error("Prayer widget request failed")
-        const timings = parsePrayerTimings(await response.json())
-        if (!timings) throw new Error("Prayer widget response malformed")
+        const timings = await loadPrayerTimings(egyptDateKey, selectedCity, controller.signal)
 
         if (!controller.signal.aborted) {
           setPrayers({

@@ -1,5 +1,6 @@
 "use client"
 
+import { isAndroidTest, reminderPermission } from "@/lib/android-test"
 import * as React from "react"
 import {
   ArrowRight,
@@ -55,7 +56,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
   const { reader, openReader } = useTextMushaf()
 
   React.useEffect(() => {
-    setPermission(typeof Notification === "undefined" ? "unsupported" : Notification.permission)
+    void reminderPermission().then(setPermission)
     const refresh = () => setState(loadKhatmaState())
     window.addEventListener(KHATMA_EVENT, refresh)
     window.addEventListener("storage", refresh)
@@ -77,7 +78,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
     setState(next)
     saveKhatmaState(next)
     if (feedback) setToast({ message: feedback, variant })
-    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+    if (isAndroidTest() || (typeof Notification !== "undefined" && Notification.permission === "granted")) {
       void syncPushRemindersWithServer()
     }
   }
@@ -130,13 +131,13 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
   }
 
   const requestAndEnableReminder = async () => {
-    if (typeof Notification === "undefined") {
+    if (!isAndroidTest() && typeof Notification === "undefined") {
       setPermission("unsupported")
       setToast({ message: "متصفحك الحالي لا يدعم إشعارات النظام.", variant: "warning" })
       return
     }
 
-    const result = await Notification.requestPermission()
+    const result = await reminderPermission(true)
     setPermission(result)
 
     if (result === "granted") {
@@ -150,6 +151,10 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
       setState(next)
       saveKhatmaState(next)
       const pushRes = await syncPushRemindersWithServer()
+      if (isAndroidTest() && !pushRes.synced) {
+        setToast({ message: "تعذّر حفظ الموعد على الجهاز. راجع إذن الإشعارات.", variant: "warning" })
+        return
+      }
       setToast({
         message: pushRes.active
           ? `تمت الموافقة وتفعيل تذكير الخلفية يوميًا الساعة ${formatTime12Ar(state.reminder.time)} ✓`
@@ -163,7 +168,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
             targetUrl: "/?view=khatma",
           })
         : false
-      if (!sentPush) {
+      if (!sentPush && !isAndroidTest()) {
         await showKhatmaNotification(
           "تم تفعيل تذكير ختمة القرآن 📖",
           `سنذكّرك يوميًا الساعة ${formatTime12Ar(state.reminder.time)} لقراءة وردك في المصحف.`
@@ -219,6 +224,10 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
       body: `ورد اليوم (${summary.planName}): من ص ${toArabicNumeral(summary.todayAssignment.startPage)} إلى ص ${toArabicNumeral(summary.todayAssignment.endPage)} — يعمل حتى والتطبيق مغلق ✓`,
       targetUrl: "/?view=khatma",
     })
+    if (isAndroidTest()) {
+      setToast({ message: pushOk ? "تم إرسال إشعار محلي على جهازك." : "راجع إذن الإشعارات في إعدادات الجهاز.", variant: pushOk ? "success" : "warning" })
+      return
+    }
     if (pushOk) {
       setToast({
         message: "تم إرسال إشعار خلفية حقيقي من الخادم إلى جهازك ✓",

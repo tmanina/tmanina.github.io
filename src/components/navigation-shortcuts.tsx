@@ -226,17 +226,22 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
         </div>
         <div className="overflow-y-auto overscroll-contain p-2">
           {showApk && (
+            <div className="mb-3">
             <a
-              href="/downloads/Tmanina-TEST-3.apk"
-              download="Tmanina-TEST-3.apk"
+              href="/downloads/Tmanina-TEST-4.apk"
+              download="Tmanina-TEST-4.apk"
               className="mb-2 flex min-h-14 items-center gap-2.5 rounded-xl border border-border bg-[var(--tint)] px-2 py-2 hover:text-[hsl(var(--primary))] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
             >
               <IconTile icon={Download} tone="teal" small />
               <span className="flex flex-col gap-0.5">
                 <span className="text-[15px] font-bold">تحميل التطبيق</span>
-                <span className="text-xs text-muted-foreground">أندرويد · <bdi dir="ltr">TEST 3 · APK</bdi> · ٧ م.ب.</span>
+                <span className="text-xs text-muted-foreground">أندرويد · <bdi dir="ltr">TEST 4 · APK</bdi> · ٧٫٤ م.ب.</span>
               </span>
             </a>
+            <p className="px-1 text-xs leading-5 text-muted-foreground">
+              قد يفحص أندرويد التطبيق قبل التثبيت. انتظر النتيجة، وأوقف التثبيت إذا ظهر تحذير خطر.
+            </p>
+            </div>
           )}
           <button type="button" onClick={() => selectDestination("hadith-search")}
             className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-border bg-background px-2 font-bold dark:bg-[var(--ink)]">

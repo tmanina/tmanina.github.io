@@ -1,5 +1,7 @@
 "use client"
 
+import { isAndroidTest, scheduleAndroid, testAndroidReminder } from "@/lib/android-test"
+import { webExtras } from "@/lib/test-reminders"
 import { loadKhatmaState, getPlanDisplayName } from "@/lib/khatma"
 import { resolvePushTarget } from "@/lib/push-target"
 import testPush from "../../workers/tmanina-push-test/public.json"
@@ -91,6 +93,7 @@ function getOrCreatePushSubscription(target: Target) {
  * to the Cloudflare Push Worker so notifications arrive even when the app is closed.
  */
 export async function syncPushRemindersWithServer(): Promise<{ synced: boolean; active: boolean }> {
+  if (isAndroidTest()) return scheduleAndroid(readAdhkarSettings(), loadKhatmaState().reminder)
   if (!isWebPushSupported()) return { synced: false, active: false }
 
   const target = getPushTarget()
@@ -104,7 +107,8 @@ export async function syncPushRemindersWithServer(): Promise<{ synced: boolean; 
     planName: getPlanDisplayName(khatmaState.planId, khatmaState.customDays),
   }
 
-  const anyEnabled = adhkar.enabled || khatma.enabled
+  const extra = document.documentElement.dataset.pushEnv === "testing" ? webExtras() : undefined
+  const anyEnabled = adhkar.enabled || khatma.enabled || Boolean(extra?.night || extra?.salawat || extra?.prayers.length)
 
   if (Notification.permission !== "granted" || !anyEnabled) {
     try {
@@ -137,6 +141,7 @@ export async function syncPushRemindersWithServer(): Promise<{ synced: boolean; 
         timezoneOffset: new Date().getTimezoneOffset(),
         adhkar,
         khatma,
+        extra,
       }),
     })
     return { synced: res.ok, active: res.ok }
@@ -154,6 +159,7 @@ export async function sendServerTestPush(options?: {
   body?: string
   targetUrl?: string
 }): Promise<boolean> {
+  if (isAndroidTest()) return testAndroidReminder(options)
   if (!isWebPushSupported() || Notification.permission !== "granted") return false
   const target = getPushTarget()
   if (!target) return false

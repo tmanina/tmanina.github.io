@@ -1,5 +1,6 @@
 "use client"
 
+import { isAndroidTest, reminderPermission } from "@/lib/android-test"
 import * as React from "react"
 import { BellRing, CheckCircle2, Moon, Send, ShieldCheck, Sun } from "lucide-react"
 import { FloatingToast } from "@/components/floating-toast"
@@ -86,14 +87,14 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
   const [toast, setToast] = React.useState<{ message: string; variant: ToastVariant } | null>(null)
 
   React.useEffect(() => {
-    setPermission(typeof Notification === "undefined" ? "unsupported" : Notification.permission)
+    void reminderPermission().then(setPermission)
   }, [])
 
   // Save + schedule via SW & background Cloudflare Web Push whenever settings change
   React.useEffect(() => {
     saveSettings(settings)
     scheduleViaSW(settings)
-    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+    if (isAndroidTest() || (typeof Notification !== "undefined" && Notification.permission === "granted")) {
       void syncPushRemindersWithServer()
     }
   }, [settings])
@@ -111,6 +112,7 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
   React.useEffect(() => {
     if (!settings.enabled || permission !== "granted") return
 
+    if (isAndroidTest()) return
     const timers: number[] = []
     const schedule = (kind: "morning" | "evening") => {
       const title = kind === "morning" ? "حان وقت أذكار الصباح" : "حان وقت أذكار المساء"
@@ -139,13 +141,13 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
   }, [permission, settings])
 
   const requestPermission = async () => {
-    if (typeof Notification === "undefined") {
+    if (!isAndroidTest() && typeof Notification === "undefined") {
       setPermission("unsupported")
       setToast({ message: "متصفحك لا يدعم التنبيهات.", variant: "warning" })
       return
     }
 
-    const result = await Notification.requestPermission()
+    const result = await reminderPermission(true)
     setPermission(result)
 
     if (result === "granted") {
@@ -154,6 +156,10 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
       saveSettings(newSettings)
       scheduleViaSW(newSettings)
       const pushRes = await syncPushRemindersWithServer()
+      if (isAndroidTest() && !pushRes.synced) {
+        setToast({ message: "تعذّر حفظ الموعد على الجهاز. راجع إذن الإشعارات.", variant: "warning" })
+        return
+      }
       setToast({
         message: pushRes.active
           ? "تم تفعيل تذكير الأذكار في الخلفية حتى والتطبيق مغلق ✓"
@@ -186,7 +192,9 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
         body: "إشعارات الخلفية لأذكار الصباح والمساء تعمل بنجاح حتى والتطبيق مغلق.",
         targetUrl: "/?view=adhkar-list&id=morning",
       })
-      if (ok) {
+      if (isAndroidTest()) {
+        setToast({ message: ok ? "تم إرسال إشعار محلي على جهازك." : "راجع إذن الإشعارات في إعدادات الجهاز.", variant: ok ? "success" : "warning" })
+      } else if (ok) {
         setToast({ message: "قبلت خدمة الإشعارات طلب الإرسال. راجع إشعارات جهازك.", variant: "success" })
       } else {
         setToast({ message: "تعذّر إرسال إشعار الخلفية. راجع الإنترنت وإذن الإشعارات ثم حاول تاني.", variant: "warning" })
@@ -295,7 +303,7 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
             <span>
               {permission === "denied"
                 ? "اسمح بالإشعارات من إعدادات المتصفح لتفعيل التذكير."
-                : active ? "تحتاج إشعارات الخلفية إلى اتصال بالإنترنت." : "اختر الموعدين وفعّل التذكير من أعلى البطاقة."}
+                : active ? (isAndroidTest() ? "تعمل التذكيرات على جهازك دون إنترنت." : "تحتاج إشعارات الخلفية إلى اتصال بالإنترنت.") : "اختر الموعدين وفعّل التذكير من أعلى البطاقة."}
             </span>
           </p>
         )}
