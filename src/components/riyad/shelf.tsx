@@ -71,7 +71,16 @@ export function RiyadShelf({ online }: { online: boolean | null }) {
               }}
             >
               <span aria-hidden className={s.cover} data-blue={id === 9260}>
-                <span>✧</span>{id === 9260 && <small>شرح</small>}رياض<br />الصالحين<span>✧</span>
+                <img
+                  src={`/books/cover-${id}.jpg`}
+                  alt=""
+                  loading="lazy"
+                  className={s.coverImg}
+                />
+                <span className={s.coverTitle}>
+                  {id === 9260 && <small>شرح</small>}
+                  رياض<br />الصالحين
+                </span>
               </span>
               <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
                 <span className="text-sm font-bold text-[hsl(var(--primary))]">{books[id].subtitle}</span>
