@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { Volume2, X } from "lucide-react"
-import { hasNativeAlarms, syncNativeAlarms } from "@/lib/test-reminders"
+import { hasNativeAlarms, listenForPrayer, syncNativeAlarms } from "@/lib/test-reminders"
 import { FloatingToast } from "@/components/floating-toast"
 import { egyptCities, type City } from "@/lib/egypt-prayer-cities"
 import {
@@ -49,6 +49,8 @@ export function PrayerTakbirWatcher() {
     phrase: string
     audioBlocked: boolean
   } | null>(null)
+  const [banner, setBanner] = React.useState("")
+  React.useEffect(() => listenForPrayer(setBanner), [])
   const [alarmError, setAlarmError] = React.useState(false)
   const dismissTimer = React.useRef<number | undefined>(undefined)
 
@@ -173,6 +175,7 @@ export function PrayerTakbirWatcher() {
     return () => window.clearInterval(timer)
   }, [settings.enabled, schedule, city, day])
 
+  if (banner) return <FloatingToast isVisible autoCloseMs={2000} message={banner} onClose={() => setBanner("")} />
   if (alarmError) return <FloatingToast isVisible variant="warning" message="تعذرت جدولة التنبيهات المحلية. راجع إعدادات المواقيت." onClose={() => setAlarmError(false)} />
   if (!activeAlert) return null
   if (document.documentElement.dataset.pushEnv === "testing") {

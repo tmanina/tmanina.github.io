@@ -1,6 +1,7 @@
 package app.tmanina.reader.test;
 
 import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -8,6 +9,21 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 @CapacitorPlugin(name = "PrayerAlarms")
 public class PrayerAlarms extends Plugin {
+    private static volatile PrayerAlarms visible;
+
+    @Override protected void handleOnResume() { visible = this; }
+    @Override protected void handleOnPause() { if (visible == this) visible = null; }
+    @Override protected void handleOnDestroy() { if (visible == this) visible = null; }
+
+    static boolean showBanner(String title) {
+        PrayerAlarms plugin = visible;
+        if (plugin == null || !plugin.hasListeners("prayerDue")) return false;
+        JSObject message = new JSObject();
+        message.put("title", title);
+        plugin.notifyListeners("prayerDue", message);
+        return true;
+    }
+
     @PluginMethod
     public void preview(PluginCall call) {
         if (TakbirService.play(getContext(), call.getBoolean("fajr", false), true)) call.resolve();

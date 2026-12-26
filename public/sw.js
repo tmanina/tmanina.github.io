@@ -658,11 +658,6 @@ self.addEventListener('push', (event) => {
             renotify: true,
             vibrate: [200, 100, 200],
             data: { url: payload.url },
-        }).then(async () => {
-            if (payload.tag !== 'test-prayer') return;
-            const shown = await self.registration.getNotifications({ tag: payload.tag });
-            await new Promise(resolve => setTimeout(resolve, 2000));
-            shown.forEach(notification => notification.close());
         })
     );
 });

@@ -302,7 +302,7 @@ export function HomeClient() {
 
             {activeTab === "prayer-times" && (
               <div className="animate-fade-in">
-                <PrayerTimes country="EG" city="Cairo" onOpenQibla={() => setActiveTab("qibla")} />
+                <PrayerTimes onReminderNavigate={setActiveTab} country="EG" city="Cairo" onOpenQibla={() => setActiveTab("qibla")} />
               </div>
             )}
 

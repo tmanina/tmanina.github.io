@@ -102,16 +102,17 @@ public final class ReminderReceiver extends BroadcastReceiver {
         NotificationCompat.Builder builder = new NotificationCompat.Builder(c, channelId)
             .setSmallIcon(R.drawable.ic_reminder).setContentTitle("TEST · " + title)
             .setContentText("طمأنينة").setContentIntent(open).setAutoCancel(true);
-        if (prayer) builder.setTimeoutAfter(2000).setPriority(NotificationCompat.PRIORITY_HIGH);
+        if (prayer) {
+            boolean inApp = PrayerAlarms.showBanner(title);
+            if (inApp && playing) builder.setSilent(true);
+            else builder.setPriority(NotificationCompat.PRIORITY_HIGH);
+        }
         if (Build.VERSION.SDK_INT < 26 && !playing) {
             if (prayer) builder.setSound(sound);
             else builder.setDefaults(Notification.DEFAULT_SOUND);
         }
         try {
             manager.notify(id, builder.build());
-            if (prayer && Build.VERSION.SDK_INT < 26) {
-                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> manager.cancel(id), 2000);
-            }
         } catch (SecurityException revoked) { /* Respect OS setting. */ }
     }
 }

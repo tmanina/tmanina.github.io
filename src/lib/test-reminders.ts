@@ -61,7 +61,11 @@ export function webExtras() {
 }
 
 type Bridge = {
-  PrayerAlarms: { preview(data: { fajr: boolean }): Promise<void>; update(data: { audible: boolean; times: number[]; salawat: boolean; night: number }): Promise<void> }
+  PrayerAlarms: {
+    addListener(event: "prayerDue", listener: (data: { title: string }) => void): Promise<{ remove(): void }>
+    preview(data: { fajr: boolean }): Promise<void>
+    update(data: { audible: boolean; times: number[]; salawat: boolean; night: number }): Promise<void>
+  }
   LocalNotifications: {
     checkExactNotificationSetting(): Promise<{ exact_alarm: string }>
     changeExactNotificationSetting(): Promise<{ exact_alarm: string }>
@@ -100,4 +104,10 @@ export async function syncNativeAlarms(today?: PrayerTimings) {
 
 export function previewTakbir(fajr: boolean) {
   return bridge()!.PrayerAlarms.preview({ fajr })
+}
+
+export function listenForPrayer(show: (title: string) => void) {
+  if (!hasNativeAlarms()) return
+  const handle = bridge()?.PrayerAlarms.addListener?.("prayerDue", ({ title }) => show(title))
+  return () => { void handle?.then(listener => listener.remove()) }
 }

@@ -51,6 +51,7 @@ const DEFAULT_CITY: City = "cairo"
 const cityOptions = Object.entries(egyptCities) as Array<[City, CityInfo]>
 
 interface PrayerTimesProps {
+  onReminderNavigate?: (tab: string) => void
   qiblaRef?: React.Ref<HTMLDivElement>
   onOpenQibla?: () => void
   country: string
@@ -126,7 +127,7 @@ const findNearestCity = (latitude: number, longitude: number): City => {
   ).city
 }
 
-export function PrayerTimes({ city, qiblaRef, onOpenQibla }: PrayerTimesProps) {
+export function PrayerTimes({ city, qiblaRef, onOpenQibla, onReminderNavigate }: PrayerTimesProps) {
   const [currentTime, setCurrentTime] = React.useState(new Date())
   const [selectedCity, setSelectedCity] = React.useState<City>(() => {
     return getStoredCity() ?? resolveCity(city)
@@ -440,7 +441,7 @@ export function PrayerTimes({ city, qiblaRef, onOpenQibla }: PrayerTimesProps) {
       </ul>
 
       {isClient && document.documentElement.dataset.pushEnv === "testing" &&
-        <TestReminders notify={showToast} />}
+        <TestReminders notify={showToast} navigate={onReminderNavigate} takbir={takbirSettings.enabled} />}
 
       {/* Premium Prayer Takbir Alert Card */}
       <div className="overflow-hidden rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-sm">
