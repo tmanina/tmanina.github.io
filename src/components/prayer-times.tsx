@@ -6,7 +6,7 @@ import {
   CalendarDays,
   CloudSun,
   Compass,
-  Landmark,
+  ChevronDown,
   Loader2,
   LocateFixed,
   MapPin,
@@ -330,191 +330,103 @@ export function PrayerTimes({ city, qiblaRef }: PrayerTimesProps) {
   const timeRemaining = prayerTimesData ? getTimeRemaining() : null
 
   return (
-    <section dir="rtl" className="mx-auto w-full max-w-5xl space-y-5 pb-24 lg:pb-8">
-      {/* Premium Hero Banner: City, Live Clock & Next Prayer Countdown */}
-      <div className="relative overflow-hidden rounded-3xl border border-[hsl(var(--primary)/0.22)] bg-gradient-to-l from-[var(--action)] via-[var(--action)] to-[var(--ink)] p-5 text-white shadow-xl dark:border-[hsl(var(--primary)/0.28)] dark:from-[#2b2313] dark:via-[#1f1a0f] dark:to-[#14110a] dark:text-[#f8ebd0] sm:p-7">
-        {/* Subtle decorative aura */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-16 -top-16 size-56 rounded-full bg-white/10 blur-3xl dark:bg-[#dcc18a]/15"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-20 right-10 size-52 rounded-full bg-white/10 blur-3xl dark:bg-[#dcc18a]/10"
-        />
-
-        <div className="relative space-y-5">
-          {/* Top Row: Title + City Selector + Live Clock */}
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold backdrop-blur-sm">
-                <Landmark className="size-3.5" aria-hidden="true" />
-                <span>مواقيت الصلاة المعتمدة</span>
-                {loading && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
-              </div>
-              <h2 className="m-0 text-2xl font-extrabold tracking-tight sm:text-3xl">
-                مواقيت الصلاة
-              </h2>
-              <p className="m-0 flex items-center gap-1.5 text-sm font-semibold opacity-90">
-                <MapPin className="size-4 shrink-0" aria-hidden="true" />
-                <span>{cityData.name}، مصر</span>
-              </p>
-            </div>
-
-            {/* Live Clock */}
-            <div className="flex flex-col items-start rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-md md:items-end">
-              <div className="font-mono text-3xl font-extrabold tracking-tight tabular-nums sm:text-4xl" dir="ltr">
-                {isClient
-                  ? currentTime.toLocaleTimeString("en-US", {
-                      timeZone: "Africa/Cairo",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      second: "2-digit",
-                      hour12: true,
-                    })
-                  : "00:00:00"}
-              </div>
-              {isClient && (
-                <p className="m-0 mt-1 text-xs font-semibold opacity-85">
-                  {currentTime.toLocaleDateString("ar-SA-u-ca-gregory", {
-                    timeZone: "Africa/Cairo",
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* City Controls Bar */}
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="relative flex-1">
-              <select
-                className="h-11 w-full appearance-none rounded-2xl border border-white/25 bg-white/15 px-4 text-sm font-bold text-white shadow-sm outline-none backdrop-blur-sm transition focus:border-white/60 focus:bg-white/20 dark:text-[#f8ebd0]"
-                value={selectedCity}
-                onChange={(e) => handleCityChange(e.target.value as City)}
-                aria-label="اختيار محافظة مواقيت الصلاة"
-              >
-                {cityOptions.map(([cityKey, cityInfo]) => (
-                  <option key={cityKey} value={cityKey} className="bg-[hsl(var(--card))] text-[hsl(var(--foreground))]">
-                    {cityInfo.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <button
-              type="button"
-              onClick={handleUseCurrentLocation}
-              disabled={detectingLocation}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl border border-white/25 bg-white/15 px-4 text-sm font-bold text-white backdrop-blur-sm transition hover:bg-white/25 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#f8ebd0]"
+    <section dir="rtl" className="mx-auto w-full max-w-5xl space-y-4 pb-24 lg:pb-8">
+      <div className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-bl from-[#416f98] to-[#193c60] p-4 text-white shadow-md sm:p-6 dark:from-[#362e20] dark:to-[#161512] dark:text-[#fff2d9]">
+        <svg aria-hidden="true" viewBox="0 0 320 140" className="pointer-events-none absolute bottom-0 left-0 -z-10 w-full max-w-md text-white/[0.07] dark:text-[hsl(var(--primary)/0.09)]" fill="currentColor">
+          <path d="M0 140V95h19V41l-3-5h4q-2-5 4-11 6 6 4 11h4l-3 5v54h15V82q-7-23 25-39l4-7 4 7q32 16 25 39v13h15V56l-3-5h4q-2-5 4-11 6 6 4 11h4l-3 5v39h14q-2-12 18-23 20 11 18 23h18v45Z" />
+          <path d="M84 3a13 13 0 1 0 14 18A15 15 0 0 1 84 3M52 19l1 4 4 1-4 1-1 4-1-4-4-1 4-1ZM139 14l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" />
+        </svg>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="m-0 flex items-center gap-2 text-lg font-extrabold sm:text-2xl">
+            مواقيت الصلاة
+            {loading && <Loader2 className="size-4 animate-spin" aria-label="تحميل المواقيت" />}
+          </h2>
+          <time className="font-mono text-base font-bold tabular-nums sm:text-xl" dir="ltr">
+            {isClient ? currentTime.toLocaleTimeString("en-GB", { timeZone: "Africa/Cairo", hour12: false }) : "--:--:--"}
+          </time>
+        </div>
+        <p className="mt-1 text-sm text-white/85">
+          {isClient && currentTime.toLocaleDateString("ar-EG-u-nu-latn", {
+            timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long", year: "numeric",
+          })}
+        </p>
+        <div className="my-4 flex flex-wrap items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <MapPin className="pointer-events-none absolute right-3 top-3.5 size-4" aria-hidden="true" />
+            <select
+              className="h-11 w-full appearance-none rounded-xl border border-white/25 bg-black/10 pl-7 pr-9 text-sm font-bold focus-visible:outline-white"
+              value={selectedCity}
+              onChange={(e) => handleCityChange(e.target.value as City)}
+              aria-label="اختيار محافظة مواقيت الصلاة"
             >
-              {detectingLocation ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <LocateFixed className="size-4" aria-hidden="true" />
-              )}
-              <span>{detectingLocation ? "جاري تحديد الموقع..." : "استخدم موقعي بإذن"}</span>
+              {cityOptions.map(([cityKey, cityInfo]) => (
+                <option key={cityKey} value={cityKey} className="bg-[hsl(var(--card))] text-[hsl(var(--foreground))]">
+                  {cityInfo.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute left-2 top-3.5 size-4" aria-hidden="true" />
+          </div>
+          <button
+            type="button"
+            onClick={handleUseCurrentLocation}
+            disabled={detectingLocation}
+            aria-label={detectingLocation ? "جارٍ تحديد الموقع" : "استخدم موقعي بإذن"}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-3 text-sm font-bold hover:bg-white/20"
+          >
+            {detectingLocation ? <Loader2 className="size-4 animate-spin" /> : <LocateFixed className="size-4" />}
+            <span>موقعي</span>
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/20 pt-4">
+          <div>
+            <p className="text-sm text-white/85">الأذان القادم</p>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xl font-bold sm:text-3xl">
+              <h3>{loading ? "جارٍ التحميل" : nextPrayer.name}</h3>
+              {prayerTimesData && <span dir="ltr" className="font-mono">{nextPrayer.time}</span>}
+            </div>
+          </div>
+          {timeRemaining && (
+            <div className="text-center">
+              <p className="text-sm text-white/85">الوقت المتبقي</p>
+              <div dir="ltr" className="mt-1 font-mono text-xl font-bold tabular-nums sm:text-3xl">
+                {[timeRemaining.hours, timeRemaining.minutes, timeRemaining.seconds]
+                  .map(value => String(value).padStart(2, "0")).join(":")}
+              </div>
+            </div>
+          )}
+          {timingsError && (
+            <button type="button" onClick={() => setRetryToken((token) => token + 1)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-[var(--ink)]">
+              <RefreshCw className="size-4" aria-hidden="true" />
+              إعادة تحميل المواقيت
             </button>
-            {timingsError && (
-              <button
-                type="button"
-                onClick={() => setRetryToken((token) => token + 1)}
-                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-white px-4 text-sm font-extrabold text-[var(--ink)] shadow-sm transition hover:bg-white/90"
-              >
-                <RefreshCw className="size-4" aria-hidden="true" />
-                <span>إعادة تحميل المواقيت</span>
-              </button>
-            )}
-          </div>
-
-          {/* Next Prayer + Countdown Strip */}
-          <div className="flex flex-col gap-4 rounded-2xl border border-white/15 bg-black/15 p-4 backdrop-blur-md md:flex-row md:items-center md:justify-between dark:bg-black/30">
-            <div className="flex items-center justify-between gap-4 md:justify-start">
-              <div>
-                <p className="m-0 text-xs font-semibold opacity-80">الأذان القادم</p>
-                <h3 className="m-0 mt-0.5 text-2xl font-extrabold sm:text-3xl">
-                  {nextPrayer.name}
-                </h3>
-              </div>
-              <div className="rounded-2xl border border-white/20 bg-white/15 px-4 py-2 font-mono text-2xl font-extrabold tabular-nums sm:text-3xl" dir="ltr">
-                {nextPrayer.time}
-              </div>
-            </div>
-
-            {/* Countdown */}
-            <div className="flex flex-col items-center md:items-end">
-              <p className="m-0 mb-2 text-xs font-semibold opacity-80">الوقت المتبقي</p>
-              {isClient ? (
-                <div className="flex items-center gap-2" dir="ltr">
-                  {[
-                    { value: timeRemaining ? String(timeRemaining.hours).padStart(2, "0") : "--", label: "ساعة" },
-                    { value: timeRemaining ? String(timeRemaining.minutes).padStart(2, "0") : "--", label: "دقيقة" },
-                    { value: timeRemaining ? String(timeRemaining.seconds).padStart(2, "0") : "--", label: "ثانية" },
-                  ].map((unit, idx) => (
-                    <React.Fragment key={unit.label}>
-                      {idx > 0 && <span className="pb-4 text-xl font-extrabold opacity-75">:</span>}
-                      <div className="flex flex-col items-center">
-                        <div className="grid h-14 w-16 place-items-center rounded-2xl border border-white/20 bg-white/15 font-mono text-2xl font-extrabold tabular-nums shadow-inner sm:h-16 sm:w-[70px] sm:text-3xl">
-                          {unit.value}
-                        </div>
-                        <span className="mt-1 text-[11px] font-bold opacity-80">{unit.label}</span>
-                      </div>
-                    </React.Fragment>
-                  ))}
-                </div>
-              ) : (
-                <div className="font-mono text-2xl font-bold">--:--:--</div>
-              )}
-            </div>
-          </div>
+          )}
         </div>
       </div>
 
-      {/* All 6 Prayer Cards Grid */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {prayerTimes.map(({ name, time, Icon, subtitle }) => {
           const isNext = name === nextPrayer.name
           return (
-            <div
-              key={name}
-              className={`group relative overflow-hidden rounded-3xl border p-4 transition-all duration-200 ${
-                isNext
-                  ? "border-[hsl(var(--primary))] bg-gradient-to-b from-[var(--tint)]/75 to-[hsl(var(--card))] shadow-lg ring-2 ring-[hsl(var(--primary)/0.22)] dark:from-[hsl(var(--primary)/0.18)] dark:to-[hsl(var(--card))]"
-                  : "border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-sm hover:-translate-y-0.5 hover:border-[hsl(var(--primary)/0.4)] hover:shadow-md"
-              }`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div
-                  className={`grid size-11 shrink-0 place-items-center rounded-2xl transition-transform duration-200 group-hover:scale-105 ${
-                    isNext
-                      ? "bg-[var(--action)] text-white shadow-sm dark:bg-[hsl(var(--primary))] dark:text-[#1c1608]"
-                      : "bg-[var(--tint)] text-[var(--ink)] dark:bg-[hsl(var(--primary)/0.16)] dark:text-[hsl(var(--primary))]"
-                  }`}
-                >
-                  <Icon className="size-5" aria-hidden="true" />
-                </div>
-
-                {isNext && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--action)] px-2.5 py-1 text-[11px] font-extrabold text-white shadow-sm dark:bg-[hsl(var(--primary))] dark:text-[#1c1608]">
-                    <BellRing className="size-3" aria-hidden="true" />
-                    <span>القادمة</span>
-                  </span>
-                )}
+            <li key={name} className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 sm:p-4 ${
+              isNext ? "border-[hsl(var(--primary)/0.50)] bg-[hsl(var(--primary)/0.10)]" : "border-[hsl(var(--border))] bg-[hsl(var(--card))]"
+            }`}>
+              <div className={`grid size-10 shrink-0 place-items-center rounded-xl ${
+                isNext ? "bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]" : "bg-[hsl(var(--muted))] text-[hsl(var(--primary))]"
+              }`}>
+                <Icon className="size-5" aria-hidden="true" />
               </div>
-
-              <div className="mt-3.5">
-                <h4 className="m-0 text-base font-extrabold text-[hsl(var(--foreground))]">{name}</h4>
-                <p className="m-0 text-xs text-[hsl(var(--muted-foreground))]">{subtitle}</p>
-                <div className="mt-2 font-mono text-2xl font-extrabold tracking-tight tabular-nums text-[hsl(var(--primary))] sm:text-3xl" dir="ltr">
-                  {time}
-                </div>
+              <div>
+                <h4 className="text-base font-extrabold">{name}</h4>
+                <p className="text-xs text-[hsl(var(--muted-foreground))]">{subtitle}</p>
               </div>
-            </div>
+              {isNext && <BellRing className="size-4 text-[hsl(var(--primary))]" aria-label="الصلاة القادمة" />}
+              <span className="ms-auto font-mono text-2xl font-bold tabular-nums text-[hsl(var(--primary))]" dir="ltr">{time}</span>
+            </li>
           )
         })}
-      </div>
+      </ul>
 
       {/* Premium Prayer Takbir Alert Card */}
       <div className="overflow-hidden rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-sm">
@@ -539,6 +451,7 @@ export function PrayerTimes({ city, qiblaRef }: PrayerTimesProps) {
 
           <button
             type="button"
+            aria-pressed={takbirSettings.enabled}
             onClick={toggleTakbirEnabled}
             className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-xs font-extrabold transition active:scale-95 ${
               takbirSettings.enabled
@@ -560,6 +473,7 @@ export function PrayerTimes({ city, qiblaRef }: PrayerTimesProps) {
                 <button
                   key={key}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => toggleTakbirPrayer(key)}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition active:scale-95 ${
                     active

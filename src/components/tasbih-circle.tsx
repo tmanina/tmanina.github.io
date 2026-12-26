@@ -32,13 +32,22 @@ export function TasbihCircle() {
   const selectedButton = buttons[0]
   const selectedDhikr = selectedButton.id
 
-  const handleRotateButtons = () => {
-    setButtons((prev) => {
-      const [first, ...rest] = prev
-      return [...rest, first]
+  const handleRotateButtons = React.useCallback(() => {
+    setButtons(prev => {
+      const next = prev.findIndex((item, index) => index > 0 && !completedDhikrs.includes(item.id))
+      return next < 0 ? prev : [...prev.slice(next), ...prev.slice(0, next)]
     })
     setClickCount(0)
-  }
+  }, [completedDhikrs])
+
+  React.useEffect(() => {
+    if (clickCount !== TARGET) return
+    const timer = window.setTimeout(() => {
+      if (completedDhikrs.length === ALL_BUTTONS.length) setAllCompleted(true)
+      else handleRotateButtons()
+    }, 480)
+    return () => window.clearTimeout(timer)
+  }, [clickCount, completedDhikrs, handleRotateButtons])
 
   const handleSelectDhikr = (id: string) => {
     if (completedDhikrs.includes(id) || id === selectedDhikr) return
@@ -77,16 +86,7 @@ export function TasbihCircle() {
         }
       }
 
-      const newCompleted = [...completedDhikrs, selectedDhikr]
-      setCompletedDhikrs(newCompleted)
-
-      setTimeout(() => {
-        if (newCompleted.length >= ALL_BUTTONS.length) {
-          setAllCompleted(true)
-        } else {
-          handleRotateButtons()
-        }
-      }, 480)
+      setCompletedDhikrs([...completedDhikrs, selectedDhikr])
     } else {
       setClickCount(newCount)
     }
@@ -102,16 +102,16 @@ export function TasbihCircle() {
   return (
     <section
       dir="rtl"
-      className="overflow-hidden rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--card-foreground))] shadow-sm"
+      className="mb-16 overflow-hidden rounded-3xl lg:mb-0 border border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--card-foreground))] shadow-sm"
     >
       {/* Premium Header */}
-      <div className="flex items-center justify-between gap-3 bg-gradient-to-l from-[var(--tint)] via-[var(--tint)]/55 to-transparent px-4 py-3.5 sm:px-5 dark:from-[hsl(var(--primary)/0.16)] dark:to-transparent">
+      <div className="flex items-center justify-between gap-2 bg-gradient-to-l from-[var(--tint)] via-[var(--tint)]/55 to-transparent px-3 py-3.5 sm:px-5 dark:from-[hsl(var(--primary)/0.16)] dark:to-transparent">
         <div className="flex items-center gap-2.5">
           <div className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[hsl(var(--card))] text-[hsl(var(--primary))] shadow-sm ring-1 ring-[hsl(var(--border))]">
             <PrayerBeads size={20} aria-hidden="true" />
           </div>
           <div>
-            <h4 className="m-0 text-base font-extrabold text-[hsl(var(--foreground))]">
+            <h4 className="m-0 text-lg font-extrabold text-[hsl(var(--foreground))]">
               حلقة تسبيح
             </h4>
             <p className="m-0 text-xs font-semibold text-[hsl(var(--muted-foreground))]">
@@ -121,13 +121,13 @@ export function TasbihCircle() {
         </div>
 
         <div className="flex items-center gap-1.5">
-          {!allCompleted && (
+          {!allCompleted && completedDhikrs.length < ALL_BUTTONS.length - 1 && (
             <button
               type="button"
               onClick={handleRotateButtons}
               title="تبديل الذكر"
               aria-label="تدوير الأذكار"
-              className="grid size-9 place-items-center rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--foreground))] transition hover:border-[hsl(var(--primary))] hover:bg-[var(--tint)] active:scale-95"
+              className="grid size-10 place-items-center rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--foreground))] transition hover:border-[hsl(var(--primary))] hover:bg-[var(--tint)] active:scale-95"
             >
               <RotateCw size={15} aria-hidden="true" />
             </button>
@@ -137,7 +137,7 @@ export function TasbihCircle() {
             onClick={handleReset}
             title="إعادة الحلقة"
             aria-label="إعادة تعيين حلقة التسبيح"
-            className="grid size-9 place-items-center rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--muted-foreground))] transition hover:border-[hsl(var(--primary))] hover:text-[hsl(var(--foreground))] active:scale-95"
+            className="grid size-10 place-items-center rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--muted-foreground))] transition hover:border-[hsl(var(--primary))] hover:text-[hsl(var(--foreground))] active:scale-95"
           >
             <RotateCcw size={15} aria-hidden="true" />
           </button>
@@ -165,9 +165,9 @@ export function TasbihCircle() {
       </div>
 
       {/* Content */}
-      <div className="p-5">
+      <div className="px-3 py-5 sm:px-5">
         {!allCompleted ? (
-          <div className="flex flex-col items-center gap-6 md:flex-row md:justify-center md:gap-8">
+          <div className="flex flex-col items-center gap-4 md:flex-row md:justify-center md:gap-8">
             {/* Central Interactive Ring */}
             <div className="flex flex-col items-center">
               <button
@@ -181,22 +181,22 @@ export function TasbihCircle() {
                 {/* Soft inner radial glow */}
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-4 rounded-full bg-gradient-to-b from-[var(--tint)]/75 to-[hsl(var(--card))] shadow-inner ring-1 ring-[hsl(var(--primary)/0.18)] dark:from-[hsl(var(--primary)/0.16)] dark:to-[#191610]"
+                  className="pointer-events-none absolute inset-4 rounded-full bg-gradient-to-b from-[var(--tint)] to-[hsl(var(--card))] shadow-inner ring-1 ring-[hsl(var(--primary)/0.18)] dark:from-[hsl(var(--primary)/0.16)] dark:to-[hsl(var(--card))]"
                 />
 
-                {/* 3-Segment SVG Progress Ring */}
+                {/* Progress ring */}
                 <svg
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 size-full"
                   viewBox="0 0 220 220"
                   preserveAspectRatio="xMidYMid meet"
                 >
-                  {[0, 1, 2].map((segmentIndex) => {
+                  {Array.from({ length: TARGET }, (_, segmentIndex) => {
                     const radius = 102
                     const centerX = 110
                     const centerY = 110
-                    const arcAngle = 100
-                    const gapAngle = 20
+                    const arcAngle = 360 / TARGET - 12
+                    const gapAngle = 12
                     const startAngle = -90 + segmentIndex * (arcAngle + gapAngle)
                     const endAngle = startAngle + arcAngle
                     const startRad = (startAngle * Math.PI) / 180
@@ -213,7 +213,7 @@ export function TasbihCircle() {
                           d={`M ${x1} ${y1} A ${radius} ${radius} 0 0 1 ${x2} ${y2}`}
                           fill="none"
                           stroke="hsl(var(--border))"
-                          strokeWidth="9"
+                          strokeWidth="7"
                           opacity="0.7"
                           strokeLinecap="round"
                         />
@@ -222,7 +222,7 @@ export function TasbihCircle() {
                             d={`M ${x1} ${y1} A ${radius} ${radius} 0 0 1 ${x2} ${y2}`}
                             fill="none"
                             stroke="hsl(var(--primary))"
-                            strokeWidth="9"
+                            strokeWidth="7"
                             strokeLinecap="round"
                             className="transition-all duration-300"
                           />
@@ -233,20 +233,20 @@ export function TasbihCircle() {
                 </svg>
 
                 {/* Center Dhikr Text & Count */}
-                <span className="relative z-10 flex flex-col items-center px-6 text-center">
+                <span className="relative z-10 flex max-w-[74%] flex-col items-center text-center">
                   <span
                     className="text-2xl font-bold leading-snug text-[hsl(var(--foreground))] sm:text-[1.7rem]"
                     style={{ fontFamily: "var(--font-amiri), Amiri, serif" }}
                   >
                     {selectedButton.text}
                   </span>
-                  <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-[var(--action)] px-3 py-0.5 text-xs font-extrabold text-white shadow-sm dark:bg-[hsl(var(--primary))] dark:text-[#1c1608]">
-                    {ar(clickCount)} / {ar(TARGET)}
+                  <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-[var(--action)] px-4 py-0.5 text-base font-extrabold text-white shadow-sm dark:bg-[hsl(var(--primary))] dark:text-[#1c1608]">
+                    {ar(clickCount)} من {ar(TARGET)}
                   </span>
                 </span>
               </button>
 
-              <p className="m-0 mt-2.5 text-center text-xs font-semibold text-[hsl(var(--muted-foreground))]">
+              <p className="m-0 mt-2.5 text-center text-sm font-semibold text-[hsl(var(--muted-foreground))]">
                 {selectedButton.virtue}
               </p>
             </div>
@@ -260,17 +260,18 @@ export function TasbihCircle() {
                   <button
                     key={button.id}
                     type="button"
+                    aria-pressed={isCurrent}
                     disabled={isDone}
                     onClick={() => handleSelectDhikr(button.id)}
-                    className={`flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-start text-xs font-bold transition sm:text-sm ${
+                    className={`flex min-h-12 items-center justify-center gap-1 rounded-2xl border px-2 py-2 text-center text-base font-bold leading-6 transition md:justify-between md:px-4 ${
                       isDone
-                        ? "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 opacity-80 dark:text-emerald-300"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 opacity-80 dark:text-emerald-300"
                         : isCurrent
                           ? "border-[hsl(var(--primary))] bg-[var(--action)] text-white shadow-sm dark:bg-[hsl(var(--primary))] dark:text-[#1c1608]"
-                          : "border-[hsl(var(--border))] bg-[hsl(var(--background))] text-[hsl(var(--foreground))] hover:border-[hsl(var(--primary)/0.45)] hover:bg-[var(--tint)]/50"
+                          : "border-[hsl(var(--border))] bg-[hsl(var(--background))] text-[hsl(var(--foreground))] hover:border-[hsl(var(--primary)/0.45)] hover:bg-[var(--tint)]"
                     }`}
                   >
-                    <span className="truncate">{button.text}</span>
+                    <span style={{ fontFamily: "var(--font-amiri), Amiri, serif" }} className="text-lg">{button.text}</span>
                     {isDone ? (
                       <Check className="size-4 shrink-0" aria-hidden="true" />
                     ) : isCurrent ? (
