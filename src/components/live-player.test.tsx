@@ -84,6 +84,36 @@ describe("LivePlayer", () => {
     }
   })
 
+  it("defaults to 720, switches to auto, and preserves auto on Madinah channel", () => {
+    mount()
+    expect(screen.getByLabelText("المسجد الحرام").getAttribute("src")).toBe("https://win.holol.com/live/quran/playlist.m3u8")
+    expect(screen.getByLabelText("جودة البث")).toHaveValue("720")
+
+    fireEvent.change(screen.getByLabelText("جودة البث"), { target: { value: "auto" } })
+    expect(screen.getByLabelText("المسجد الحرام").getAttribute("src")).toBe("https://cdn-globecast.akamaized.net/live/eds/saudi_quran/hls_roku/index.m3u8")
+
+    fireEvent.click(screen.getByRole("button", { name: "المدينة المنورة" }))
+    expect(screen.getByLabelText("المسجد النبوي").getAttribute("src")).toBe("https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/index.m3u8")
+    expect(screen.getByLabelText("جودة البث")).toHaveValue("auto")
+  })
+
+  it("switches between 256, 384, and back to 720 master stream", () => {
+    mount()
+
+    fireEvent.change(screen.getByLabelText("جودة البث"), { target: { value: "256" } })
+    expect(screen.getByLabelText("المسجد الحرام").getAttribute("src")).toContain("saudi_quran-avc1_249984")
+
+    const oldVideo = screen.getByLabelText("المسجد الحرام")
+    fireEvent.change(screen.getByLabelText("جودة البث"), { target: { value: "384" } })
+    const src384 = screen.getByLabelText("المسجد الحرام").getAttribute("src")
+    expect(src384).toContain("saudi_quran-avc1_600000")
+    expect(src384).not.toContain("saudi_quran-avc1_249984")
+    expect(oldVideo).not.toHaveAttribute("src")
+
+    fireEvent.change(screen.getByLabelText("جودة البث"), { target: { value: "720" } })
+    expect(screen.getByLabelText("المسجد الحرام").getAttribute("src")).toBe("https://win.holol.com/live/quran/playlist.m3u8")
+  })
+
   it("returns to the library", () => {
     const back = vi.fn()
     mount(back)

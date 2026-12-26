@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ArrowRight, ExternalLink, Radio, RadioTower, RefreshCw, Loader2, WifiOff } from "lucide-react"
+import { ArrowRight, ExternalLink, Radio, RadioTower, Settings2, RefreshCw, Loader2, WifiOff } from "lucide-react"
 import { useRadioContext } from "@/contexts/radio-context"
 
 // MP3Quran live-tv channels 3 and 4. The master playlists follow each new broadcast.
@@ -12,7 +12,26 @@ const LIVE_STREAMS = [
 
 const LIVE_AUDIO_ID = -1
 
-function LiveFrame({ stream }: { stream: typeof LIVE_STREAMS[number] }) {
+type Stream = typeof LIVE_STREAMS[number]
+const QUALITIES = [
+  { value: "720", label: "720p" },
+  { value: "384", label: "384p" },
+  { value: "256", label: "256p" },
+  { value: "auto", label: "تلقائي • \u2066256–384p\u2069" },
+] as const
+type Quality = typeof QUALITIES[number]["value"]
+
+function streamUrl(stream: Stream, quality: Quality) {
+  if (quality === "720") return `https://win.holol.com/live/${stream.id}/playlist.m3u8`
+  const channel = `saudi_${stream.id}`
+  const root = `https://cdn-globecast.akamaized.net/live/eds/${channel}/hls_roku/`
+  // Use the same rendition on native HLS and hls.js. Only Globecast's master is adaptive.
+  if (quality === "auto") return root + "index.m3u8"
+  const rendition = quality === "256" ? "249984=1" : "600000=2"
+  return `${root}${channel}-avc1_${rendition}-mp4a_145600_ara=3.m3u8`
+}
+
+function LiveFrame({ stream, quality }: { stream: Stream; quality: Quality }) {
   const video = React.useRef<HTMLVideoElement>(null)
   const [state, setState] = React.useState<"loading" | "ready" | "playing" | "failed">("loading")
   const { activeRadioId, activeIsPlaying, setActiveRadio } = useRadioContext()
@@ -38,7 +57,7 @@ function LiveFrame({ stream }: { stream: typeof LIVE_STREAMS[number] }) {
 
   React.useEffect(() => {
     const el = video.current!
-    const url = `https://win.holol.com/live/${stream.id}/playlist.m3u8`
+    const url = streamUrl(stream, quality)
     let closed = false
     let hls: import("hls.js").default | undefined
     let timer: number
@@ -108,7 +127,7 @@ function LiveFrame({ stream }: { stream: typeof LIVE_STREAMS[number] }) {
         else fail()
         return
       }
-      hls = new Hls({ backBufferLength: 15, liveSyncDurationCount: 2, liveMaxLatencyDurationCount: 4 })
+      hls = new Hls({ liveDurationInfinity: true, backBufferLength: 15, liveSyncDurationCount: 2, liveMaxLatencyDurationCount: 4 })
       hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) fail() })
       hls.on(Hls.Events.LEVEL_LOADED, (_, data) => { if (!data.details.live) fail() })
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
@@ -119,12 +138,12 @@ function LiveFrame({ stream }: { stream: typeof LIVE_STREAMS[number] }) {
     }
     void connect().catch(fail)
     return stop
-  }, [stream, setActiveRadio, syncAudio])
+  }, [stream, quality, setActiveRadio, syncAudio])
 
   return (
     <div className="relative aspect-video w-full bg-slate-950 text-white">
       <video ref={video} controls muted autoPlay playsInline aria-label={stream.title}
-        className="size-full object-contain" onVolumeChange={syncAudio} />
+        className={quality === "720" ? "size-full object-contain" : "size-full object-fill"} onVolumeChange={syncAudio} />
       {state === "playing" && (
         <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-xs font-bold">
           <span className="size-2 rounded-full bg-red-500" />مباشر
@@ -139,7 +158,7 @@ function LiveFrame({ stream }: { stream: typeof LIVE_STREAMS[number] }) {
         <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-950 px-4 text-center">
           <WifiOff className="size-6 text-slate-300" aria-hidden="true" />
           <strong>تعذّر تشغيل البث</strong>
-          <p className="text-sm text-slate-300">حدّث البث أو افتحه من المصدر.</p>
+          <p className="text-sm text-slate-300">جرّب جودة أخرى أو افتح المصدر.</p>
         </div>
       )}
     </div>
@@ -148,6 +167,7 @@ function LiveFrame({ stream }: { stream: typeof LIVE_STREAMS[number] }) {
 
 export function LivePlayer({ onBack }: { onBack?: () => void }) {
   const [activeId, setActiveId] = React.useState<string>(LIVE_STREAMS[0].id)
+  const [quality, setQuality] = React.useState<Quality>("720")
   const [revision, setRevision] = React.useState(0)
   const active = LIVE_STREAMS.find((s) => s.id === activeId) ?? LIVE_STREAMS[0]
 
@@ -210,7 +230,24 @@ export function LivePlayer({ onBack }: { onBack?: () => void }) {
 
       <div className="overflow-hidden rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-sm">
         <div className="w-full bg-black">
-          <LiveFrame key={active.id + revision} stream={active} />
+          <LiveFrame key={`${active.id}-${quality}-${revision}`} stream={active} quality={quality} />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[hsl(var(--border))] bg-[hsl(var(--muted)/0.5)] px-3 py-2 sm:px-4">
+          <label htmlFor="live-quality" className="flex items-center gap-1.5 text-sm font-bold">
+            <Settings2 size={17} className="text-[hsl(var(--primary))]" aria-hidden="true" />
+            جودة البث
+          </label>
+          <select
+            id="live-quality"
+            value={quality}
+            onChange={event => setQuality(event.target.value as Quality)}
+            className="h-11 max-w-full cursor-pointer rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-2 text-sm font-bold text-[hsl(var(--primary))] focus-visible:outline-[hsl(var(--primary))]"
+          >
+            {QUALITIES.map(option => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
         </div>
 
         <div className="flex flex-col gap-3 border-t border-[hsl(var(--border))] p-4 sm:flex-row sm:items-center sm:justify-between">
