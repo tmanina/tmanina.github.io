@@ -4,7 +4,7 @@
 // ========================================
 
 // Cache versions - INCREMENT THESE FOR UPDATES!
-const APP_VERSION = 'v26';
+const APP_VERSION = 'v27';
 const CACHE_STATIC = `tmanina-static-${APP_VERSION}`;
 const CACHE_ASSETS = `tmanina-assets-${APP_VERSION}`;
 const CACHE_TIMINGS = 'tmanina-timings-v1';
@@ -277,6 +277,11 @@ self.addEventListener('fetch', (event) => {
             response => response || Response.error()
         ));
         event.waitUntil(fresh.then(async () => prepareWeek(await cache, parsed)).catch(() => {}));
+        return;
+    }
+
+    // HLS playlists and rolling video segments must never replay from the app cache.
+    if (parsed.origin === 'https://win.holol.com' && /^\/live\/(quran|sunnah)\//.test(parsed.pathname)) {
         return;
     }
 

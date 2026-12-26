@@ -1,40 +1,93 @@
-import { describe, it, expect, vi } from "vitest"
-import { render, screen, fireEvent } from "@testing-library/react"
+import { beforeEach, describe, it, expect, vi } from "vitest"
+import { act, render, screen, fireEvent } from "@testing-library/react"
 import React from "react"
+import { RadioProvider } from "@/contexts/radio-context"
 import { LivePlayer } from "./live-player"
 
-describe("LivePlayer Component", () => {
-    it("renders the live stream header and active stream title", () => {
-        render(<LivePlayer />)
-        expect(screen.getByText("بث مباشر الحرم المكي الشريف")).toBeInTheDocument()
-        expect(screen.getByText("مباشر الآن 24/7")).toBeInTheDocument()
-        expect(screen.getByText("الحرم المكي الشريف (مكة المكرمة)")).toBeInTheDocument()
-    })
+function mount(onBack?: () => void) {
+  return render(<RadioProvider><LivePlayer onBack={onBack} /></RadioProvider>)
+}
 
-    it("renders iframe with the active official Makkah video ID", () => {
-        render(<LivePlayer />)
-        const iframe = screen.getByTitle("الحرم المكي الشريف (مكة المكرمة)")
-        expect(iframe).toBeInTheDocument()
-        expect(iframe.getAttribute("src")).toContain("Hr7uPQSmHzM")
-    })
+describe("LivePlayer", () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLMediaElement.prototype, "canPlayType").mockReturnValue("probably")
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {})
+    vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {})
+  })
 
-    it("switches stream when alternative channel button is clicked", () => {
-        render(<LivePlayer />)
-        const altButton = screen.getByText("المسجد النبوي الشريف (المدينة المنورة)")
-        fireEvent.click(altButton)
+  it("uses the Makkah live playlist without claiming availability before playback", () => {
+    mount()
+    expect(screen.getByLabelText("المسجد الحرام")).toHaveAttribute("src", "https://win.holol.com/live/quran/playlist.m3u8")
+    expect(screen.getByRole("link")).toHaveAttribute("href", "https://www.mp3quran.net/ar/live/3")
+    expect(screen.getByRole("status")).toHaveTextContent("جارٍ الاتصال")
+    expect(screen.queryByText(/24\/7/)).toBeNull()
+  })
 
-        const iframe = screen.getByTitle("المسجد النبوي الشريف (المدينة المنورة)")
-        expect(iframe).toBeInTheDocument()
-        expect(iframe.getAttribute("src")).toContain("lQBg27EEjNE")
-    })
+  it("releases the previous stream and keeps the selected channel on reload", () => {
+    const { container } = mount()
+    const old = screen.getByLabelText("المسجد الحرام")
+    fireEvent.click(screen.getByRole("button", { name: "المدينة المنورة" }))
+    expect(old).not.toHaveAttribute("src")
+    const video = screen.getByLabelText("المسجد النبوي")
+    expect(video).toHaveAttribute("src", "https://win.holol.com/live/sunnah/playlist.m3u8")
+    expect(screen.getByRole("link")).toHaveAttribute("href", "https://www.mp3quran.net/ar/live/4")
+    fireEvent.error(video)
+    expect(screen.getByText("تعذّر تشغيل البث")).toBeVisible()
+    fireEvent.click(screen.getByText("تحديث البث"))
+    expect(screen.getByLabelText("المسجد النبوي")).not.toBe(video)
+    expect(container.querySelectorAll("video")).toHaveLength(1)
+    expect(screen.queryByText("تعذّر تشغيل البث")).toBeNull()
+  })
 
-    it("renders back button and triggers onBack callback", () => {
-        const onBackMock = vi.fn()
-        render(<LivePlayer onBack={onBackMock} />)
+  it("rejects a finished recording in the native player", () => {
+    mount()
+    const video = screen.getByLabelText("المسجد الحرام")
+    Object.defineProperty(video, "duration", { value: 120 })
+    fireEvent.canPlay(video)
+    expect(video).not.toHaveAttribute("src")
+    expect(screen.getByText("تعذّر تشغيل البث")).toBeVisible()
+  })
 
-        const backButton = screen.getByText("العودة إلى المكتبة")
-        expect(backButton).toBeInTheDocument()
-        fireEvent.click(backButton)
-        expect(onBackMock).toHaveBeenCalledTimes(1)
-    })
+  it("refuses a non-live playlist reported by HLS.js", async () => {
+    vi.spyOn(HTMLMediaElement.prototype, "canPlayType").mockReturnValue("")
+    const destroy = vi.fn()
+    vi.doMock("hls.js", () => ({
+      default: class {
+        static isSupported = () => true
+        static Events = { LEVEL_LOADED: "level", ERROR: "error", MANIFEST_PARSED: "parsed" }
+        destroy = destroy
+        attachMedia = vi.fn()
+        level?: (event: string, data: unknown) => void
+        on(event: string, handler: (event: string, data: unknown) => void) {
+          if (event === "level") this.level = handler
+        }
+        loadSource() { this.level?.("level", { details: { live: false } }) }
+      },
+    }))
+    try {
+      mount()
+      expect(await screen.findByText("تعذّر تشغيل البث")).toBeVisible()
+      expect(destroy).toHaveBeenCalledOnce()
+    } finally {
+      vi.doUnmock("hls.js")
+    }
+  })
+
+  it("times out instead of leaving a permanent spinner", () => {
+    vi.useFakeTimers()
+    try {
+      mount()
+      act(() => { vi.advanceTimersByTime(30001) })
+      expect(screen.getByText("تعذّر تشغيل البث")).toBeVisible()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("returns to the library", () => {
+    const back = vi.fn()
+    mount(back)
+    fireEvent.click(screen.getByText("العودة إلى المكتبة"))
+    expect(back).toHaveBeenCalledTimes(1)
+  })
 })

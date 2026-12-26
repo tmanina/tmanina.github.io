@@ -127,7 +127,7 @@ const libraryGroups: { heading: string; cards: LibraryCard[] }[] = [
             },
             {
                 id: "live", title: "بث مباشر", icon: Tv, tone: "blue",
-                description: "الحرم المكي - بث مباشر على مدار الساعة", action: "مشاهدة الآن",
+                description: "بث الحرم المكي والمسجد النبوي", action: "مشاهدة الآن",
             },
             {
                 id: "video", title: "فيديو", icon: Video, tone: "sand", badge: "قريباً",
@@ -330,7 +330,7 @@ export function MediaPage() {
                     )}
 
                     {activeSection === 'live' && (
-                        <LivePlayer onBack={() => handleSectionChange(null)} />
+                        <LivePlayer />
                     )}
 
                     {activeSection === 'surah-list' && (

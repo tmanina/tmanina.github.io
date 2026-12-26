@@ -1,152 +1,248 @@
 "use client"
 
 import * as React from "react"
-import { Button } from "@/components/ui/button"
+import { ArrowRight, ExternalLink, Radio, RadioTower, RefreshCw, Loader2, WifiOff } from "lucide-react"
+import { useRadioContext } from "@/contexts/radio-context"
 
-interface LivePlayerProps {
-    onBack?: () => void
-}
+// MP3Quran live-tv channels 3 and 4. The master playlists follow each new broadcast.
+const LIVE_STREAMS = [
+  { id: "quran", city: "مكة المكرمة", title: "المسجد الحرام", source: "قناة القرآن الكريم", channelId: 3 },
+  { id: "sunnah", city: "المدينة المنورة", title: "المسجد النبوي", source: "قناة السنة النبوية", channelId: 4 },
+] as const
 
-interface StreamOption {
-    id: string
-    title: string
-    source: string
-    videoId: string
-    description: string
-}
+const LIVE_AUDIO_ID = -1
 
-const LIVE_STREAMS: StreamOption[] = [
-    {
-        id: "makkah-official",
-        title: "الحرم المكي الشريف (مكة المكرمة)",
-        source: "قناة القرآن الكريم",
-        videoId: "Hr7uPQSmHzM",
-        description: "بث مباشر على مدار الساعة من الحرم المكي الشريف والكعبة المشرفة",
-    },
-    {
-        id: "madinah-live",
-        title: "المسجد النبوي الشريف (المدينة المنورة)",
-        source: "قناة السنة النبوية",
-        videoId: "lQBg27EEjNE",
-        description: "بث مباشر على مدار الساعة من المسجد النبوي الشريف بالمدينة المنورة",
-    },
-]
+function LiveFrame({ stream }: { stream: typeof LIVE_STREAMS[number] }) {
+  const video = React.useRef<HTMLVideoElement>(null)
+  const [state, setState] = React.useState<"loading" | "ready" | "playing" | "failed">("loading")
+  const { activeRadioId, activeIsPlaying, setActiveRadio } = useRadioContext()
+  const ownsAudio = React.useRef(false)
 
-export function LivePlayer({ onBack }: LivePlayerProps) {
-    const [selectedStreamId, setSelectedStreamId] = React.useState<string>("makkah-official")
-    const [reloadKey, setReloadKey] = React.useState<number>(0)
-
-    const activeStream =
-        LIVE_STREAMS.find((s) => s.id === selectedStreamId) || LIVE_STREAMS[0]
-
-    const handleRefresh = () => {
-        setReloadKey((prev) => prev + 1)
+  const syncAudio = React.useCallback(() => {
+    const el = video.current
+    if (el && !el.muted && el.volume > 0 && !el.paused) {
+      ownsAudio.current = true
+      setActiveRadio(LIVE_AUDIO_ID, true)
+    } else if (ownsAudio.current) {
+      ownsAudio.current = false
+      setActiveRadio(null, false)
     }
+  }, [setActiveRadio])
 
-    return (
-        <div className="py-4 animate-fade-in">
-            {/* Back Button */}
-            {onBack && (
-                <Button
-                    onClick={onBack}
-                    variant="outline"
-                    className="rounded-full mb-4 flex items-center gap-2 hover:bg-muted"
-                >
-                    <i className="fas fa-arrow-right"></i>
-                    <span>العودة إلى المكتبة</span>
-                </Button>
-            )}
+  React.useEffect(() => {
+    if (activeIsPlaying && activeRadioId !== LIVE_AUDIO_ID && video.current) {
+      ownsAudio.current = false
+      video.current.muted = true
+    }
+  }, [activeRadioId, activeIsPlaying])
 
-            {/* Header Banner */}
-            <div className="bg-[var(--action)] text-white p-6 md:p-8 rounded-2xl mb-6 shadow-lg shadow-red-500/20 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
-                    <div>
-                        <div className="flex items-center gap-3 mb-2 flex-wrap">
-                            <span className="size-9 rounded-xl bg-white/20 flex items-center justify-center text-lg shadow-inner">
-                                <i className="fas fa-video"></i>
-                            </span>
-                            <h1 className="text-2xl md:text-3xl font-extrabold m-0">بث مباشر الحرم المكي الشريف</h1>
-                            <span className="inline-flex items-center gap-2 text-xs md:text-sm bg-white/20 backdrop-blur-sm px-3.5 py-1 rounded-full font-bold">
-                                <span className="w-2.5 h-2.5 bg-emerald-400 rounded-full animate-pulse"></span>
-                                مباشر الآن 24/7
-                            </span>
-                        </div>
-                        <p className="text-white/90 text-sm md:text-base m-0 leading-relaxed">
-                            {activeStream.description}
-                        </p>
-                    </div>
+  React.useEffect(() => {
+    const el = video.current!
+    const url = `https://win.holol.com/live/${stream.id}/playlist.m3u8`
+    let closed = false
+    let hls: import("hls.js").default | undefined
+    let timer: number
+    const stop = () => {
+      if (closed) return
+      closed = true
+      window.clearTimeout(timer)
+      el.removeEventListener("error", fail)
+      el.removeEventListener("ended", fail)
+      el.removeEventListener("waiting", waiting)
+      el.removeEventListener("canplay", ready)
+      el.removeEventListener("playing", playing)
+      el.removeEventListener("pause", paused)
+      hls?.destroy()
+      el.pause()
+      el.removeAttribute("src")
+      el.load()
+      if (ownsAudio.current) {
+        ownsAudio.current = false
+        setActiveRadio(null, false)
+      }
+    }
+    function fail() {
+      if (closed) return
+      stop()
+      setState("failed")
+    }
+    function waiting() {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(fail, 30000)
+      setState("loading")
+    }
+    function ready() {
+      // Native HLS reports an indefinite duration for an ongoing broadcast.
+      if (!hls && Number.isFinite(el.duration)) return fail()
+      window.clearTimeout(timer)
+      setState(previous => previous === "playing" && !el.paused ? previous : "ready")
+    }
+    function playing() {
+      ready()
+      if (closed) return
+      setState("playing")
+      syncAudio()
+    }
+    function paused() {
+      if (el.readyState >= 2) ready()
+      else if (el.readyState > 0) waiting()
+      syncAudio()
+    }
+    el.addEventListener("error", fail)
+    el.addEventListener("ended", fail)
+    el.addEventListener("waiting", waiting)
+    el.addEventListener("canplay", ready)
+    el.addEventListener("playing", playing)
+    el.addEventListener("pause", paused)
+    waiting()
 
-                    <div className="flex items-center gap-2 shrink-0">
-                        <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={handleRefresh}
-                            className="bg-white/20 hover:bg-white/30 text-white border-white/20 rounded-xl flex items-center gap-1.5 text-xs font-bold"
-                            title="إعادة تحميل البث"
-                        >
-                            <i className="fas fa-rotate-right"></i>
-                            <span>تحديث البث</span>
-                        </Button>
-                        <a
-                            href={`https://www.youtube.com/watch?v=${activeStream.videoId}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 bg-white text-red-600 hover:bg-white/90 px-3 py-1.5 rounded-xl text-xs font-bold shadow-md transition-colors"
-                        >
-                            <i className="fab fa-youtube text-sm"></i>
-                            <span>فتح في يوتيوب</span>
-                        </a>
-                    </div>
-                </div>
-            </div>
+    async function connect() {
+      if (!window.MediaSource && el.canPlayType("application/vnd.apple.mpegurl")) {
+        el.src = url
+        return
+      }
+      const { default: Hls } = await import("hls.js")
+      if (closed) return
+      if (!Hls.isSupported()) {
+        if (el.canPlayType("application/vnd.apple.mpegurl")) el.src = url
+        else fail()
+        return
+      }
+      hls = new Hls({ backBufferLength: 15, liveSyncDurationCount: 2, liveMaxLatencyDurationCount: 4 })
+      hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) fail() })
+      hls.on(Hls.Events.LEVEL_LOADED, (_, data) => { if (!data.details.live) fail() })
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        if (!closed) void el.play().catch(() => { /* Native controls remain available. */ })
+      })
+      hls.attachMedia(el)
+      hls.loadSource(url)
+    }
+    void connect().catch(fail)
+    return stop
+  }, [stream, setActiveRadio, syncAudio])
 
-            {/* Stream Selector Tabs */}
-            <div className="flex items-center gap-2 mb-4 overflow-x-auto pb-1 scrollbar-none">
-                {LIVE_STREAMS.map((stream) => {
-                    const isSelected = stream.id === activeStream.id
-                    return (
-                        <button
-                            key={stream.id}
-                            type="button"
-                            onClick={() => setSelectedStreamId(stream.id)}
-                            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 border ${
-                                isSelected
-                                    ? "bg-red-600 text-white border-red-600 shadow-md shadow-red-600/20"
-                                    : "bg-card text-muted-foreground border-border hover:bg-muted hover:text-foreground"
-                            }`}
-                        >
-                            <i className={`fas ${isSelected ? "fa-circle-play" : "fa-tv"}`}></i>
-                            <span>{stream.title}</span>
-                        </button>
-                    )
-                })}
-            </div>
-
-            {/* Video Player */}
-            <div className="bg-card border border-border rounded-2xl p-4 md:p-6 shadow-sm">
-                <div className="relative pb-[56.25%] h-0 overflow-hidden rounded-xl bg-black shadow-inner">
-                    <iframe
-                        key={`${activeStream.videoId}-${reloadKey}`}
-                        className="absolute top-0 left-0 w-full h-full border-0"
-                        src={`https://www.youtube.com/embed/${activeStream.videoId}?autoplay=1&mute=1`}
-                        title={activeStream.title}
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                        referrerPolicy="strict-origin-when-cross-origin"
-                        allowFullScreen
-                    ></iframe>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <div className="flex items-center gap-2 font-semibold">
-                        <i className="fas fa-tower-broadcast text-red-500"></i>
-                        <span>المصدر: {activeStream.source}</span>
-                    </div>
-                    <span className="text-muted-foreground/80">
-                        إذا واجهتك مشكلة في تشغيل البث، يمكنك التبديل إلى القناة البديلة أو الضغط على زر &quot;تحديث البث&quot;.
-                    </span>
-                </div>
-            </div>
+  return (
+    <div className="relative aspect-video w-full bg-slate-950 text-white">
+      <video ref={video} controls muted autoPlay playsInline aria-label={stream.title}
+        className="size-full object-contain" onVolumeChange={syncAudio} />
+      {state === "playing" && (
+        <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-xs font-bold">
+          <span className="size-2 rounded-full bg-red-500" />مباشر
+        </span>
+      )}
+      {state === "loading" && (
+        <div role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 bg-slate-950/80 text-sm">
+          <Loader2 className="size-5 animate-spin" aria-hidden="true" /> جارٍ الاتصال بالقناة…
         </div>
-    )
+      )}
+      {state === "failed" && (
+        <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-950 px-4 text-center">
+          <WifiOff className="size-6 text-slate-300" aria-hidden="true" />
+          <strong>تعذّر تشغيل البث</strong>
+          <p className="text-sm text-slate-300">حدّث البث أو افتحه من المصدر.</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function LivePlayer({ onBack }: { onBack?: () => void }) {
+  const [activeId, setActiveId] = React.useState<string>(LIVE_STREAMS[0].id)
+  const [revision, setRevision] = React.useState(0)
+  const active = LIVE_STREAMS.find((s) => s.id === activeId) ?? LIVE_STREAMS[0]
+
+  const selectStream = (id: string) => {
+    if (id === active.id) return
+    setActiveId(id)
+    setRevision(0)
+  }
+
+  return (
+    <section
+      dir="rtl"
+      aria-labelledby="live-player-heading"
+      className="mx-auto w-full max-w-4xl space-y-4 py-2 text-[hsl(var(--foreground))] sm:px-4 sm:py-6"
+    >
+      <div className="space-y-3">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-[hsl(var(--muted-foreground))] transition-colors hover:text-[hsl(var(--foreground))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))]"
+          >
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>العودة إلى المكتبة</span>
+          </button>
+        )}
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--primary))]">
+              <RadioTower className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h1 id="live-player-heading" className="text-xl font-extrabold sm:text-2xl">
+              بث الحرمين
+            </h1>
+          </div>
+
+          <div role="group" aria-label="اختيار المدينة" className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[260px]">
+            {LIVE_STREAMS.map((stream) => {
+              const selected = stream.id === active.id
+              return (
+                <button
+                  key={stream.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => selectStream(stream.id)}
+                  className={`min-h-[44px] min-w-0 rounded-xl border px-3 py-2 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))] ${
+                    selected
+                      ? "border-[hsl(var(--primary))] bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] shadow-sm"
+                      : "border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--foreground))] hover:border-[hsl(var(--primary))]"
+                  }`}
+                >
+                  {stream.city}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-sm">
+        <div className="w-full bg-black">
+          <LiveFrame key={active.id + revision} stream={active} />
+        </div>
+
+        <div className="flex flex-col gap-3 border-t border-[hsl(var(--border))] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-2.5">
+            <Radio className="mt-0.5 h-4 w-4 shrink-0 text-[hsl(var(--primary))]" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-base font-extrabold text-[hsl(var(--foreground))] sm:text-lg">{active.title}</p>
+              <p className="text-sm text-[hsl(var(--muted-foreground))] sm:text-sm">{active.source}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+            <button
+              type="button"
+              onClick={() => setRevision((r) => r + 1)}
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-2.5 py-2 text-xs font-medium text-[hsl(var(--foreground))] transition-colors hover:border-[hsl(var(--primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))] sm:flex-initial sm:text-sm"
+            >
+              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>تحديث البث</span>
+            </button>
+            <a
+              href={`https://www.mp3quran.net/ar/live/${active.channelId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[hsl(var(--primary))] px-2.5 py-2 text-xs font-medium text-[hsl(var(--primary-foreground))] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))] sm:flex-initial sm:text-sm"
+            >
+              <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>فتح المصدر</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
 }
