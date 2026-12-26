@@ -171,6 +171,7 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
   const pendingNavigation = React.useRef<(() => void) | null>(null)
   const { theme, toggle } = useTheme()
   const dark = theme === "dark"
+  const showApk = open && document.documentElement.dataset.pushEnv === "testing" && !("Capacitor" in window)
   const currentMedia = sections.find(item => item.id === sectionId)?.id
 
   function selectDestination(tab: string, id?: string) {
@@ -224,6 +225,19 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
           </button>
         </div>
         <div className="overflow-y-auto overscroll-contain p-2">
+          {showApk && (
+            <a
+              href="/downloads/Tmanina-TEST-3.apk"
+              download="Tmanina-TEST-3.apk"
+              className="mb-2 flex min-h-14 items-center gap-2.5 rounded-xl border border-border bg-[var(--tint)] px-2 py-2 hover:text-[hsl(var(--primary))] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+            >
+              <IconTile icon={Download} tone="teal" small />
+              <span className="flex flex-col gap-0.5">
+                <span className="text-[15px] font-bold">تحميل التطبيق</span>
+                <span className="text-xs text-muted-foreground">أندرويد · <bdi dir="ltr">TEST 3 · APK</bdi> · ٧ م.ب.</span>
+              </span>
+            </a>
+          )}
           <button type="button" onClick={() => selectDestination("hadith-search")}
             className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-border bg-background px-2 font-bold dark:bg-[var(--ink)]">
             <span className="flex size-7 items-center justify-center rounded-lg bg-[var(--tint)] dark:bg-[var(--action)]"><Search size={17} /></span>
