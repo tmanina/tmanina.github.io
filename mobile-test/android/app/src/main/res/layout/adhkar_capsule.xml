@@ -1,7 +1,0 @@
-<ImageButton xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/open_adhkar"
-    android:layout_width="52dp" android:layout_height="52dp"
-    android:minWidth="0dp" android:minHeight="0dp"
-    android:padding="2dp" android:scaleType="centerCrop"
-    android:background="@drawable/adhkar_capsule"
-    android:src="@drawable/test_mark" />

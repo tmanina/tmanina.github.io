@@ -43,7 +43,12 @@ public final class ReminderReceiver extends BroadcastReceiver {
         } catch (JSONException ignored) { }
         arm(c, PRAYER, prayer / 10 * 60000L, (int)(prayer % 10));
         arm(c, NIGHT, daily(now, prefs.getInt("night", -1)), 0);
-        armOverlays(c, prefs, now);
+        // Retire TEST 5–7 bubble alarms once, keeping the regular reminders.
+        if (prefs.contains("overlayMorning") || prefs.contains("overlayEvening")) {
+            arm(c, MORNING, 0, 0);
+            arm(c, EVENING, 0, 0);
+            prefs.edit().remove("overlayMorning").remove("overlayEvening").apply();
+        }
         int minutes = prefs.getInt("salawatMinutes", 30);
         long anchor = prefs.getLong("salawatAnchor", 0);
         if (anchor <= 0 || anchor > now) {
@@ -51,18 +56,6 @@ public final class ReminderReceiver extends BroadcastReceiver {
             prefs.edit().putLong("salawatAnchor", now).apply();
         }
         arm(c, SALAWAT, prefs.getBoolean("salawat", false) ? SalawatInterval.next(now, anchor, minutes) : 0, 0);
-    }
-
-    static synchronized void adhkarTimes(Context c, int morning, int evening) {
-        SharedPreferences prefs = c.getSharedPreferences(PREFS, 0);
-        prefs.edit().putInt("overlayMorning", morning).putInt("overlayEvening", evening).apply();
-        armOverlays(c, prefs, System.currentTimeMillis());
-    }
-
-    private static void armOverlays(Context c, SharedPreferences prefs, long now) {
-        boolean allowed = android.provider.Settings.canDrawOverlays(c);
-        arm(c, MORNING, allowed ? daily(now, prefs.getInt("overlayMorning", -1)) : 0, 0);
-        arm(c, EVENING, allowed ? daily(now, prefs.getInt("overlayEvening", -1)) : 0, 0);
     }
 
     private static long daily(long now, int minute) {
@@ -110,13 +103,6 @@ public final class ReminderReceiver extends BroadcastReceiver {
                         notifyUser(c, id, prefs.getInt("index" + id, 0), prayerDue);
                     }
                 }
-                for (int id = MORNING; id <= EVENING; id++) {
-                    long at = prefs.getLong("at" + id, 0);
-                    if (at <= 0 || at > now || now - at >= 15 * 60000L) continue;
-                    PendingResult result = goAsync();
-                    if (!AdhkarOverlay.show(c, id == MORNING, result::finish)) result.finish();
-                    break;
-                }
             }
             schedule(c, now);
         }
@@ -147,10 +133,11 @@ public final class ReminderReceiver extends BroadcastReceiver {
         PendingIntent open = PendingIntent.getActivity(c, id, new Intent(c, MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(c, channelId)
-            .setSmallIcon(R.drawable.ic_reminder).setContentTitle("TEST · " + title)
+            .setSmallIcon(R.drawable.ic_listening).setContentTitle(title)
+            .setLargeIcon(android.graphics.BitmapFactory.decodeResource(c.getResources(), R.drawable.test_mark))
             .setContentText("طمأنينة").setContentIntent(open).setAutoCancel(true);
+        boolean inApp = (prayer || !prayerDue) && PrayerAlarms.showBanner(title);
         if (prayer) {
-            boolean inApp = PrayerAlarms.showBanner(title);
             if (inApp && playing) builder.setSilent(true);
             else builder.setPriority(NotificationCompat.PRIORITY_HIGH);
         }

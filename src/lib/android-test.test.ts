@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { optionalAsset, scheduleAndroid } from "./android-test"
+import { listenForDailyNotice, optionalAsset, scheduleAndroid } from "./android-test"
 import { sendServerTestPush, syncPushRemindersWithServer } from "./web-push"
 import { MUSHAF_CACHE_NAME, removeAndroidMushaf } from "@/components/quran-reader/mushaf-cache"
 
+const addListener = vi.fn()
 const schedule = vi.fn()
 const cancel = vi.fn()
 const erase = vi.fn()
@@ -12,7 +13,7 @@ describe("Android TEST", () => {
   beforeEach(() => {
     document.documentElement.dataset.pushEnv = "testing"
     vi.stubGlobal("Capacitor", { getPlatform: () => "android", Plugins: { LocalNotifications: {
-      checkPermissions: async () => ({ display: "granted" }), schedule, cancel,
+      checkPermissions: async () => ({ display: "granted" }), schedule, cancel, addListener,
     } } })
     vi.stubGlobal("caches", { delete: erase })
     vi.stubGlobal("fetch", fetchMock)
@@ -25,9 +26,26 @@ describe("Android TEST", () => {
 
   it("schedules daily reminders by local clock and cancels disabled slots", async () => {
     await scheduleAndroid({enabled:true, morning:"07:05", evening:"19:00"}, {enabled:false, time:"12:00"})
+    expect(schedule.mock.calls[0][0].notifications[0]).toMatchObject({ channelId: "adhkar_daily_v1", smallIcon: "ic_listening", largeIcon: "test_mark" })
     expect(cancel).toHaveBeenCalledWith({notifications: [{id:703}]})
     expect(schedule.mock.calls[0][0].notifications.map((n: {schedule: {on: unknown}}) => n.schedule.on))
       .toEqual([{hour:7,minute:5},{hour:19,minute:0}])
+  })
+
+  it("shows the foreground notice without cancelling the tray notification", () => {
+    const remove = vi.fn()
+    addListener.mockReturnValue({ remove })
+    const show = vi.fn()
+    const stop = listenForDailyNotice(show)
+    const [event, receive] = addListener.mock.calls[0]
+    expect(event).toBe("localNotificationReceived")
+    receive({ id: 701, title: "TEST · حان وقت أذكار الصباح" })
+    receive({ id: 999, title: "other" })
+    expect(show).toHaveBeenCalledOnce()
+    expect(show).toHaveBeenCalledWith("حان وقت أذكار الصباح")
+    expect(cancel).not.toHaveBeenCalled()
+    stop?.()
+    expect(remove).toHaveBeenCalledOnce()
   })
 
   it("does not contact Web Push for tests or sync", async () => {

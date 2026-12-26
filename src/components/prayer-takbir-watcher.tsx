@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Volume2, X } from "lucide-react"
 import { hasNativeAlarms, listenForPrayer, syncNativeAlarms } from "@/lib/test-reminders"
+import { listenForDailyNotice } from "@/lib/android-test"
 import { FloatingToast } from "@/components/floating-toast"
 import { egyptCities, type City } from "@/lib/egypt-prayer-cities"
 import {
@@ -51,6 +52,7 @@ export function PrayerTakbirWatcher() {
   } | null>(null)
   const [banner, setBanner] = React.useState("")
   React.useEffect(() => listenForPrayer(setBanner), [])
+  React.useEffect(() => listenForDailyNotice(setBanner), [])
   const [alarmError, setAlarmError] = React.useState(false)
   const dismissTimer = React.useRef<number | undefined>(undefined)
 
@@ -175,12 +177,13 @@ export function PrayerTakbirWatcher() {
     return () => window.clearInterval(timer)
   }, [settings.enabled, schedule, city, day])
 
-  if (banner) return <FloatingToast isVisible autoCloseMs={2000} message={banner} onClose={() => setBanner("")} />
+  const detail = () => "طمأنينة · " + new Date().toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" })
+  if (banner) return <FloatingToast key={banner} reminderDetail={detail()} isVisible autoCloseMs={2000} message={banner} onClose={() => setBanner("")} />
   if (alarmError) return <FloatingToast isVisible variant="warning" message="تعذرت جدولة التنبيهات المحلية. راجع إعدادات المواقيت." onClose={() => setAlarmError(false)} />
   if (!activeAlert) return null
   if (document.documentElement.dataset.pushEnv === "testing") {
     return <FloatingToast isVisible autoCloseMs={2000} variant="info"
-      message={`حان وقت صلاة ${activeAlert.prayerName} — ${activeAlert.cityName}`}
+      message={`حان وقت صلاة ${activeAlert.prayerName}`} reminderDetail={`${detail()} · ${activeAlert.cityName}`}
       onClose={() => setActiveAlert(null)}
       action={activeAlert.audioBlocked ? { label: "تشغيل", onClick: () => {
         void playTakbirAudio(activeAlert.prayerName === "الفجر" ? "fajr" : "regular")

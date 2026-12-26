@@ -11,6 +11,7 @@ interface FloatingToastProps {
   variant?: ToastVariant
   isVisible: boolean
   onClose: () => void
+  reminderDetail?: string
   autoCloseMs?: number
   action?: {
     label: string
@@ -56,6 +57,7 @@ export function FloatingToast({
   variant = "info",
   isVisible,
   onClose,
+  reminderDetail,
   autoCloseMs = 5000,
   action,
 }: FloatingToastProps) {
@@ -76,6 +78,22 @@ export function FloatingToast({
   }, [isVisible, autoCloseMs])
 
   if (!isVisible) return null
+
+  if (reminderDetail) return (
+    <div role="status" dir="rtl"
+      className="fixed inset-x-0 top-[max(8px,env(safe-area-inset-top))] z-[9999] mx-auto flex w-[calc(100%-20px)] max-w-sm items-center gap-2.5 rounded-2xl border border-black/5 bg-white px-3 py-2 text-[#162d43] shadow-lg dark:border-white/10 dark:bg-[#202831] dark:text-white">
+      <img src="/testing/icon-192.png" alt="" className="size-9 shrink-0 rounded-xl" />
+      <div className="min-w-0 flex-1">
+        <p className="m-0 truncate text-sm font-bold leading-5">{message}</p>
+        <p className="m-0 truncate text-xs leading-5 text-slate-600 dark:text-slate-300">{reminderDetail}</p>
+      </div>
+      {action && <button type="button" onClick={action.onClick} className="text-xs font-bold">{action.label}</button>}
+      <button type="button" aria-label="إغلاق" onClick={onClose}
+        className="grid size-9 shrink-0 place-items-center rounded-full text-slate-500 dark:text-slate-300">
+        <X size={16} />
+      </button>
+    </div>
+  )
 
   return (
     <div

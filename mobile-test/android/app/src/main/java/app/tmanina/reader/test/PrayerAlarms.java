@@ -1,10 +1,8 @@
 package app.tmanina.reader.test;
 
-import android.content.Intent;
-import android.net.Uri;
-import android.provider.Settings;
-import androidx.activity.result.ActivityResult;
-import com.getcapacitor.annotation.ActivityCallback;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.os.Build;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -15,6 +13,13 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "PrayerAlarms")
 public class PrayerAlarms extends Plugin {
     private static volatile PrayerAlarms visible;
+
+    @Override public void load() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            getContext().getSystemService(NotificationManager.class).createNotificationChannel(
+                new NotificationChannel("adhkar_daily_v1", "أذكار الصباح والمساء", NotificationManager.IMPORTANCE_HIGH));
+        }
+    }
 
     @Override protected void handleOnResume() { visible = this; }
     @Override protected void handleOnPause() { if (visible == this) visible = null; }
@@ -27,65 +32,6 @@ public class PrayerAlarms extends Plugin {
         message.put("title", title);
         plugin.notifyListeners("prayerDue", message);
         return true;
-    }
-
-    @Override public void load() {
-        openAdhkar(getActivity().getIntent());
-    }
-
-    @Override protected void handleOnNewIntent(Intent intent) {
-        openAdhkar(intent);
-    }
-
-    private void openAdhkar(Intent intent) {
-        if (intent == null) return;
-        String period = intent.getStringExtra(AdhkarOverlay.PERIOD);
-        if (!"morning".equals(period) && !"evening".equals(period)) return;
-        intent.removeExtra(AdhkarOverlay.PERIOD);
-        JSObject data = new JSObject();
-        data.put("period", period);
-        notifyListeners("openAdhkar", data, true);
-    }
-
-    @PluginMethod public void overlayPermission(PluginCall call) {
-        if (call.getBoolean("request", false) && !Settings.canDrawOverlays(getContext())) {
-            try {
-                Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:" + getContext().getPackageName()));
-                startActivityForResult(call, intent, "onOverlaySettings");
-            } catch (RuntimeException unavailable) { call.reject("Overlay settings unavailable"); }
-            return;
-        }
-        sendOverlayPermission(call);
-    }
-
-    @ActivityCallback private void onOverlaySettings(PluginCall call, ActivityResult result) {
-        if (call != null) sendOverlayPermission(call);
-    }
-
-    private void sendOverlayPermission(PluginCall call) {
-        JSObject result = new JSObject();
-        result.put("granted", Settings.canDrawOverlays(getContext()));
-        call.resolve(result);
-    }
-
-    @PluginMethod public void previewOverlay(PluginCall call) {
-        getActivity().runOnUiThread(() -> {
-            if (AdhkarOverlay.show(getContext(), call.getBoolean("morning", true), () -> {})) call.resolve();
-            else call.reject("Overlay unavailable");
-        });
-    }
-
-    @PluginMethod public void adhkarTimes(PluginCall call) {
-        int morning = call.getInt("morning", -1);
-        int evening = call.getInt("evening", -1);
-        if (morning < -1 || morning > 1439 || evening < -1 || evening > 1439) {
-            call.reject("Invalid time");
-            return;
-        }
-        ReminderReceiver.adhkarTimes(getContext(), morning, evening);
-        if (morning == -1 && evening == -1) getActivity().runOnUiThread(AdhkarOverlay::dismiss);
-        call.resolve();
     }
 
     @PluginMethod
