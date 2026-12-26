@@ -37,10 +37,25 @@ public class PrayerAlarms extends Plugin {
     @PluginMethod
     public void reminderStatus(PluginCall call) {
         JSObject status = new JSObject();
+        status.put("restricted", Build.VERSION.SDK_INT >= 28 &&
+            getContext().getSystemService(android.app.ActivityManager.class).isBackgroundRestricted());
         status.put("restored", ReminderReceiver.lastRestore(getContext()));
         status.put("alarmMuted", getContext().getSystemService(android.media.AudioManager.class)
             .getStreamVolume(android.media.AudioManager.STREAM_ALARM) == 0);
         call.resolve(status);
+    }
+
+    @PluginMethod
+    public void openReminderSettings(PluginCall call) {
+        try {
+            android.content.Intent intent = new android.content.Intent(
+                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.parse("package:" + getContext().getPackageName()));
+            getActivity().startActivity(intent);
+            call.resolve();
+        } catch (RuntimeException unavailable) {
+            call.reject("Settings unavailable");
+        }
     }
 
     @PluginMethod

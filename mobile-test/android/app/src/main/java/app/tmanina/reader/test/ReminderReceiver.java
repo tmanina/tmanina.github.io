@@ -27,7 +27,8 @@ public final class ReminderReceiver extends BroadcastReceiver {
     }
 
     static long lastRestore(Context c) {
-        return bootContext(c).getSharedPreferences(PREFS, 0).getLong("restored", 0);
+        long restored = bootContext(c).getSharedPreferences(PREFS, 0).getLong("restored", 0);
+        return restored >= System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime() ? restored : 0;
     }
 
     static synchronized void update(Context c, String times, int night, boolean salawat, boolean audible,
@@ -80,6 +81,12 @@ public final class ReminderReceiver extends BroadcastReceiver {
         SharedPreferences prefs = c.getSharedPreferences(PREFS, 0);
         int minutes = prefs.getInt("salawatMinutes", 30);
         long anchor = prefs.getLong("salawatAnchor", 0);
+        long delivered = prefs.getLong("lastSalawat", 0);
+        if (delivered > now || !prefs.getBoolean("salawat", false)) {
+            prefs.edit().remove("lastSalawat").apply();
+        } else {
+            anchor = Math.max(anchor, delivered);
+        }
         if (anchor <= 0 || anchor > now) {
             anchor = now;
             prefs.edit().putLong("salawatAnchor", now).apply();
@@ -131,7 +138,9 @@ public final class ReminderReceiver extends BroadcastReceiver {
                     Context storage = id == SALAWAT ? boot : c;
                     SharedPreferences prefs = storage.getSharedPreferences(PREFS, 0);
                     long at = prefs.getLong("at" + id, 0);
-                    if (at > 0 && at <= now && now - at < 15 * 60000L) {
+                    // Coalesce delayed recurring reminders into one, then wait a full interval.
+                    if (at > 0 && at <= now && (id == SALAWAT || now - at < 15 * 60000L)) {
+                        if (id == SALAWAT) prefs.edit().putLong("lastSalawat", now).apply();
                         if (id == PRAYER) prayerDue = true;
                         notifyUser(storage, id, prefs.getInt("index" + id, 0), prayerDue);
                     }

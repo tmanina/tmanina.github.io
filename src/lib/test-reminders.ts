@@ -71,7 +71,8 @@ export function webExtras() {
 type Bridge = {
   PrayerAlarms: {
     addListener(event: "prayerDue", listener: (data: { title: string }) => void): { remove(): void } | Promise<{ remove(): void }>
-    reminderStatus?(): Promise<{ restored: number; alarmMuted: boolean }>
+    openReminderSettings(): Promise<void>
+    reminderStatus?(): Promise<{ restored: number; alarmMuted: boolean; restricted: boolean }>
     preview(data: { fajr: boolean } | { salawat: true }): Promise<void>
     update(data: SalawatOptions & { audible: boolean; times: number[]; salawat: boolean; night: number }): Promise<void>
   }
@@ -113,6 +114,10 @@ export async function syncNativeAlarms(today?: PrayerTimings) {
 
 export async function reminderStatus() {
   if (hasNativeAlarms()) return bridge()?.PrayerAlarms.reminderStatus?.()
+}
+
+export async function openReminderSettings() {
+  return bridge()!.PrayerAlarms.openReminderSettings()
 }
 
 export async function previewSilentSalawat() {

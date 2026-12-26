@@ -3,7 +3,7 @@
 import * as React from "react"
 import { BellRing, BookOpen, ChevronLeft, Clock3, Moon, Sparkles, Sun, Volume2 } from "lucide-react"
 import { reminderPermission, isAndroidTest } from "@/lib/android-test"
-import { parseMinutes, previewSilentSalawat, reminderStatus, previewTakbir, exactAllowed, readExtras, saveExtras, syncNativeAlarms, type ExtraReminders } from "@/lib/test-reminders"
+import { parseMinutes, openReminderSettings, previewSilentSalawat, reminderStatus, previewTakbir, exactAllowed, readExtras, saveExtras, syncNativeAlarms, type ExtraReminders } from "@/lib/test-reminders"
 import { syncPushRemindersWithServer } from "@/lib/web-push"
 import type { ToastVariant } from "@/components/floating-toast"
 
@@ -212,12 +212,17 @@ export function TestReminders({ notify, navigate, takbir }: {
                 <p className="leading-5">{status?.alarmMuted ? "صوت المنبّهات مغلق. ارفعه من إعدادات الهاتف." :
                   "يستخدم التذكير صوت المنبّهات حتى في الصامت. قد يمنع وضع عدم الإزعاج الصوت."}</p>
               </div>}
-              <p className="leading-5 text-muted-foreground">تبدأ المدة من التفعيل أو تغييرها. قد يؤخّر أندرويد التنبيهات أثناء السكون.</p>
+              <p className="leading-5 text-muted-foreground">تُحسب المدة من آخر تنبيه. قد يؤخّر أندرويد التذكيرات أثناء السكون، خصوصًا مع المدد القصيرة.</p>
               {extra.salawat && <div className="rounded-xl bg-card p-3 leading-5">
                 <p className="font-bold">بعد إعادة تشغيل الهاتف</p>
                 <p>{status?.restored ? "آخر استعادة للتذكير " + new Date(status.restored).toLocaleString("ar-EG", {
                   day: "numeric", month: "long", hour: "numeric", minute: "2-digit"
                 }) : "لم تُسجّل استعادة بعد. إذا لم يعد التذكير تلقائيًا، راجع السماح بالتشغيل التلقائي وقيود البطارية للتطبيق."}</p>
+                {status?.restricted && <p className="font-bold text-amber-800 dark:text-amber-200">الهاتف يقيّد عمل طمأنينة في الخلفية. راجع إعدادات البطارية.</p>}
+                <button type="button" className="mt-2 min-h-11 w-full rounded-xl bg-[var(--tint)] px-3 font-bold"
+                  onClick={() => void openReminderSettings().catch(() => notify("افتح إعدادات التطبيق من الهاتف.", "info"))}>
+                  فتح إعدادات التطبيق
+                </button>
               </div>}
             </div>}
           </div>
