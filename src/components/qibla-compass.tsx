@@ -155,7 +155,7 @@ export function QiblaCompass() {
         const nextLocation: SavedQiblaLocation = {
           latitude,
           longitude,
-          label: `موقعك الدقيق (بالقرب من ${egyptCities[nearestCity].name})`,
+          label: `موقعك الحالي (بالقرب من ${egyptCities[nearestCity].name})`,
           source: "gps",
           cityKey: nearestCity,
           accuracy: Math.round(accuracy),
@@ -165,7 +165,7 @@ export function QiblaCompass() {
         saveQiblaLocation(nextLocation)
         setDetectingGps(false)
         setToast({
-          message: "تم تحديد موقعك بدقة عبر GPS وتحديث اتجاه القبلة ✓",
+          message: "تم تحديد موقعك عبر GPS وتحديث اتجاه القبلة",
           variant: "success",
         })
       },
@@ -244,112 +244,111 @@ export function QiblaCompass() {
   const dialRotation = deviceHeading !== null ? -deviceHeading : 0
 
   return (
-    <section dir="rtl" className="mx-auto w-full max-w-3xl space-y-5 pb-24 lg:pb-8">
-      {/* Premium Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl border border-[hsl(var(--primary)/0.24)] bg-gradient-to-l from-[var(--action)] via-[var(--action)] to-[var(--ink)] p-5 text-white shadow-xl dark:border-[hsl(var(--primary)/0.3)] dark:from-[#2b2313] dark:via-[#1f1a0f] dark:to-[#14110a] dark:text-[#f8ebd0] sm:p-6">
+    <section dir="rtl" className="mx-auto w-full max-w-3xl space-y-3 pb-24 lg:pb-8">
+      {/* Compact Gradient Header */}
+      <div className="relative overflow-hidden rounded-2xl border border-[hsl(var(--primary)/0.24)] bg-gradient-to-l from-[var(--action)] via-[var(--action)] to-[var(--ink)] p-3.5 text-white shadow-lg dark:border-[hsl(var(--primary)/0.3)] dark:from-[#2b2313] dark:via-[#1f1a0f] dark:to-[#14110a] dark:text-[#f8ebd0] sm:rounded-3xl sm:p-4">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-12 -top-12 size-48 rounded-full bg-white/10 blur-3xl dark:bg-[#dcc18a]/15"
+          className="pointer-events-none absolute -left-10 -top-10 size-36 rounded-full bg-white/10 blur-3xl dark:bg-[#dcc18a]/15"
         />
 
-        <div className="relative space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold backdrop-blur-sm">
-                <Compass className="size-3.5" aria-hidden="true" />
-                <span>بوصلة القبلة الدقيقة</span>
-              </div>
-              <h2 className="m-0 mt-2 text-2xl font-extrabold sm:text-3xl">اتجاه القبلة</h2>
-              <p className="m-0 mt-1 flex items-center gap-1.5 text-sm font-semibold opacity-90">
-                <MapPin className="size-4 shrink-0" aria-hidden="true" />
-                <span>{location.label}</span>
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <div className="rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2 text-center backdrop-blur-sm">
-                <span className="block text-[11px] font-semibold opacity-80">الزاوية</span>
-                <strong className="font-mono text-xl font-extrabold tabular-nums" dir="ltr">
-                  {Math.round(qiblaBearing)}°
-                </strong>
-              </div>
-              <div className="rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2 text-center backdrop-blur-sm">
-                <span className="block text-[11px] font-semibold opacity-80">المسافة للكعبة</span>
-                <strong className="text-base font-extrabold">{ar(distanceKm)} كم</strong>
+        <div className="relative space-y-2.5">
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="m-0 text-lg font-extrabold leading-tight sm:text-xl">اتجاه القبلة</h2>
+              <div className="flex shrink-0 items-center gap-1.5 text-xs font-bold">
+                <span className="inline-flex items-center gap-1 rounded-xl border border-white/20 bg-white/10 px-2 py-1 backdrop-blur-sm">
+                  <span className="sr-only">الزاوية</span>
+                  <strong className="font-mono text-sm font-extrabold tabular-nums" dir="ltr">
+                    {ar(Math.round(qiblaBearing))}°
+                  </strong>
+                </span>
+                <span className="inline-flex items-center rounded-xl border border-white/20 bg-white/10 px-2 py-1 font-extrabold backdrop-blur-sm">
+                  <span className="sr-only">المسافة للكعبة</span>{ar(distanceKm)} كم
+                </span>
               </div>
             </div>
+            <p className="m-0 mt-1 flex items-center gap-1 text-xs font-medium opacity-90">
+              <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>{location.label}</span>
+            </p>
           </div>
 
-          {/* Primary Action Buttons: GPS Permission + Live Compass */}
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {/* Primary Action Buttons: GPS + Live Compass */}
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={handleRequestGps}
               disabled={detectingGps}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-sm font-extrabold text-[var(--ink)] shadow-md transition hover:bg-white/95 active:scale-95 disabled:opacity-70 dark:bg-[#dcc18a] dark:text-[#1c1608]"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-extrabold text-[var(--ink)] shadow-sm transition hover:bg-white/95 active:scale-95 disabled:opacity-70 dark:bg-[#dcc18a] dark:text-[#1c1608] sm:text-sm"
             >
               {detectingGps ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />
               ) : (
-                <LocateFixed className="size-4" aria-hidden="true" />
+                <LocateFixed className="size-4 shrink-0" aria-hidden="true" />
               )}
-              <span>{detectingGps ? "جارٍ تحديد موقعك بـ GPS..." : "تحديد موقعي الدقيق بـ GPS"}</span>
+              <span className="text-center">{detectingGps ? "جارٍ التحديد..." : "موقعي"}</span>
             </button>
 
             <button
               type="button"
               onClick={handleEnableCompass}
-              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-extrabold transition active:scale-95 ${
+              aria-pressed={compassActive && deviceHeading !== null}
+              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition active:scale-95 sm:text-sm ${
                 compassActive && deviceHeading !== null
                   ? "border-emerald-300/60 bg-emerald-500/25 text-white"
                   : "border-white/30 bg-white/15 text-white backdrop-blur-sm hover:bg-white/25"
               }`}
             >
-              <Navigation className="size-4" aria-hidden="true" />
-              <span>
+              {compassActive && deviceHeading === null && compassSupported === null ? (
+                <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />
+              ) : (
+                <Navigation className="size-4 shrink-0" aria-hidden="true" />
+              )}
+              <span className="text-center">
                 {compassActive && deviceHeading !== null
-                  ? "البوصلة الحية تعمل ✓"
-                  : "تفعيل البوصلة الحية"}
+                  ? "البوصلة مفعّلة"
+                  : compassActive && compassSupported === null
+                    ? "جارٍ التفعيل..."
+                    : "تفعيل البوصلة"}
               </span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Realistic Interactive Compass Dial Card */}
+      {/* Interactive Compass Dial Card */}
       <div
-        className={`relative flex flex-col items-center rounded-3xl border p-6 shadow-md transition-colors duration-300 ${
+        className={`relative flex flex-col items-center rounded-2xl border px-4 py-3.5 shadow-md transition-colors duration-300 sm:rounded-3xl sm:p-5 ${
           isAligned
             ? "border-emerald-500/60 bg-gradient-to-b from-emerald-500/10 to-[hsl(var(--card))] ring-2 ring-emerald-500/25"
             : "border-[hsl(var(--border))] bg-[hsl(var(--card))]"
         }`}
       >
         {/* Top Alignment Status Pill */}
-        <div className="mb-5 text-center">
+        <div className="mb-2.5 text-center">
           {isAligned ? (
-            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 px-4 py-1.5 text-sm font-extrabold text-emerald-700 dark:text-emerald-300">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3.5 py-1 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 sm:text-sm">
               <CheckCircle2 className="size-4" aria-hidden="true" />
-              <span>أنت الآن باتجاه القبلة تماماً</span>
-              <Sparkles className="size-4" aria-hidden="true" />
+              <span>باتجاه القبلة</span>
+              <Sparkles className="size-3.5" aria-hidden="true" />
             </div>
           ) : angleDelta !== null ? (
-            <div className="inline-flex items-center gap-2 rounded-full bg-[var(--tint)] px-4 py-1.5 text-sm font-extrabold text-[var(--ink)] dark:bg-[hsl(var(--primary)/0.16)] dark:text-[hsl(var(--primary))]">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--tint)] px-3.5 py-1 text-xs font-extrabold text-[var(--ink)] dark:bg-[hsl(var(--primary)/0.16)] dark:text-[hsl(var(--primary))] sm:text-sm">
               <RotateCw
                 className={`size-4 ${angleDelta < 0 ? "-scale-x-100" : ""}`}
                 aria-hidden="true"
               />
               <span>
                 {angleDelta > 0
-                  ? `استدر يميناً بمقدار ${ar(Math.abs(angleDelta))}°`
-                  : `استدر يساراً بمقدار ${ar(Math.abs(angleDelta))}°`}
+                  ? `استدر يميناً ${ar(Math.abs(angleDelta))}°`
+                  : `استدر يساراً ${ar(Math.abs(angleDelta))}°`}
               </span>
             </div>
           ) : (
-            <div className="inline-flex items-center gap-2 rounded-full bg-[var(--tint)] px-4 py-1.5 text-sm font-bold text-[var(--ink)] dark:bg-[hsl(var(--primary)/0.16)] dark:text-[hsl(var(--primary))]">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--tint)] px-3.5 py-1 text-xs font-bold text-[var(--ink)] dark:bg-[hsl(var(--primary)/0.16)] dark:text-[hsl(var(--primary))] sm:text-sm">
               <Compass className="size-4" aria-hidden="true" />
-              <span>
-                القبلة باتجاه {directionLabel} ({ar(Math.round(qiblaBearing))}° من الشمال)
-              </span>
+              <span>باتجاه {directionLabel}</span>
             </div>
           )}
         </div>
@@ -357,13 +356,13 @@ export function QiblaCompass() {
         {/* Fixed Top Phone Pointer */}
         <div
           aria-hidden="true"
-          className={`mb-1.5 h-3 w-3 rotate-45 rounded-[2px] transition-colors ${
+          className={`mb-1 h-2.5 w-2.5 rotate-45 rounded-[2px] transition-colors ${
             isAligned ? "bg-emerald-500 shadow-md shadow-emerald-500/50" : "bg-[hsl(var(--primary))]"
           }`}
         />
 
-        {/* Realistic 360° Compass Dial */}
-        <div className="relative flex size-[276px] items-center justify-center sm:size-[310px]">
+        {/* Responsive 360° Compass Dial */}
+        <div className="relative flex aspect-square w-[clamp(180px,min(100%,calc(100vh_-_390px)),300px)] items-center justify-center">
           <svg
             viewBox="0 0 300 300"
             className="size-full select-none drop-shadow-sm"
@@ -497,15 +496,15 @@ export function QiblaCompass() {
         </div>
 
         {/* Sensor Readout / Fallback Tip */}
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-xs font-semibold text-[hsl(var(--muted-foreground))]">
+        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2 text-center text-xs font-semibold text-[hsl(var(--muted-foreground))]">
           {deviceHeading !== null ? (
             <span>
-              اتجاه هاتفك الحالي: <strong className="font-mono text-[hsl(var(--foreground))]">{deviceHeading}°</strong>
+              اتجاه الهاتف: <strong className="font-mono text-[hsl(var(--foreground))]">{deviceHeading}°</strong>
             </span>
           ) : compassSupported === false ? (
-            <span>لا يتوفر حساس بوصلة في هذا الجهاز — وجّه علامة (ش) نحو الشمال الحقيقي.</span>
+            <span>لا يتوفر حساس بوصلة — وجّه (ش) نحو الشمال.</span>
           ) : (
-            <span>اضغط «تفعيل البوصلة الحية» على هاتفك للدوران التلقائي نحو الكعبة المشرّفة.</span>
+            <span>فعّل البوصلة للدوران التلقائي، أو وجّه (ش) نحو الشمال.</span>
           )}
         </div>
       </div>
@@ -534,7 +533,7 @@ export function QiblaCompass() {
           </select>
           {location.source === "gps" && location.accuracy && (
             <p className="m-0 mt-2 text-xs text-[hsl(var(--muted-foreground))]">
-              دقة إشارة GPS الحالية: ±{ar(location.accuracy)} متر.
+              نطاق دقة GPS: ±{ar(location.accuracy)} م
             </p>
           )}
         </div>
@@ -545,7 +544,7 @@ export function QiblaCompass() {
           </div>
           <div className="space-y-1">
             <h4 className="m-0 text-sm font-extrabold text-[hsl(var(--foreground))]">
-              نصيحة لدقة البوصلة
+              نصيحة لمعايرة البوصلة
             </h4>
             <p className="m-0 text-xs leading-relaxed text-[hsl(var(--muted-foreground))]">
               أمسك الهاتف بشكل أفقي مسطّح بعيداً عن الأجسام المعدنية أو المغناطيس، وحرّكه على شكل رقم (8) لمعايرة الحساس إن لزم.
