@@ -45,7 +45,7 @@ const activity: Shortcut = {
 }
 const mushaf: Shortcut = { tab: "media", id: "mushaf", label: "المصحف الرقمي", description: "قراءة الصفحات", icon: BookMarked, tone: "blue" }
 const calendar: Shortcut = { tab: "calendar", label: "التقويم", description: "الهجري والميلادي", icon: CalendarDays, tone: "teal" }
-const qibla: Shortcut = { tab: "qibla", label: "اتجاه القبلة", description: "ضمن مواقيت الصلاة", icon: Compass, tone: "blue" }
+const qibla: Shortcut = { tab: "qibla", label: "اتجاه القبلة", description: "بوصلة واقعية بـ GPS", icon: Compass, tone: "blue" }
 const shortcuts: Shortcut[] = [
   mushaf,
   { tab: "media", id: "audio", label: "القرآن الصوتي", description: "استماع للتلاوات", icon: Headphones, tone: "rose" },
