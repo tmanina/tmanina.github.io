@@ -13,7 +13,6 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.TextView;
 import androidx.core.app.NotificationManagerCompat;
 
 final class AdhkarOverlay {
@@ -36,11 +35,11 @@ final class AdhkarOverlay {
             Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT);
-        params.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        params.y = Math.round(76 * app.getResources().getDisplayMetrics().density);
+        params.gravity = Gravity.CENTER_VERTICAL | Gravity.RIGHT;
+        params.x = Math.round(6 * app.getResources().getDisplayMetrics().density);
         View view = LayoutInflater.from(app).inflate(R.layout.adhkar_capsule, null);
         String label = morning ? "أذكار الصباح" : "أذكار المساء";
-        ((TextView) view.findViewById(R.id.adhkar_period)).setText(label);
+        view.setClipToOutline(true);
         View open = view.findViewById(R.id.open_adhkar);
         open.setContentDescription("افتح " + label);
         Handler handler = new Handler(Looper.getMainLooper());
@@ -53,7 +52,7 @@ final class AdhkarOverlay {
                 finished.run();
             }
         };
-        view.findViewById(R.id.close_adhkar).setOnClickListener(v -> close.run());
+        open.setOnLongClickListener(v -> { close.run(); return true; });
         open.setOnClickListener(v -> {
             close.run();
             Intent intent = new Intent(app, MainActivity.class)

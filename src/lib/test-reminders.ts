@@ -71,7 +71,7 @@ export function webExtras() {
 type Bridge = {
   PrayerAlarms: {
     addListener(event: "prayerDue", listener: (data: { title: string }) => void): { remove(): void } | Promise<{ remove(): void }>
-    preview(data: { fajr: boolean } | { salawat: true }): Promise<void>
+    preview(data: { fajr: boolean }): Promise<void>
     update(data: SalawatOptions & { audible: boolean; times: number[]; salawat: boolean; night: number }): Promise<void>
   }
   LocalNotifications: {
@@ -118,9 +118,4 @@ export function listenForPrayer(show: (title: string) => void) {
   if (!hasNativeAlarms()) return
   const handle = bridge()?.PrayerAlarms.addListener?.("prayerDue", ({ title }) => show(title))
   return () => { if (handle) void Promise.resolve(handle).then(listener => listener.remove()) }
-}
-
-
-export function previewSalawat() {
-  return bridge()!.PrayerAlarms.preview({ salawat: true })
 }

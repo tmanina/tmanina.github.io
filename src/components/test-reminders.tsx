@@ -3,7 +3,7 @@
 import * as React from "react"
 import { BellRing, BookOpen, ChevronLeft, Clock3, Moon, Sparkles, Sun, Volume2 } from "lucide-react"
 import { reminderPermission, isAndroidTest } from "@/lib/android-test"
-import { parseMinutes, previewSalawat, previewTakbir, exactAllowed, readExtras, saveExtras, syncNativeAlarms, type ExtraReminders } from "@/lib/test-reminders"
+import { parseMinutes, previewTakbir, exactAllowed, readExtras, saveExtras, syncNativeAlarms, type ExtraReminders } from "@/lib/test-reminders"
 import { syncPushRemindersWithServer } from "@/lib/web-push"
 import type { ToastVariant } from "@/components/floating-toast"
 
@@ -13,6 +13,35 @@ export function TestReminders({ notify, navigate, takbir }: {
   notify: (message: string, variant?: ToastVariant) => void
 }) {
   const native = isAndroidTest()
+  const preview = React.useRef<HTMLAudioElement | null>(null)
+  const [listening, setListening] = React.useState(false)
+  React.useEffect(() => () => {
+    const clip = preview.current
+    preview.current = null
+    clip?.pause()
+  }, [])
+
+  function listen() {
+    if (preview.current) {
+      preview.current.pause()
+      preview.current = null
+      setListening(false)
+      return
+    }
+    // Play from the tap on the media stream, independently of alarm permissions.
+    const clip = new Audio("/salawat.mp3")
+    preview.current = clip
+    const finish = (failed: boolean) => {
+      if (preview.current !== clip) return
+      preview.current = null
+      setListening(false)
+      if (failed) notify("تعذّر تشغيل التسجيل. جرّب رفع صوت الوسائط وإعادة المحاولة.", "warning")
+    }
+    clip.onended = clip.onpause = () => finish(false)
+    clip.onerror = () => finish(true)
+    setListening(true)
+    void clip.play().catch(() => finish(true))
+  }
   const [extra, setExtra] = React.useState(readExtras)
   const [custom, setCustom] = React.useState(() => ![5, 10, 20].includes(extra.salawatMinutes))
   const [minutes, setMinutes] = React.useState(String(extra.salawatMinutes))
@@ -147,15 +176,9 @@ export function TestReminders({ notify, navigate, takbir }: {
                   تذكير صوتي
                 </label>
                 <button type="button" className="flex min-h-11 items-center gap-2 rounded-xl bg-card px-3 font-bold"
-                  onClick={async () => {
-                    if (await reminderPermission() !== "granted") {
-                      const clip = new Audio("/salawat.mp3")
-                      await clip.play().catch(() => notify("تعذّر تشغيل التسجيل.", "warning"))
-                      return
-                    }
-                    await previewSalawat().catch(() => notify("راجع مستوى صوت المنبّهات.", "warning"))
-                  }}><Volume2 size={16} />سماع التسجيل</button>
+                  onClick={listen}><Volume2 size={16} />{listening ? "إيقاف التسجيل" : "سماع التسجيل"}</button>
               </div>
+              <p className="text-muted-foreground">المعاينة تستخدم صوت الوسائط في الهاتف.</p>
               {extra.salawatVoice && <label className="flex min-h-11 items-center gap-2 font-bold">
                 <input type="checkbox" className="size-5 shrink-0 accent-[var(--action)]" checked={extra.salawatSilent} disabled={busy}
                   onChange={e => void update({ ...extra, salawatSilent: e.target.checked })} />

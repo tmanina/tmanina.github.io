@@ -329,7 +329,7 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
               </span>
             </button>
             <p className="text-sm leading-6 text-muted-foreground">
-              {active ? "تظهر فوق التطبيقات عند موعد الأذكار والشاشة مفتوحة. اسمح بالظهور لطمأنينة TEST فقط إذا رغبت في ذلك." : "فعّل تذكير الأذكار أولًا لإظهار الاختصار وقت الصباح والمساء."}
+              {active ? "تظهر دائرة يمين الشاشة وقت الأذكار. اضغط لفتح الأذكار أو اضغط مطوّلًا لإخفائها." : "فعّل تذكير الأذكار أولًا لإظهار الاختصار وقت الصباح والمساء."}
             </p>
             {active && floating && overlayAllowed && (
               <div className="mt-2 grid grid-cols-2 gap-2">
