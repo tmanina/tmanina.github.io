@@ -81,6 +81,10 @@ export async function loadPrayerTimings(
     }
   }
 
+  return calculatePrayerTimings(dateKey, location)
+}
+
+export function calculatePrayerTimings(dateKey: string, location: { latitude: number; longitude: number }): PrayerTimings {
   // Adhan reads local calendar fields. Use the Cairo calendar day even when travelling.
   const [day, month, year] = dateKey.split("-").map(Number)
   const times = new PrayerTimes(

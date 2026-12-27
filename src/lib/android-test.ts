@@ -44,7 +44,7 @@ export async function reminderPermission(request = false): Promise<NotificationP
   }
 }
 
-const routes = ["/?view=adhkar-list&id=morning", "/?view=adhkar-list&id=evening", "/?view=khatma"]
+const routes = ["/?view=adhkar-list&id=morning", "/?view=adhkar-list&id=evening", "/?view=khatma", "/?view=calendar"]
 
 export function listenForReminder() {
   const handle = plugin().addListener("localNotificationActionPerformed", ({ notification }) => {

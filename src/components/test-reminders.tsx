@@ -218,6 +218,7 @@ export function TestReminders({ notify, navigate, takbir }: {
                 <p>{status?.restored ? "آخر استعادة للتذكير " + new Date(status.restored).toLocaleString("ar-EG", {
                   day: "numeric", month: "long", hour: "numeric", minute: "2-digit"
                 }) : "لم تُسجّل استعادة بعد. إذا لم يعد التذكير تلقائيًا، راجع السماح بالتشغيل التلقائي وقيود البطارية للتطبيق."}</p>
+                {status?.byRecovery && <p>استعادت مهمة أندرويد الاحتياطية التذكير بعد فتح القفل.</p>}
                 {status?.restricted && <p className="font-bold text-amber-800 dark:text-amber-200">الهاتف يقيّد عمل طمأنينة في الخلفية. راجع إعدادات البطارية.</p>}
                 <button type="button" className="mt-2 min-h-11 w-full rounded-xl bg-[var(--tint)] px-3 font-bold"
                   onClick={() => void openReminderSettings().catch(() => notify("افتح إعدادات التطبيق من الهاتف.", "info"))}>

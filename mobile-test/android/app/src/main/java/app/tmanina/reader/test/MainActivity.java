@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle state) {
         registerPlugin(PrayerAlarms.class);
         registerPlugin(Listening.class);
+        registerPlugin(CalendarFiles.class);
         super.onCreate(state);
     }
 }

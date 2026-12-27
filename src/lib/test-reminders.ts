@@ -72,7 +72,7 @@ type Bridge = {
   PrayerAlarms: {
     addListener(event: "prayerDue", listener: (data: { title: string }) => void): { remove(): void } | Promise<{ remove(): void }>
     openReminderSettings(): Promise<void>
-    reminderStatus?(): Promise<{ restored: number; alarmMuted: boolean; restricted: boolean }>
+    reminderStatus?(): Promise<{ restored: number; byRecovery: boolean; alarmMuted: boolean; restricted: boolean }>
     preview(data: { fajr: boolean } | { salawat: true }): Promise<void>
     update(data: SalawatOptions & { audible: boolean; times: number[]; salawat: boolean; night: number }): Promise<void>
   }

@@ -43,6 +43,24 @@ public final class ReminderReceiver extends BroadcastReceiver {
             .putBoolean("salawatVoice", voice).putBoolean("salawatSilent", silent)
             .putBoolean("audible", audible).putInt("night", night).putBoolean("salawat", salawat).apply();
         schedule(c, now);
+        ReminderRecovery.configure(c, salawat || night >= 0 || times.length() > 2);
+    }
+
+    static synchronized void recoverIfNeeded(Context c) {
+        if (locked(c)) return;
+        long now = System.currentTimeMillis();
+        SharedPreferences prefs = c.getSharedPreferences(PREFS, 0);
+        // Do not move an alarm already scheduled in this boot, even if it is late.
+        if (prefs.getLong("lastArmed", 0) >= now - android.os.SystemClock.elapsedRealtime()) return;
+        schedule(c, now);
+        if (prefs.getBoolean("salawat", false)) {
+            bootContext(c).getSharedPreferences(PREFS, 0).edit().putLong("restored", now)
+                .putBoolean("byRecovery", true).apply();
+        }
+    }
+
+    static boolean recoveredByJob(Context c) {
+        return lastRestore(c) > 0 && bootContext(c).getSharedPreferences(PREFS, 0).getBoolean("byRecovery", false);
     }
 
     private static void schedule(Context c, long now) {
@@ -75,6 +93,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
             } else state.clear().apply();
         }
         scheduleSalawat(boot, now);
+        prefs.edit().putLong("lastArmed", now).apply();
     }
 
     private static void scheduleSalawat(Context c, long now) {
@@ -150,9 +169,10 @@ public final class ReminderReceiver extends BroadcastReceiver {
             // early alarm on unlock without starting playback from the boot broadcast.
             if (beforeUnlock) scheduleSalawat(boot, now);
             else schedule(c, now);
-            if (Intent.ACTION_BOOT_COMPLETED.equals(action) || Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)) {
+            if (Intent.ACTION_BOOT_COMPLETED.equals(action) || Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)
+                    || "android.intent.action.QUICKBOOT_POWERON".equals(action)) {
                 SharedPreferences state = boot.getSharedPreferences(PREFS, 0);
-                if (state.getBoolean("salawat", false)) state.edit().putLong("restored", now).apply();
+                if (state.getBoolean("salawat", false)) state.edit().putLong("restored", now).putBoolean("byRecovery", false).apply();
             }
         }
     }

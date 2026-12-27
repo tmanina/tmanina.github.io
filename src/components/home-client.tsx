@@ -50,7 +50,7 @@ export function HomeClient() {
   const [moreOpen, setMoreOpen] = React.useState(false)
   const [target, setTarget] = React.useState<"reminders" | "hadith-search" | null>(null)
   const currentTab = moreOpen ? "more" : activeTab
-  const compact = moreOpen || (activeTab === "adhkar-list" && !sectionId) || activeTab === "qibla" ||
+  const compact = moreOpen || activeTab === "calendar" || (activeTab === "adhkar-list" && !sectionId) || activeTab === "qibla" ||
     (activeTab === "media" && sectionId === "live")
   const [showLibraryBadge, setShowLibraryBadge] = React.useState(false)
   React.useEffect(() => {
@@ -221,7 +221,7 @@ export function HomeClient() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Header activeTab={currentTab} sectionId={sectionId} navigate={setActiveTab} />
+      {activeTab !== "calendar" && <Header activeTab={currentTab} sectionId={sectionId} navigate={setActiveTab} />}
       <UpdateNotification />
       <PrayerTakbirWatcher />
 
@@ -234,9 +234,9 @@ export function HomeClient() {
           <RadioProvider>
           <MiniRadioPlayer hideWhenIdle={compact} />
           <NowListening />
-          <BottomNav onInstall={install.phase === "standalone" ? undefined : () => { setInstallFromMenu(true); install.show() }}
+          {activeTab !== "calendar" && <BottomNav onInstall={install.phase === "standalone" ? undefined : () => { setInstallFromMenu(true); install.show() }}
             installLabel={install.phase === "installed" ? "فتح التطبيق" : install.phase === "installing" ? "جاري التثبيت…" : "تثبيت التطبيق"}
-            activeTab={currentTab} onTabChange={setActiveTab} hasLibraryBadge={showLibraryBadge} />
+            activeTab={currentTab} onTabChange={setActiveTab} hasLibraryBadge={showLibraryBadge} />}
 
           <div className="tab-content" hidden={moreOpen}>
             {activeTab === "home" && (
@@ -315,9 +315,7 @@ export function HomeClient() {
             )}
 
             {activeTab === "calendar" && (
-              <div className="animate-fade-in">
-                <IslamicCalendar />
-              </div>
+              <IslamicCalendar close={() => setActiveTab("home")} />
             )}
 
             {activeTab === "share" && (

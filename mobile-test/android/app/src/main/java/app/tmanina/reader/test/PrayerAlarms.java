@@ -39,6 +39,7 @@ public class PrayerAlarms extends Plugin {
         JSObject status = new JSObject();
         status.put("restricted", Build.VERSION.SDK_INT >= 28 &&
             getContext().getSystemService(android.app.ActivityManager.class).isBackgroundRestricted());
+        status.put("byRecovery", ReminderReceiver.recoveredByJob(getContext()));
         status.put("restored", ReminderReceiver.lastRestore(getContext()));
         status.put("alarmMuted", getContext().getSystemService(android.media.AudioManager.class)
             .getStreamVolume(android.media.AudioManager.STREAM_ALARM) == 0);
