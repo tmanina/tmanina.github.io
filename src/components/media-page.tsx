@@ -288,11 +288,11 @@ export function MediaPage({player}:{player?:import("./audio-quran").StoryControl
                             </div>
                         </section>
                     ))}
-                    <div hidden={!showBooks}><div className={ui.shelf}><RiyadShelf online={online} /></div></div>
+                    <div data-reading-font hidden={!showBooks}><div className={ui.shelf}><RiyadShelf online={online} /></div></div>
                 </div>
             ) : (
                 /* Sub-views */
-                <div className="animate__animated animate__fadeIn">
+                <div data-reading-font={["quran","mushaf-tafsir","surah-list","hadiths"].includes(activeSection) || undefined} className="animate__animated animate__fadeIn">
                     {activeSection!=="prophets"&&(
                     <Button
                         onClick={() => handleSectionChange(null)}

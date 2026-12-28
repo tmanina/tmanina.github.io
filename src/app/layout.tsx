@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import "./globals.css"
-import { Cairo, Amiri } from "next/font/google"
+import { fontScript } from "@/lib/appearance"
+import { Cairo, Amiri, Tajawal, Noto_Naskh_Arabic } from "next/font/google"
 import Script from "next/script"
 import { Footer } from "@/components/footer"
 import {
@@ -11,14 +12,28 @@ import {
 // Arabic fonts
 const cairo = Cairo({
   subsets: ["arabic", "latin"],
-  variable: "--font-cairo",
+  variable: "--type-cairo",
   display: "swap",
 })
 
 const amiri = Amiri({
   weight: ["400", "700"],
   subsets: ["arabic", "latin"],
-  variable: "--font-amiri",
+  variable: "--type-amiri",
+  display: "swap",
+})
+
+const tajawal = Tajawal({
+  weight: ["400", "700"],
+  subsets: ["arabic"],
+  variable: "--type-tajawal",
+  preload: false,
+  display: "swap",
+})
+const naskh = Noto_Naskh_Arabic({
+  subsets: ["arabic"],
+  variable: "--type-naskh",
+  preload: false,
   display: "swap",
 })
 
@@ -77,6 +92,7 @@ export default function RootLayout({
           system-preference fallback) lives in <ThemeProvider>.
         */}
         <script dangerouslySetInnerHTML={{ __html: themePreHydrationScript }} />
+        <script dangerouslySetInnerHTML={{ __html: fontScript }} />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content={appName} />
@@ -86,7 +102,7 @@ export default function RootLayout({
         <link rel="icon" href={isTesting ? "/testing/icon-192.png" : "/favicon.ico?v=25"} sizes={isTesting ? "192x192" : "16x16 32x32 48x48 64x64"} />
       </head>
 
-      <body className={`${cairo.variable} ${amiri.variable} flex flex-col min-h-screen`} style={{ fontFamily: "var(--font-cairo), Arial, sans-serif" }}>
+      <body className={`${cairo.variable} ${amiri.variable} ${tajawal.variable} ${naskh.variable} flex flex-col min-h-screen`} style={{ fontFamily: "var(--font-cairo), Arial, sans-serif" }}>
         <ThemeProvider>
           {/* Skip to content link for accessibility */}
           <a

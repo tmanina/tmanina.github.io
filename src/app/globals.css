@@ -168,3 +168,19 @@ html.dark {
 ::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--primary) / 0.8);
 }
+
+/* Keep the original typography until a font is explicitly selected. */
+html[data-ui-font="cairo"] body { --ui-font: var(--type-cairo); }
+html[data-ui-font="amiri"] body { --ui-font: var(--type-amiri); }
+html[data-ui-font="naskh"] body { --ui-font: var(--type-naskh); }
+html[data-ui-font="tajawal"] body { --ui-font: var(--type-tajawal); }
+body {
+  --font-cairo: var(--ui-font, var(--type-cairo));
+  --font-amiri: var(--ui-font, var(--type-amiri));
+}
+[data-reading-font] {
+  --ui-font: initial;
+  --font-cairo: var(--type-cairo);
+  --font-amiri: var(--type-amiri);
+  font-family: var(--type-cairo), Arial, sans-serif;
+}

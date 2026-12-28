@@ -5,7 +5,7 @@ import * as React from "react"
 import {
   Bell, BookMarked, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronLeft,
   createLucideIcon, Clock, Compass, Download, HandHeart, Headphones, Home, Info,
-  LibraryBig, Menu, Moon, MoonStar, Radio, RadioTower, Search, Share2, Sun, Sunrise, type LucideIcon,
+  LibraryBig, Settings2, Menu, Moon, MoonStar, Radio, RadioTower, Search, Share2, Sun, Sunrise, type LucideIcon,
 } from "lucide-react"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useTextMushaf } from "@/components/quran-reader/use-text-mushaf"
@@ -40,6 +40,7 @@ export const PrayerBeads = createLucideIcon("PrayerBeads", [
   ["path", { key: "tassel", d: "M12 17.5V20m-1.5 2 1.5-2 1.5 2" }],
 ])
 
+const settings: Shortcut = { tab: "settings", label: "الإعدادات", description: "خط التطبيق ومظهر المصحف والصوت", icon: Settings2, tone: "gold" }
 const activity: Shortcut = {
   tab: "dashboard", label: "لوحة النشاط", description: "تابع إنجازات اليوم وتقرير الأسبوع",
   icon: ChartNoAxesCombined, tone: "amber",
@@ -140,6 +141,7 @@ export function MoreShortcuts({ navigate, onInstall, installLabel }: { navigate:
   return (
     <section className="more-shortcuts">
       <ShortcutCard {...activity} onClick={() => navigate(activity.tab)} row className="w-full border-border bg-[var(--tint)] py-3.5 dark:border-[var(--action)] dark:bg-[#0a0906]" />
+      <ShortcutCard {...settings} onClick={() => navigate(settings.tab)} row className="mt-2 w-full" />
       <h2 className="mb-2.5 mt-4 text-lg font-bold">اختصارات سريعة</h2>
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4">
         {shortcuts.map(item => (
@@ -255,6 +257,7 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
           <h3 className="mt-1 border-t border-border px-2 pt-1 text-sm font-bold leading-6 text-muted-foreground dark:text-[hsl(var(--primary))]">المتابعة والأدوات</h3>
           {tracking.map(menuRow)}
           <div className="mt-1 border-t border-border pt-1">
+            {menuRow(settings)}
             {menuRow({ tab: "about", label: "عن طمأنينة", icon: Info, tone: "sand" })}
           </div>
         </div>

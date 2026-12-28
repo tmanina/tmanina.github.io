@@ -8,7 +8,7 @@
   --gilt: #906125;
   --parchment: #fbf4e5;
   --edge: hsl(var(--border));
-  --arabic: LibraryHafs, var(--font-amiri), serif;
+  --arabic: var(--ui-font, LibraryHafs), var(--font-amiri), serif;
   margin-inline: auto;
   max-width: 980px;
   min-width: 0;

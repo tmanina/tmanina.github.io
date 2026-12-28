@@ -17,6 +17,7 @@ function read() {
 function save(value: string) {
   try {
     localStorage.setItem(preference, value)
+    window.dispatchEvent(new Event("tmanina-opening-changed"))
     return true
   } catch {
     return false
@@ -25,6 +26,15 @@ function save(value: string) {
 export function OpeningSetting() {
   const [enabled, setEnabled] = React.useState(() => read() !== "off")
   const [error, setError] = React.useState(false)
+  React.useEffect(() => {
+    const sync = () => setEnabled(read() !== "off")
+    window.addEventListener("tmanina-opening-changed", sync)
+    window.addEventListener("storage", sync)
+    return () => {
+      window.removeEventListener("tmanina-opening-changed", sync)
+      window.removeEventListener("storage", sync)
+    }
+  }, [])
   return (
     <label className="flex items-center gap-3 rounded-2xl bg-card border p-4">
       <BookOpen className="text-primary shrink-0" />
@@ -40,7 +50,6 @@ export function OpeningSetting() {
         onChange={() => {
           const ok = save(enabled ? "off" : "verse")
           setError(!ok)
-          if (ok) setEnabled(!enabled)
         }}
       />
     </label>
@@ -179,7 +188,7 @@ export function OpeningReminder({ home, blocked }: { home: boolean; blocked: boo
         <div className="space-y-3 p-4">
           <div className="rounded-3xl border bg-[hsl(var(--primary)/0.04)] px-4 py-5 text-center">
             <p
-              style={{ fontFamily: "var(--font-amiri)", lineHeight: 1.95 }}
+              style={{ fontFamily: verse ? "var(--type-amiri)" : "var(--font-amiri)", lineHeight: 1.95 }}
               className={verse ? "text-[26px]" : "text-[21px]"}
             >
               {verse ? "﴿ " + card.text + " ﴾" : card.text}

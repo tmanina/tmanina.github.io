@@ -16,8 +16,8 @@ export async function sharePageImage(book: Edition, page: Page) {
   const ctx = canvas.getContext("2d")
   if (!ctx) throw new Error()
   const root = getComputedStyle(document.body)
-  const serif = root.getPropertyValue("--font-amiri") || "serif"
-  const sans = root.getPropertyValue("--font-cairo") || "sans-serif"
+  const serif = root.getPropertyValue("--type-amiri") || "serif"
+  const sans = root.getPropertyValue("--type-cairo") || "sans-serif"
   await document.fonts.ready
   const width = 1080
   const usable = width - 160

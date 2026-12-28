@@ -1,5 +1,6 @@
 "use client"
 
+import { useMushafTheme } from "@/components/use-appearance"
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import type { LineDeco } from "./types"
@@ -37,7 +38,7 @@ export function QuranReader({ onBack }: QuranReaderProps) {
   const precacheStatus = useQuranPrecache()
 
   // Local state
-  const [nightMode, setNightMode] = React.useState(false)
+  const { night: nightMode, setMode } = useMushafTheme()
   const [fullscreen, setFullscreen] = React.useState(false)
   const [isMobile, setIsMobile] = React.useState(false)
   const [bookmarks, setBookmarks] = React.useState<number[]>([])
@@ -52,15 +53,12 @@ export function QuranReader({ onBack }: QuranReaderProps) {
   React.useEffect(() => {
     try {
       const saved = localStorage.getItem("quran_bookmarks")
-      const savedNight = localStorage.getItem("quran_night_mode")
       if (saved) setBookmarks(JSON.parse(saved))
-      if (savedNight) setNightMode(savedNight === "true")
     } catch (e) { console.error("Error loading saved data:", e) }
   }, [])
 
   React.useEffect(() => { localStorage.setItem("quran_bookmarks", JSON.stringify(bookmarks)) }, [bookmarks])
   React.useEffect(() => { localStorage.setItem("quran_last_read", currentPage.toString()) }, [currentPage])
-  React.useEffect(() => { localStorage.setItem("quran_night_mode", nightMode.toString()) }, [nightMode])
 
   React.useEffect(() => {
     const fn = () => setIsMobile(window.innerWidth <= 768)
@@ -168,7 +166,7 @@ export function QuranReader({ onBack }: QuranReaderProps) {
         onBack={onBack}
         onToggleBookmark={toggleBookmark}
         onUpdatePage={updatePage}
-        onToggleNightMode={() => setNightMode(!nightMode)}
+        onToggleNightMode={() => setMode(nightMode ? "light" : "dark")}
       />
 
       <main

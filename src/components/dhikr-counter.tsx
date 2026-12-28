@@ -1,5 +1,6 @@
 "use client"
 
+import { useBeadPreference } from "@/components/use-appearance"
 import { dhikrFeedback } from "@/lib/dhikr-feedback"
 import { getLocalDateKey } from "@/lib/local-date"
 import * as React from "react"
@@ -20,7 +21,6 @@ import { toArabicNumeral } from "@/components/quran-reader/utils"
 
 // نفس المفتاح المستخدم في Dashboard وغيره
 const PROGRESS_STORAGE_KEY = "tmanina_progress"
-const SOUND_PREF_KEY = "tmanina_tasbih_sound"
 
 type ProgressData = {
   history: Record<string, number>
@@ -213,8 +213,8 @@ export function DhikrCounter() {
   const [hasVibrated, setHasVibrated] = React.useState(false)
   const [isPressed, setIsPressed] = React.useState(false)
   const [rippleKey, setRippleKey] = React.useState(0)
-  const [vibrationEnabled, setVibrationEnabled] = React.useState(true)
-  const [soundEnabled, setSoundEnabled] = React.useState(false)
+  const [vibrationEnabled, toggleVibration] = useBeadPreference("vibrationEnabled")
+  const [soundEnabled, toggleSound] = useBeadPreference("tmanina_tasbih_sound")
   const [toast, setToast] = React.useState<string | null>(null)
   const audioCtxRef = React.useRef<AudioContext | null>(null)
   const pressTimerRef = React.useRef<number | undefined>(undefined)
@@ -232,39 +232,11 @@ export function DhikrCounter() {
 
   React.useEffect(() => {
     setTodayTotal(readTodayDhikrCount())
-    try {
-      const savedVib = window.localStorage.getItem("vibrationEnabled")
-      if (savedVib !== null) setVibrationEnabled(savedVib === "true")
-      const savedSound = window.localStorage.getItem(SOUND_PREF_KEY)
-      if (savedSound !== null) setSoundEnabled(savedSound === "true")
-    } catch {
-      // ignore
-    }
     return () => {
       window.clearTimeout(pressTimerRef.current)
       audioCtxRef.current?.close().catch(() => {})
     }
   }, [])
-
-  const toggleVibration = () => {
-    const next = !vibrationEnabled
-    setVibrationEnabled(next)
-    try {
-      window.localStorage.setItem("vibrationEnabled", String(next))
-    } catch {
-      // ignore
-    }
-  }
-
-  const toggleSound = () => {
-    const next = !soundEnabled
-    setSoundEnabled(next)
-    try {
-      window.localStorage.setItem(SOUND_PREF_KEY, String(next))
-    } catch {
-      // ignore
-    }
-  }
 
   // إعادة الضبط عند تغيير الذكر
   React.useEffect(() => {
@@ -424,7 +396,7 @@ export function DhikrCounter() {
             </div>
             <h3
               className="m-0 text-xl font-bold leading-relaxed text-foreground sm:text-2xl"
-              style={{ fontFamily: "HafsPreview, 'Amiri', serif" }}
+              style={{ fontFamily: "var(--ui-font, HafsPreview), 'Amiri', serif" }}
             >
               {selectedDhikr.text}
             </h3>

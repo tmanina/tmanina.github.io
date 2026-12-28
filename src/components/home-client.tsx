@@ -1,5 +1,6 @@
 "use client"
 
+import { useInterfaceFont } from "@/components/use-appearance"
 import { InterfaceUpdates } from "@/components/interface-updates"
 import { isAndroidTest, listenForReminder } from "@/lib/android-test"
 import * as React from "react"
@@ -23,6 +24,7 @@ const IslamicCalendar = dynamic(() => import("@/components/islamic-calendar").th
 const Dashboard = dynamic(() => import("@/components/dashboard").then(m => m.Dashboard), { loading: L })
 const PrayerTimes = dynamic(() => import("@/components/prayer-times").then(m => m.PrayerTimes), { loading: L })
 const QiblaCompass = dynamic(() => import("@/components/qibla-compass").then(m => m.QiblaCompass), { loading: L })
+const AppSettings = dynamic(() => import("@/components/app-settings").then(m => m.AppSettings), { ssr: false })
 const About = dynamic(() => import("@/components/about").then(m => m.About), { loading: L })
 const SharePage = dynamic(() => import("@/components/share-page").then(m => m.SharePage), { loading: L })
 const AudioQuran = dynamic(() => import("@/components/audio-quran").then(m => m.AudioQuran), { loading: L })
@@ -44,6 +46,7 @@ function L() {
 }
 
 export function HomeClient() {
+  useInterfaceFont()
   const install = useInstallation()
   const [installFromMenu, setInstallFromMenu] = React.useState(false)
   const [showSplash, setShowSplash] = React.useState(true)
@@ -52,6 +55,7 @@ export function HomeClient() {
   const activeTab = searchParams.get("view") || "home"
   const sectionId = searchParams.get("id")
   const [moreOpen, setMoreOpen] = React.useState(false)
+  const [settingsOpen, setSettingsOpen] = React.useState(false)
   const [calendarMode,setCalendarMode]=React.useState<"events"|"graph"|null>(null)
   const [center,setCenter]=React.useState(false)
   const [target, setTarget] = React.useState<"reminders" | "hadith-search" | null>(null)
@@ -124,6 +128,7 @@ export function HomeClient() {
   }, [])
 
   const setActiveTab = (tab: string, id?: string) => {
+    if (tab === "settings") { setSettingsOpen(true); return }
     if (tab === "more") {
       if (!moreOpen) {
         window.history.pushState({ ...window.history.state, openedMore: true }, "", "#more")
@@ -246,6 +251,7 @@ export function HomeClient() {
   return (
     <div className="min-h-screen flex flex-col">
       <InterfaceUpdates>{activeTab !== "calendar" && <Header activeTab={currentTab} sectionId={sectionId} navigate={setActiveTab} />}</InterfaceUpdates>
+      {settingsOpen && <AppSettings close={() => setSettingsOpen(false)} />}
       <OpeningReminder home={currentTab==="home" && !target} blocked={install.visible}/>
       <UpdateNotification />
       <PrayerTakbirWatcher />

@@ -1,5 +1,6 @@
 "use client"
 
+import { useMushafTheme } from "@/components/use-appearance"
 import { isAndroidTest } from "@/lib/android-test"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import dynamic from "next/dynamic"
@@ -259,9 +260,7 @@ export default function TextMushaf({
   const [khatma, setKhatma] = useState<KhatmaState>(() => loadKhatmaState())
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const [night, setNight] = useState(() =>
-    typeof document !== "undefined" ? document.documentElement.classList.contains("dark") : false
-  )
+  const { night, setMode } = useMushafTheme()
   const [tools, setTools] = useState(false)
   const slider = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<number | null>(null)
@@ -706,6 +705,7 @@ export default function TextMushaf({
   return (
     <dialog
       ref={dialog}
+      data-reading-font
       dir="rtl"
       aria-label="المصحف"
       className={night ? `${styles.reader} ${styles.night}` : styles.reader}
@@ -962,7 +962,7 @@ export default function TextMushaf({
             </button>
             <button
               type="button"
-              onClick={() => setNight(value => !value)}
+              onClick={() => setMode(night ? "light" : "dark")}
               aria-label={night ? "القراءة النهارية" : "القراءة الليلية"}
             >
               {night ? <Sun /> : <Moon />}
