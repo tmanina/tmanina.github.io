@@ -25,10 +25,10 @@ const amiri = Amiri({
 const title = "طمأنينة - رفيقك الروحاني"
 const description = "تطبيقك الشامل للأذكار، مواقيت الصلاة، والتقويم الإسلامي. تقرّب إلى الله بالأذكار والعبادات في مكان واحد."
 const shareImage = {
-  url: "https://tmanina.github.io/launcher-512.png",
+  url: "https://tmanina.github.io/tmanina-share.jpg",
   width: 512,
   height: 512,
-  type: "image/png",
+  type: "image/jpeg",
   alt: "شعار طمأنينة بخط عربي أبيض وهلال على خلفية زرقاء داكنة",
 }
 
@@ -36,6 +36,7 @@ export const metadata: Metadata = {
   title,
   description,
   openGraph: {
+    url: "https://tmanina.github.io/",
     type: "website",
     locale: "ar_EG",
     siteName: "طمأنينة",
