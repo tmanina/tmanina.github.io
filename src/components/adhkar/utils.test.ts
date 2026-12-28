@@ -1,3 +1,4 @@
+import { getLocalDateKey } from "@/lib/local-date"
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { getInitialRemaining, incrementDailyDhikr } from "./utils"
 import type { AdhkarItem } from "./types"
@@ -44,14 +45,25 @@ describe("incrementDailyDhikr", () => {
     localStorage.clear()
   })
 
+  it("starts a local day without moving earlier counts", () => {
+    vi.useFakeTimers()
+    try {
+      localStorage.setItem("tmanina_progress", JSON.stringify({history: {"2026-12-31": 7}}))
+      vi.setSystemTime(new Date(2027, 0, 1, 0, 5))
+      incrementDailyDhikr(2)
+      expect(JSON.parse(localStorage.getItem("tmanina_progress")!).history)
+        .toEqual({"2026-12-31": 7, "2027-01-01": 2})
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("creates progress entry if none exists", () => {
     incrementDailyDhikr(1)
     const raw = localStorage.getItem("tmanina_progress")
     expect(raw).toBeTruthy()
     const data = JSON.parse(raw!)
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const dateKey = today.toISOString().slice(0, 10)
+    const dateKey = getLocalDateKey()
     expect(data.history[dateKey]).toBe(1)
   })
 
@@ -60,9 +72,7 @@ describe("incrementDailyDhikr", () => {
     incrementDailyDhikr(3)
     const raw = localStorage.getItem("tmanina_progress")
     const data = JSON.parse(raw!)
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const dateKey = today.toISOString().slice(0, 10)
+    const dateKey = getLocalDateKey()
     expect(data.history[dateKey]).toBe(8)
   })
 
@@ -79,9 +89,7 @@ describe("incrementDailyDhikr", () => {
     incrementDailyDhikr(1)
     const raw = localStorage.getItem("tmanina_progress")
     const data = JSON.parse(raw!)
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const dateKey = today.toISOString().slice(0, 10)
+    const dateKey = getLocalDateKey()
     expect(data.history[dateKey]).toBe(1)
   })
 })

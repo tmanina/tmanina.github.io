@@ -13,6 +13,7 @@ type Props = {
   play: ReactNode
   controls: ReactNode
   time: string
+  radio?: boolean
 }
 export function RecitationDock({
   anchor,
@@ -24,6 +25,7 @@ export function RecitationDock({
   play,
   controls,
   time,
+  radio,
 }: Props) {
   const bar = useRef<HTMLDivElement>(null)
   const drag = useRef<{ x: number; y: number } | undefined>(undefined)
@@ -83,7 +85,7 @@ export function RecitationDock({
     <div
       ref={bar}
       dir="rtl"
-      aria-label="شريط التلاوة"
+      aria-label={radio?"شريط الإذاعة":"شريط التلاوة"}
       role="region"
       className={s.dock}
       data-mini={mini}
@@ -126,7 +128,7 @@ export function RecitationDock({
           <button onClick={expand} aria-label="تكبير المشغّل">
             <ChevronUp />
           </button>
-          <button className={s.close} onClick={close} aria-label="إغلاق التلاوة">
+          <button className={s.close} onClick={close} aria-label={radio?"إغلاق الإذاعة":"إغلاق التلاوة"}>
             <X />
           </button>
         </>

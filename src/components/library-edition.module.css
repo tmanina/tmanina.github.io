@@ -14,6 +14,7 @@
   min-width: 0;
 }
 :global(.dark) .edition {
+  --ink: #f1daaa;
   --gilt: #edc988;
   --parchment: #382f21;
 }

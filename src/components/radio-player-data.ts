@@ -108,7 +108,7 @@ export const categories: Category[] = [
 export const manualRadios: Radio[] = [
     {
         id: 90000,
-        name: "إذاعة القرأن الكريم من القاهرة",
+        name: "إذاعة القرآن الكريم من القاهرة",
         url: "https://stream.zeno.fm/ru2hqnplhk7uv",
         recent_date: new Date().toISOString(),
         img: "https://apkdownmod.com/thumbnail?src=images/appsicon/2020/08/app-image-5f42ba68a61b1.jpg"

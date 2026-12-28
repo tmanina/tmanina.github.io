@@ -468,3 +468,13 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+:global(.dark) .player {
+  background: radial-gradient(ellipse at 0 0, #695336, transparent 72%), #25201a;
+  border: 1px solid #f7ddac42;
+}
+:global(.dark) .dock {
+  --surface: #29241d;
+  --line: #554833;
+  background: var(--surface);
+}

@@ -127,8 +127,8 @@ export function TestReminders({ notify, navigate, takbir, onSaved }: {
         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--tint)] text-[hsl(var(--primary))]">
           <Icon size={18} aria-hidden />
         </span>
-        <span className="min-w-0 flex-1 text-sm font-bold">{title}
-          <span className="mt-1 block text-xs font-normal leading-5 text-muted-foreground">{subtitle}</span>
+        <span className="min-w-0 flex-1 text-base font-bold">{title}
+          <span className="mt-1 block text-sm font-normal leading-5 text-muted-foreground">{subtitle}</span>
         </span>
         <span aria-hidden className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors ${active
           ? "justify-end bg-[var(--action)] dark:bg-[#d9bc77]" : "justify-start bg-slate-400 dark:bg-neutral-600"}`}>
@@ -139,16 +139,8 @@ export function TestReminders({ notify, navigate, takbir, onSaved }: {
   }
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
-      <div className="flex items-center gap-3 bg-gradient-to-l from-[#244964] to-[#416f91] px-4 py-4 text-white dark:from-[#392e19] dark:to-[#18150e]">
-        <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-white/20 bg-white/10 text-[var(--ornament)]">
-          <BellRing size={22} aria-hidden />
-        </span>
-        <div>
-          <h3 className="text-lg font-extrabold">تذكيرات اليوم</h3>
-          <p className="mt-0.5 text-xs text-white/85">{native ? "على جهازك · تعمل دون إنترنت" : "ويب TEST · الجدولة متوقفة حاليًا"}</p>
-        </div>
-      </div>
+    <section className="border-t border-border">
+      <p className="mx-4 my-3 rounded-xl bg-[var(--tint)] p-3 text-sm leading-6 text-foreground">{native ? "تذكيرات محلية على جهازك تعمل دون إنترنت" : "ويب TEST · الجدولة متوقفة حاليًا"}</p>
       <div className="px-4 pb-4 sm:px-5">
         {blocked && <p className="mt-3 rounded-xl bg-amber-500/10 p-3 text-xs leading-5 text-amber-800 dark:text-amber-200">
           الإشعارات محظورة أو غير مدعومة. راجع إعدادات جهازك قبل الاعتماد على التذكيرات.
@@ -235,7 +227,7 @@ export function TestReminders({ notify, navigate, takbir, onSaved }: {
               <span className="flex items-center gap-2"><Clock3 size={15} />موعد القيام</span>
               <input type="time" required dir="ltr" aria-label="موعد القيام" disabled={busy} value={extra.time}
                 onChange={e => { if (e.target.validity.valid) void update({ ...extra, time: e.target.value }) }}
-                className="min-h-11 max-w-full rounded-xl bg-transparent px-1 text-sm font-bold tabular-nums" />
+                className="min-h-11 max-w-full rounded-xl bg-transparent px-1 text-sm font-bold tabular-nums text-foreground dark:[color-scheme:dark]" />
             </label>
           </div>
           {native ? <div>

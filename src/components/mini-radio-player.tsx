@@ -11,7 +11,7 @@ import type { ToastVariant } from "@/components/floating-toast"
 const RADIOS = [
     {
         id: 90000,
-        name: "إذاعة القرأن الكريم من القاهرة",
+        name: "إذاعة القرآن الكريم من القاهرة",
         shortName: "القاهرة",
         url: "https://stream.zeno.fm/ru2hqnplhk7uv",
     },

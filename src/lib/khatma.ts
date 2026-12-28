@@ -1,3 +1,4 @@
+import { getLocalDateKey } from "@/lib/local-date"
 import { TOTAL_PAGES, surahNames, getJuzNumber, toArabicNumeral } from "@/components/quran-reader/utils"
 import { SURAH_INDEX } from "@/components/quran-reader/mushaf-index"
 
@@ -184,12 +185,7 @@ export const KHATMA_PLANS: readonly KhatmaPlanMeta[] = [
   },
 ]
 
-export function getLocalDateKey(date = new Date()): string {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, "0")
-  const d = String(date.getDate()).padStart(2, "0")
-  return `${y}-${m}-${d}`
-}
+export { getLocalDateKey }
 
 export function getSurahIdForPage(page: number): number {
   let result = 1

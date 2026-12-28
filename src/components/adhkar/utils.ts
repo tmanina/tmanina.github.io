@@ -1,5 +1,6 @@
 // Helper functions for adhkar tracking and progress
 
+import { getLocalDateKey } from "@/lib/local-date"
 import { type RemainingMap, type ProgressData, type AdhkarItem } from "./types"
 import { dispatchAdhkarToast } from "./toast-events"
 
@@ -16,9 +17,7 @@ export function getInitialRemaining(adhkarData: AdhkarItem[], prefix: string): R
 export function incrementDailyDhikr(step: number) {
     if (typeof window === "undefined") return
 
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const dateKey = today.toISOString().slice(0, 10)
+    const dateKey = getLocalDateKey()
 
     let data: ProgressData = { history: {} }
 
@@ -26,7 +25,7 @@ export function incrementDailyDhikr(step: number) {
     if (raw) {
         try {
             const parsed = JSON.parse(raw)
-            if (parsed && typeof parsed === "object" && parsed.history) {
+            if (parsed && typeof parsed === "object" && parsed.history && typeof parsed.history === "object" && !Array.isArray(parsed.history)) {
                 data = parsed as ProgressData
             }
         } catch {
@@ -34,7 +33,7 @@ export function incrementDailyDhikr(step: number) {
         }
     }
 
-    const prev = data.history[dateKey] ?? 0
+    const prev = Number.isSafeInteger(data.history[dateKey]) ? data.history[dateKey] : 0
     data.history[dateKey] = prev + step
     data.lastDate = dateKey
 

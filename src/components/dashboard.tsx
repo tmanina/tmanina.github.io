@@ -1,5 +1,9 @@
 "use client"
 
+import { getLocalDateKey } from "@/lib/local-date"
+import ed from "./library-edition.module.css"
+import ui from "./daily.module.css"
+import {Settings2, CalendarDays, BookOpen, Flame, Sparkles} from "lucide-react"
 import * as React from "react"
 
 interface DashboardProps {
@@ -77,14 +81,14 @@ function loadProgressFromStorage(): { stats: Stats; weekData: { day: string; val
     try {
       const parsed = JSON.parse(raw) as ProgressData
       if (parsed && parsed.history && typeof parsed.history === "object") {
-        history = parsed.history
+        history = Object.fromEntries(Object.entries(parsed.history).filter(([, n]) => Number.isSafeInteger(n) && n >= 0))
       }
     } catch { /* ignore */ }
   }
 
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  const todayKey = today.toISOString().slice(0, 10)
+  const todayKey = getLocalDateKey(today)
   const todayDhikr = history[todayKey] ?? 0
 
   // آخر 7 أيام
@@ -95,7 +99,7 @@ function loadProgressFromStorage(): { stats: Stats; weekData: { day: string; val
   for (let i = 6; i >= 0; i--) {
     const d = new Date(today)
     d.setDate(today.getDate() - i)
-    const key = d.toISOString().slice(0, 10)
+    const key = getLocalDateKey(d)
     const value = history[key] ?? 0
     weeklyDhikr += value
     const dayName = weekdayNames[d.getDay()]
@@ -116,7 +120,7 @@ function loadProgressFromStorage(): { stats: Stats; weekData: { day: string; val
   while (true) {
     const d = new Date(today)
     d.setDate(today.getDate() - streak)
-    const key = d.toISOString().slice(0, 10)
+    const key = getLocalDateKey(d)
     const val = history[key] ?? 0
     if (val > 0) {
       streak++
@@ -189,6 +193,14 @@ export function Dashboard({ compact = false }: DashboardProps) {
   const nextStreakTarget = getNextStreakTarget(stats.streak)
 
   // ====== نسخة compact (تُستخدم في الصفحة الرئيسية) ======
+  // ========== النسخة الكاملة المطوّرة ==========
+  const [enabledWidgets, setEnabledWidgets] = React.useState<Set<WidgetId>>(new Set(DEFAULT_WIDGETS))
+  const [showSettings, setShowSettings] = React.useState(false)
+
+  React.useEffect(() => {
+    setEnabledWidgets(loadWidgetPrefs())
+  }, [])
+
   if (compact) {
     return (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -247,14 +259,6 @@ export function Dashboard({ compact = false }: DashboardProps) {
     )
   }
 
-  // ========== النسخة الكاملة المطوّرة ==========
-  const [enabledWidgets, setEnabledWidgets] = React.useState<Set<WidgetId>>(new Set(DEFAULT_WIDGETS))
-  const [showSettings, setShowSettings] = React.useState(false)
-
-  React.useEffect(() => {
-    setEnabledWidgets(loadWidgetPrefs())
-  }, [])
-
   const toggleWidget = (id: WidgetId) => {
     setEnabledWidgets((prev) => {
       const next = new Set(prev)
@@ -271,23 +275,13 @@ export function Dashboard({ compact = false }: DashboardProps) {
   const isVisible = (id: WidgetId) => enabledWidgets.has(id)
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* عنوان الصفحة + زر الإعدادات */}
-      <div className="flex items-center justify-between">
-        <div className="text-center flex-1">
-          <h2 className="text-2xl font-bold gradient-text mb-1">لوحة النشاط</h2>
-          <p className="text-muted-foreground text-lg">إحصائيات عبادتك اليومية والأسبوعية</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowSettings(!showSettings)}
-          className="self-start rounded-full p-2 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-          aria-label="تخصيص"
-        >
-          <i className={`fas fa-cog ${showSettings ? "text-primary" : ""} text-xl`} />
-        </button>
-      </div>
-
+    <div className={ed.edition+" "+ui.dashboard}>
+<header className={ed.hero}>
+<div className={ed.kicker}><CalendarDays size={17}/> {new Date().toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"})}</div>
+<div className="flex items-center justify-between gap-2"><h2>نشاطي</h2>
+<button type="button" aria-expanded={showSettings} aria-label="تخصيص" onClick={()=>setShowSettings(!showSettings)} className={ui.soft}><Settings2 size={17}/> تخصيص</button></div>
+<p>النشاط خلال آخر ٧ أيام · {weekData.filter(day=>day.value>0).length} من ٧</p>
+</header>
       {/* لوحة الإعدادات */}
       {showSettings && (
         <div className="shadow-lg bg-card border border-border rounded-xl p-4">
@@ -307,13 +301,13 @@ export function Dashboard({ compact = false }: DashboardProps) {
                 </span>
                 <button
                   type="button"
-                  role="switch"
+                  role="switch" aria-label={w.label}
                   aria-checked={isVisible(w.id)}
                   onClick={() => toggleWidget(w.id)}
-                  className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors ${isVisible(w.id) ? "bg-emerald-500" : "bg-muted"}`}
+                  className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors ${isVisible(w.id) ? "bg-[var(--action)]" : "bg-muted"}`}
                 >
                   <span
-                    className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${isVisible(w.id) ? "translate-x-4" : "translate-x-0"}`}
+                    className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${isVisible(w.id) ? "-translate-x-4" : "translate-x-0"}`}
                   />
                 </button>
               </label>
@@ -322,133 +316,26 @@ export function Dashboard({ compact = false }: DashboardProps) {
         </div>
       )}
 
-      {/* === الصف الأول: البطاقات الأساسية === */}
-      {isVisible("row1") && (
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {/* الأذكار المقرؤة */}
-        <div className="shadow-lg card-hover bg-card rounded-xl overflow-hidden">
-          <div style={{ height: "4px", background: "var(--action)" }}></div>
-          <div className="p-3 text-center">
-            <div className="rounded-full bg-muted inline-flex items-center justify-center mb-2"
-              style={{ width: "50px", height: "50px" }}
-            >
-              <i className="fas fa-book-open text-[hsl(var(--primary))] text-xl"></i>
-            </div>
-            <h6 className="text-xs text-muted-foreground mb-1">الأذكار المقرؤة</h6>
-            <h3 className="text-2xl mb-0 font-bold text-[hsl(var(--primary))]">
-              {stats.adhkarRead}
-            </h3>
-            <p className="text-xs text-muted-foreground mb-0">من 3 أذكار</p>
-          </div>
-        </div>
-
-        {/* السور المختومة */}
-        <div className="shadow-lg card-hover bg-card rounded-xl overflow-hidden">
-          <div style={{ height: "4px", background: "var(--action)" }}></div>
-          <div className="p-3 text-center">
-            <div className="rounded-full bg-muted inline-flex items-center justify-center mb-2"
-              style={{ width: "50px", height: "50px" }}
-            >
-              <i className="fas fa-quran text-[hsl(var(--primary))] text-xl"></i>
-            </div>
-            <h6 className="text-xs text-muted-foreground mb-1">السور المختومة</h6>
-            <h3 className="text-2xl mb-0 font-bold text-[hsl(var(--primary))]">
-              {stats.surahsCompleted}
-            </h3>
-            <p className="text-xs text-muted-foreground mb-0">من 114 سورة</p>
-          </div>
-        </div>
-
-        {/* أيام متتالية */}
-        <div className="shadow-lg card-hover bg-card rounded-xl overflow-hidden">
-          <div style={{ height: "4px", background: "var(--ink)" }}></div>
-          <div className="p-3 text-center">
-            <div className="rounded-full bg-muted inline-flex items-center justify-center mb-2"
-              style={{ width: "50px", height: "50px" }}
-            >
-              <i className="fas fa-fire text-[hsl(var(--primary))] text-xl"></i>
-            </div>
-            <h6 className="text-xs text-muted-foreground mb-1">أيام متتالية</h6>
-            <h3 className="text-2xl mb-0 font-bold text-[hsl(var(--primary))]">{stats.streak}</h3>
-            <p className="text-xs text-muted-foreground mb-0">يوم</p>
-          </div>
-        </div>
-
-        {/* أذكار اليوم */}
-        <div className="shadow-lg card-hover bg-card rounded-xl overflow-hidden">
-          <div className="gradient-bg" style={{ height: "4px" }}></div>
-          <div className="p-3 text-center">
-            <div className="rounded-full bg-muted inline-flex items-center justify-center mb-2"
-              style={{ width: "50px", height: "50px" }}
-            >
-              <i className="fas fa-calendar-day text-primary text-xl"></i>
-            </div>
-            <h6 className="text-xs text-muted-foreground mb-1">أذكار اليوم</h6>
-            <h3 className="text-2xl mb-0 font-bold gradient-text">{stats.todayDhikr}</h3>
-            <p className="text-xs text-muted-foreground mb-0">تسبيحة</p>
-          </div>
-        </div>
-      </div>
-      )}
-
-      {/* === الصف الثاني: إحصائيات إضافية === */}
-      {isVisible("row2") && (
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {/* هذا الأسبوع */}
-        <div className="shadow-lg card-hover bg-card rounded-xl overflow-hidden">
-          <div className="p-4 text-center">
-            <div className="rounded-full bg-muted inline-flex items-center justify-center mb-3"
-              style={{ width: "60px", height: "60px" }}
-            >
-              <i className="fas fa-calendar-week text-primary text-2xl"></i>
-            </div>
-            <h6 className="text-sm text-muted-foreground mb-1">إجمالي هذا الأسبوع</h6>
-            <h3 className="text-3xl mb-0 font-bold text-primary">{stats.weeklyDhikr}</h3>
-            <p className="text-xs text-muted-foreground mb-0">تسبيحة</p>
-          </div>
-        </div>
-
-        {/* هذا الشهر */}
-        <div className="shadow-lg card-hover bg-card rounded-xl overflow-hidden">
-          <div className="p-4 text-center">
-            <div className="rounded-full bg-muted inline-flex items-center justify-center mb-3"
-              style={{ width: "60px", height: "60px" }}
-            >
-              <i className="fas fa-calendar-alt text-2xl text-[hsl(var(--primary))]"></i>
-            </div>
-            <h6 className="text-sm text-muted-foreground mb-1">إجمالي هذا الشهر</h6>
-            <h3 className="text-3xl mb-0 font-bold text-[hsl(var(--primary))]">
-              {stats.monthlyDhikr}
-            </h3>
-            <p className="text-xs text-muted-foreground mb-0">تسبيحة</p>
-          </div>
-        </div>
-
-        {/* المعدل اليومي */}
-        <div className="shadow-lg card-hover bg-card rounded-xl overflow-hidden">
-          <div className="p-4 text-center">
-            <div className="rounded-full bg-muted inline-flex items-center justify-center mb-3"
-              style={{ width: "60px", height: "60px" }}
-            >
-              <i className="fas fa-chart-line text-2xl text-cyan-600 dark:text-cyan-400"></i>
-            </div>
-            <h6 className="text-sm text-muted-foreground mb-1">المعدل اليومي</h6>
-            <h3 className="text-3xl mb-0 font-bold text-cyan-600 dark:text-cyan-400">
-              {stats.weeklyDhikr > 0 ? Math.round(stats.weeklyDhikr / Math.max(stats.streak, 1)) : 0}
-            </h3>
-            <p className="text-xs text-muted-foreground mb-0">تسبيحة/يوم</p>
-          </div>
-        </div>
-      </div>
-      )}
-
+      {isVisible("row1")&&<div className={ui.metrics}>
+{[
+ {label:"ذِكر اليوم",value:stats.todayDhikr,Icon:Sparkles},
+ {label:"أقسام الأذكار",value:stats.adhkarRead+" / 3",Icon:CalendarDays},
+ {label:"السور المكتملة",value:stats.surahsCompleted+" / 114",Icon:BookOpen},
+ {label:"أيام متتالية",value:stats.streak,Icon:Flame}
+].map(({label,value,Icon})=><article className={ed.card} key={label}><span className={ed.icon}><Icon size={20}/></span><bdi>{value}</bdi><span>{label}</span></article>)}
+</div>}
+{isVisible("row2")&&<div className={ui.totals}>
+<div><b>{stats.weeklyDhikr}</b>آخر ٧ أيام</div>
+<div><b>{stats.monthlyDhikr}</b>هذا الشهر</div>
+<div><b>{Math.round(stats.weeklyDhikr/7)}</b>المتوسط اليومي</div>
+</div>}
       {/* === إنجازات الاستمرار === */}
       {isVisible("streak_achievements") && (
-      <div className="shadow-lg card-hover bg-card rounded-xl overflow-hidden">
+      <div className="border bg-card rounded-3xl overflow-hidden">
         <div className="p-4 md:p-5">
           <div className="mb-4 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
             <div>
-              <h3 className="text-lg font-bold gradient-text mb-1 flex items-center gap-2">
+              <h3 className="text-lg font-bold text-foreground mb-1 flex items-center gap-2">
                 <i className="fas fa-fire" />
                 إنجازات الاستمرار
               </h3>
@@ -509,10 +396,10 @@ export function Dashboard({ compact = false }: DashboardProps) {
       {/* === التقرير الأسبوعي === */}
       {isVisible("weekly_report") && (
       <div className="w-full">
-        <div className="shadow-lg card-hover bg-card rounded-xl overflow-hidden">
+        <div className="border bg-card rounded-3xl overflow-hidden">
           <div className="p-4 md:p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-bold gradient-text flex items-center gap-2">
+            <div className="flex items-center justify-between flex-wrap gap-2 mb-6">
+              <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
                 <i className="fas fa-chart-bar"></i>
                 التقرير الأسبوعي
               </h3>
@@ -521,40 +408,10 @@ export function Dashboard({ compact = false }: DashboardProps) {
               </span>
             </div>
 
-            <div
-              className="flex items-end justify-around gap-2"
-              style={{ height: "250px" }}
-            >
-              {weekData.map((item) => (
-                <div
-                  key={item.day}
-                  className="flex flex-col items-center gap-2 flex-1"
-                >
-                  <div
-                    className="w-full rounded-t-lg relative group cursor-pointer transition-all duration-300 hover:opacity-80"
-                    style={{
-                      height: `${Math.max((item.value / maxValue) * 100, 5)}%`,
-                      background: item.value > 0
-                        ? "var(--action)"
-                        : "hsl(var(--border))",
-                      minHeight: "20px",
-                      transition: "all 0.3s",
-                    }}
-                  >
-                    <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-xs font-bold text-foreground opacity-0 group-hover:opacity-100 transition-opacity">
-                      {item.value}
-                    </span>
-                  </div>
-                  <span className="text-xs text-muted-foreground">{item.day}</span>
-                </div>
-              ))}
-              {weekData.length === 0 && (
-                <div className="text-center w-full text-muted-foreground text-xs">
-                  لا يوجد نشاط مسجل بعد
-                </div>
-              )}
-            </div>
-
+            <div className={ui.chart}>
+{weekData.map(({day,value},i)=><div key={day} data-today={i===6}>
+<b>{value}</b><div><span style={{height:100*value/maxValue+"%"}}/></div><small>{day}</small></div>)}
+</div>
             {/* شريط التقدم الأسبوعي */}
             <div className="mt-6">
               <div className="flex justify-between text-xs text-muted-foreground mb-2">
@@ -582,7 +439,7 @@ export function Dashboard({ compact = false }: DashboardProps) {
       {/* === ملخص الحالة === */}
       {isVisible("summary") && (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div className="shadow-lg card-hover bg-card rounded-xl overflow-hidden p-4">
+        <div className="border bg-card rounded-3xl overflow-hidden p-4">
           <h4 className="text-sm font-bold mb-3 flex items-center gap-2">
             <i className="fas fa-check-circle text-emerald-500" />
             إنجازات اليوم
@@ -609,13 +466,13 @@ export function Dashboard({ compact = false }: DashboardProps) {
           </ul>
         </div>
 
-        <div className="shadow-lg card-hover bg-card rounded-xl overflow-hidden p-4">
+        <div className="border bg-card rounded-3xl overflow-hidden p-4">
           <h4 className="text-sm font-bold mb-3 flex items-center gap-2">
             <i className="fas fa-trophy text-[hsl(var(--primary))]" />
             السور المختومة
           </h4>
           <div className="text-center py-2">
-            <div className="text-4xl font-bold" style={{ color: "#8b5cf6" }}>
+            <div className="text-4xl font-bold" style={{ color: "var(--gilt)" }}>
               {stats.surahsCompleted}
             </div>
             <p className="text-sm text-muted-foreground mb-3">من 114 سورة</p>

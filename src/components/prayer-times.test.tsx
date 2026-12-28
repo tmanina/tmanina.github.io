@@ -26,7 +26,7 @@ describe("prayer time display", () => {
     )
 
     render(<PrayerTimes country="EG" city="Cairo" />)
-    expect((await screen.findAllByText("05:30")).length).toBeGreaterThanOrEqual(1)
+    expect((await screen.findAllByText("05:30 ص")).length).toBeGreaterThanOrEqual(1)
     expect(screen.queryByText("04:45")).not.toBeInTheDocument()
     expect(screen.getByText("--")).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledWith(
@@ -77,11 +77,15 @@ describe("prayer time display", () => {
     )
 
     render(<><PrayerTimes country="EG" city="Cairo" /><NextPrayerWidget /></>)
-    expect((await screen.findAllByText("12:44")).length).toBeGreaterThanOrEqual(2)
+    expect(await screen.findByText("12:44 م", { selector: "li bdi" })).toBeInTheDocument()
+    expect((await screen.findAllByText("12:44")).length).toBeGreaterThanOrEqual(1)
     const timingUrls = fetchMock.mock.calls
       .map(([input]) => String(input))
       .filter((url) => url.includes("/timings/"))
-    expect(timingUrls).toHaveLength(2)
+    // The detailed view also requests the adjacent day for night calculations.
+    const today = getEgyptDateKey(new Date())
+    expect(timingUrls.filter(url => url.includes("/timings/" + today + "?"))).toHaveLength(2)
+    expect(timingUrls.some(url => !url.includes("/timings/" + today + "?"))).toBe(true)
     expect(timingUrls.every((url) => url.includes("latitude=25.4514&longitude=30.5461&method=5"))).toBe(true)
   })
 

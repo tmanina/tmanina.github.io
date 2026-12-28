@@ -18,7 +18,6 @@ const HadithLibrary = dynamic(() => import("./hadith-library").then(m => m.Hadit
 // const DorarHadithSearch = dynamic(() => import("./hadith-library").then(m => m.DorarHadithSearch), { loading: LoadingSpinner })
 const RuqyahPlayer = dynamic(() => import("./ruqyah-player").then(m => m.RuqyahPlayer), { loading: LoadingSpinner })
 
-const RadioPlayer = dynamic(() => import("./radio-player").then(m => m.RadioPlayer), { loading: LoadingSpinner })
 const SahabaPlayer = dynamic(() => import("./sahaba-player").then(m => m.SahabaPlayer), { loading: LoadingSpinner })
 const LivePlayer = dynamic(() => import("./live-player").then(m => m.LivePlayer), { loading: LoadingSpinner })
 const PodcastPlayer = dynamic(() => import("./podcast-player").then(m => m.PodcastPlayer), { loading: LoadingSpinner })
@@ -317,10 +316,6 @@ export function MediaPage({player}:{player?:import("./audio-quran").StoryControl
 
                     {activeSection === 'quran' && (
                         <QuranReader onBack={() => handleSectionChange(null)} />
-                    )}
-
-                    {activeSection === 'radio' && (
-                        <RadioPlayer onBack={() => handleSectionChange(null)} />
                     )}
 
                     {activeSection === 'sahaba' && player && (

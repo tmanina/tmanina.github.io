@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 tools="$ANDROID_HOME/build-tools/35.0.0"
 keys="$HOME/.config/tmanina-android-test"
 test -f "$keys/test.p12" && test -f "$keys/password" || { echo 'TEST signing key missing'; exit 1; }
-(cd .. && CF_PAGES_BRANCH=testing NEXT_PUBLIC_DAHL_API_KEY='' NEXT_PUBLIC_GROQ_API_KEY='' npm run build)
+(cd .. && CF_PAGES_BRANCH=testing npm run build)
 node prepare.mjs
 node_modules/.bin/cap sync android
 (cd android && ./gradlew :app:assembleRelease --max-workers=3)

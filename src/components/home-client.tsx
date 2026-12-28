@@ -26,6 +26,7 @@ const About = dynamic(() => import("@/components/about").then(m => m.About), { l
 const SharePage = dynamic(() => import("@/components/share-page").then(m => m.SharePage), { loading: L })
 const AudioQuran = dynamic(() => import("@/components/audio-quran").then(m => m.AudioQuran), { loading: L })
 const MediaPage = dynamic(() => import("@/components/media-page").then(m => m.MediaPage), { loading: L })
+const RadioPlayer = dynamic(() => import("./radio-player").then(m => m.RadioPlayer), { loading: L })
 const MiniRadioPlayer = dynamic(() => import("@/components/mini-radio-player").then(m => m.MiniRadioPlayer), { loading: L })
 const QuranCompletionPlan = dynamic(() => import("@/components/quran-completion-plan").then(m => m.QuranCompletionPlan), { loading: L })
 const KhatmaPage = dynamic(() => import("@/components/khatma-page").then(m => m.KhatmaPage), { loading: L })
@@ -55,9 +56,11 @@ export function HomeClient() {
   const [target, setTarget] = React.useState<"reminders" | "hadith-search" | null>(null)
   const currentTab = moreOpen ? "more" : activeTab
   const [hasTrack, setHasTrack] = React.useState(false)
+  const [hasRadio,setHasRadio] = React.useState(false)
+  const radioPage=activeTab==="media" && sectionId==="radio"
   const stories = activeTab==="media" && (sectionId==="sahaba"||sectionId==="prophets")
   const audioPage = activeTab === "media" && sectionId === "audio"
-  const compact = (activeTab === "media" && (sectionId === "dua" || sectionId === "asmaa")) || stories || activeTab === "prayer-times" || hasTrack || moreOpen || activeTab === "calendar" || (activeTab === "adhkar-list" && !sectionId) || activeTab === "qibla" ||
+  const compact = radioPage || hasRadio || activeTab==="dashboard" || (activeTab === "media" && (sectionId === "dua" || sectionId === "asmaa")) || stories || activeTab === "prayer-times" || hasTrack || moreOpen || activeTab === "calendar" || (activeTab === "adhkar-list" && !sectionId) || activeTab === "qibla" ||
     (activeTab === "media" && (sectionId === "live" || sectionId === "audio"))
   const [showLibraryBadge, setShowLibraryBadge] = React.useState(false)
   React.useEffect(() => {
@@ -172,8 +175,9 @@ export function HomeClient() {
     if (isAndroidTest()) return listenForReminder()
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').then((registration) => {
+        if (!registration) return
         setInterval(() => {
-          registration.update()
+          void registration.update().catch(() => {})
         }, 60000)
         navigator.serviceWorker.addEventListener('controllerchange', () => {
           console.log('New version available, reloading...')
@@ -253,7 +257,7 @@ export function HomeClient() {
         }}>
           <RadioProvider>
           <MiniRadioPlayer hideWhenIdle={compact} />
-          {!hasTrack && <NowListening />}
+          {!hasRadio && !hasTrack && <NowListening />}
           {activeTab !== "calendar" && <BottomNav onInstall={install.phase === "standalone" ? undefined : () => { setInstallFromMenu(true); install.show() }}
             installLabel={install.phase === "installed" ? "فتح التطبيق" : install.phase === "installing" ? "جاري التثبيت…" : "تثبيت التطبيق"}
             activeTab={currentTab} onTabChange={setActiveTab} hasLibraryBadge={showLibraryBadge} />}
@@ -360,7 +364,9 @@ export function HomeClient() {
               <AudioQuran visible={(audioPage||stories) && !moreOpen} library={stories?player=><MediaPage player={player}/>:undefined} onTrack={setHasTrack}
                 onOpen={section => setActiveTab("media",section)} onBack={() => setActiveTab("media")} />
             )}
-            {activeTab === "media" && !audioPage && !stories && (
+            {(radioPage || hasRadio) && <RadioPlayer visible={radioPage && !moreOpen} onTrack={setHasRadio}
+              onOpen={()=>setActiveTab("media","radio")} onBack={()=>setActiveTab("media")} />}
+            {activeTab === "media" && !radioPage && !audioPage && !stories && (
               <div className="animate-fade-in">
                 <MediaPage />
               </div>

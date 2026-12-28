@@ -1,0 +1,10 @@
+{
+  "name": "tmanina-chat-test",
+  "main": "worker.js",
+  "compatibility_date": "2026-03-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "ratelimits": [
+    { "name": "CHAT_LIMIT", "namespace_id": "161206", "simple": { "limit": 10, "period": 60 } }
+  ]
+}

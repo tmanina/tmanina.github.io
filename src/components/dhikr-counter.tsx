@@ -1,5 +1,6 @@
 "use client"
 
+import { getLocalDateKey } from "@/lib/local-date"
 import * as React from "react"
 import {
   CheckCircle2,
@@ -131,7 +132,7 @@ const BEAD_COUNT = 33
 function readTodayDhikrCount(): number {
   if (typeof window === "undefined") return 0
   try {
-    const today = new Date().toISOString().slice(0, 10)
+    const today = getLocalDateKey()
     const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY)
     if (!raw) return 0
     const parsed: ProgressData = JSON.parse(raw)
@@ -145,20 +146,21 @@ function readTodayDhikrCount(): number {
 function incrementDailyDhikr(step: number): number {
   if (typeof window === "undefined") return 0
 
-  const today = new Date().toISOString().slice(0, 10) // YYYY-MM-DD
+  const today = getLocalDateKey() // YYYY-MM-DD
   let data: ProgressData = { history: {} }
 
   const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY)
   if (raw) {
     try {
-      data = JSON.parse(raw)
+      const parsed = JSON.parse(raw)
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) data = parsed
     } catch {
       data = { history: {} }
     }
   }
-  if (!data.history || typeof data.history !== "object") data.history = {}
+  if (!data.history || typeof data.history !== "object" || Array.isArray(data.history)) data.history = {}
 
-  data.history[today] = (data.history[today] ?? 0) + step
+  data.history[today] = (Number.isSafeInteger(data.history[today]) ? data.history[today] : 0) + step
   data.lastDate = today
 
   try {

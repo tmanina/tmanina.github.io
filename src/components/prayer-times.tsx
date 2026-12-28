@@ -1,5 +1,7 @@
 "use client"
 
+import ed from "./library-edition.module.css"
+import ui from "./daily.module.css"
 import { OpeningSetting } from "./opening-reminder"
 import * as React from "react"
 import {
@@ -464,28 +466,22 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
        <button onClick={()=>navigate("calendar-graph")}><ChartNoAxesCombined/>مخطّط تغيّر المواقيت<ChevronLeft/></button>
       </div>
       </>}
-      {openCenter&&<div className="space-y-4 max-w-2xl mx-auto">
-        <header className="rounded-3xl bg-gradient-to-bl from-[#416f98] to-[#193c60] p-5 text-white shadow-md dark:from-[#443722] dark:to-[#201a12]">
-          <div className="flex justify-between items-center">
-            <h2 className="text-xl font-extrabold flex gap-2 items-center"><BellRing/>تذكيرات</h2>
-            <button className="rounded-xl px-3 py-2 bg-white/15 flex items-center gap-1" onClick={()=>navigate("prayer-times")}>المواقيت<ChevronLeft size={16}/></button>
+      {openCenter&&<div className={ed.edition}><div className={ui.center}>
+        <header className={ed.hero}>
+          <div className={ed.kicker}><BellRing size={18}/>{egyptCities[selectedCity].name}</div>
+          <div className="flex justify-between items-center gap-1">
+            <h2>تذكيرات</h2>
+            <button className={ui.soft} onClick={()=>navigate("prayer-times")}>المواقيت<ChevronLeft size={16}/></button>
           </div>
-          <div className="mt-4 border-t border-white/20 pt-3 text-sm leading-7">
-           <p>تنبيهات الصلاة المفعّلة · {count} من 5</p>
-           {extras&&<p>الصلاة على النبي ﷺ · {extras.salawat?"كل "+extras.salawatMinutes+" دقيقة":"متوقفة"} · قيام الليل · {extras.night?prayerClock(extras.time):"متوقف"}</p>}
+          <div className={ui.status}><span>الصلوات · {count} من 5</span>
+          {extras&&<><span>الصلاة على النبي ﷺ · {extras.salawat?"كل "+extras.salawatMinutes+" دقيقة":"متوقفة"}</span><span>قيام الليل · {extras.night?prayerClock(extras.time):"متوقف"}</span></>}</div>
+          <div className="mt-3 border-t border-white/20 pt-3">
            {deadline&&!due?<p className="font-bold">التنبيه التالي · {scheduled?.nextName} · {new Date(deadline).toLocaleTimeString("ar-EG-u-nu-latn",{hour:"numeric",minute:"2-digit",hour12:true})}</p>:<>
            <p className="font-bold">{nextAlert?"أقرب تكبير · "+nextAlert:count?"بانتظار مواقيت الصلاة":"اختر الصلوات التي تودّ سماع التكبير عندها"}</p></>}
           </div>
         </header>
-        <OpeningSetting/>
-        <div className={styles.links}>
-         <button onClick={()=>navigate("reminders")}><Sunrise/>الأذكار<ChevronLeft/></button>
-         <button onClick={()=>navigate("khatma")}><Moon/>ورد الختمة<ChevronLeft/></button>
-         <button onClick={()=>navigate("calendar-events")}><CalendarDays/>المناسبات الإسلامية<ChevronLeft/></button>
-        </div>
-        {isClient&&!isAndroidTest()&&document.documentElement.dataset.pushEnv==="testing"&&<p className="rounded-2xl bg-[var(--tint)] p-3 text-sm leading-6">الإرسال المجدول من خادم ويب TEST متوقف. للتذكيرات المحلية في الخلفية استخدم تطبيق أندرويد.</p>}
       {isClient && document.documentElement.dataset.pushEnv === "testing" &&
-       <details open className="group"><summary className="flex cursor-pointer justify-between items-center font-bold py-3">الصلاة على النبي ﷺ وقيام الليل<ChevronDown className="group-open:rotate-180"/></summary>
+       <details open className="group border rounded-3xl bg-card"><summary className="flex cursor-pointer justify-between items-center font-bold p-4">الصلاة على النبي ﷺ وقيام الليل<ChevronDown className="group-open:rotate-180"/></summary>
         <TestReminders onSaved={refreshStatus} notify={showToast} takbir={takbirSettings.enabled} /></details>}
 
       <details className="group rounded-3xl border bg-card">
@@ -583,7 +579,15 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
       </div>
 
       </details>
-      </div>}
+        <OpeningSetting/>
+        <h3 className={ed.title}>تذكيرات أخرى</h3>
+        <div className={ui.links}>
+         <button onClick={()=>navigate("reminders")}><Sunrise/>الأذكار<ChevronLeft/></button>
+         <button onClick={()=>navigate("khatma")}><Moon/>ورد الختمة<ChevronLeft/></button>
+         <button onClick={()=>navigate("calendar-events")}><CalendarDays/>المناسبات الإسلامية<ChevronLeft/></button>
+        </div>
+        {isClient&&!isAndroidTest()&&document.documentElement.dataset.pushEnv==="testing"&&<p className="rounded-2xl bg-[var(--tint)] p-3 text-sm leading-6">الإرسال المجدول من خادم ويب TEST متوقف. للتذكيرات المحلية في الخلفية استخدم تطبيق أندرويد.</p>}
+      </div></div>}
       {!openCenter&&<>
       {/* Hijri Date & Qibla Cards */}
       <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">

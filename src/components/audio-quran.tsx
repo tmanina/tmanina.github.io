@@ -351,7 +351,8 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
     }
   }, [timerEndTime, native])
   React.useEffect(() => {
-    if (activeIsPlaying && activeRadioId !== null && activeRadioId !== -2 && audioUrl)
+    if (activeIsPlaying && activeRadioId === -3 && audioUrl) close()
+    else if (activeIsPlaying && activeRadioId !== null && activeRadioId !== -2 && audioUrl)
       audioRef.current?.pause()
   }, [activeIsPlaying, activeRadioId])
   React.useEffect(() => {

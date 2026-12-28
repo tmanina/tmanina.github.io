@@ -206,7 +206,7 @@ export function Header({ activeTab, sectionId, navigate }: HeaderProps) {
                 </div>
               )}
             </div>}
-            <FloatingChat compact={!!title} />
+            <FloatingChat navigate={navigate} compact={!!title} />
             <NavigationMenu activeTab={activeTab} sectionId={sectionId} navigate={navigate} />
           </div>
         </div>
