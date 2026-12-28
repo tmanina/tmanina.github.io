@@ -12,7 +12,7 @@ export function pageText(book: Edition, page: Page) {
 }
 
 // Measure the full page, including notes, before choosing the canvas height.
-export async function sharePageImage(book: Edition, page: Page) {
+async function renderPageImage(book: Edition, page: Page) {
   const canvas = document.createElement("canvas")
   const ctx = canvas.getContext("2d")
   if (!ctx) throw new Error()
@@ -76,6 +76,19 @@ export async function sharePageImage(book: Edition, page: Page) {
   drawSignature(ctx, 540, canvas.height - 95, 70, `طمأنينة   ·   المكتبة الشاملة   ·   الموضع ${ar(page.id)}`)
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"))
   if (!blob) throw new Error()
+  return blob
+}
+
+export async function copyMatnImage(book: Edition, item: Page) {
+  if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) return false
+  // Start the clipboard write during the tap, before the fonts and PNG are ready.
+  const png = renderPageImage(book, { ...item, notes: [] })
+  await navigator.clipboard.write([new ClipboardItem({ "image/png": png })])
+  return true
+}
+
+export async function sharePageImage(book: Edition, page: Page) {
+  const blob = await renderPageImage(book, page)
   const file = new File([blob], `tmanina-${book}-${page.id}.png`, { type: "image/png" })
   if (navigator.share && navigator.canShare?.({ files: [file] })) {
     await navigator.share({ files: [file], title: books[book].title })

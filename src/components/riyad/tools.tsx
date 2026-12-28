@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { Loader2, Copy, FileText, Heart, Image as Picture, Minus, Plus, Share2 } from "lucide-react"
 import type { ToastVariant } from "@/components/floating-toast"
 import { ar, books, type Edition, type Page } from "./books"
-import { pageText, sharePageImage } from "./page-share"
+import { copyMatnImage, pageText, sharePageImage } from "./page-share"
 import { explanationTitle, type Hadith } from "./hadith"
 import s from "./reading.module.css"
 
@@ -48,7 +48,10 @@ export function Tools({ book, page, item, size, resize, marked, bookmark, notify
       : page
     try {
       if (mode === "image") {
-        if (await sharePageImage(book, page) === "downloaded") notify("تم تنزيل صورة الصفحة.")
+        if (item) {
+          if (await copyMatnImage(book, item)) notify("تم نسخ صورة المتن.", "success")
+          else notify("نسخ الصور غير متاح على هذا الجهاز.", "warning")
+        } else if (await sharePageImage(book, page) === "downloaded") notify("تم تنزيل صورة الصفحة.")
       } else if (mode === "text" && navigator.share) {
         await navigator.share({ title: books[book].title, text: pageText(book, content) })
       } else {
@@ -56,7 +59,9 @@ export function Tools({ book, page, item, size, resize, marked, bookmark, notify
         notify("نُسخ النص مع رابط المصدر.")
       }
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError"))
+      if (mode === "image" && item)
+        notify("تعذّر نسخ صورة المتن. تحقّق من إذن الحافظة وحاول مجددًا.", "warning")
+      else if (!(error instanceof DOMException && error.name === "AbortError"))
         notify("تعذّرت المشاركة. يمكنك تحديد النص ونسخه يدويًا.", "warning")
     } finally { setBusy(false) }
   }
@@ -88,7 +93,7 @@ export function Tools({ book, page, item, size, resize, marked, bookmark, notify
             <button onClick={() => share("text")}><FileText /> المتن فقط</button>
             <button onClick={() => share("text", true)}><FileText /> المتن والشرح</button>
           </> : <>
-            <button onClick={() => share("image")}><Picture /> {item ? "صورة المتن فقط" : "مشاركة كصورة"}</button>
+            <button onClick={() => share("image")}><Picture /> {item ? "نسخ صورة المتن" : "مشاركة كصورة"}</button>
             <button onClick={() => item?.explanation.length ? setTextOptions(true) : share("text")}><FileText /> مشاركة كنص</button>
           </>}
         </div>}
