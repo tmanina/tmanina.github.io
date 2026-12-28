@@ -1,5 +1,6 @@
 "use client"
 
+import { dhikrFeedback } from "@/lib/dhikr-feedback"
 import { getLocalDateKey } from "@/lib/local-date"
 import * as React from "react"
 import {
@@ -284,9 +285,7 @@ export function DhikrCounter() {
     const nextValue = count + 1
     const reachedGoal = !isInfinite && nextValue === target
 
-    if (vibrationEnabled && typeof navigator !== "undefined" && navigator.vibrate) {
-      navigator.vibrate(reachedGoal ? [70, 50, 130] : 28)
-    }
+    dhikrFeedback(reachedGoal, reachedGoal ? [70, 50, 130] : 28, vibrationEnabled)
     if (soundEnabled) {
       playBeadClick(audioCtxRef, reachedGoal)
     }

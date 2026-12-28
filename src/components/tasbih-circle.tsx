@@ -1,5 +1,6 @@
 "use client"
 
+import { dhikrFeedback } from "@/lib/dhikr-feedback"
 import * as React from "react"
 import { Check, RotateCcw, RotateCw, Sparkles } from "lucide-react"
 import { PrayerBeads } from "@/components/navigation-shortcuts"
@@ -65,27 +66,11 @@ export function TasbihCircle({open}:{open?:()=>void}) {
     setIsPressed(true)
     setTimeout(() => setIsPressed(false), 180)
 
-    if (typeof navigator !== "undefined" && navigator.vibrate) {
-      try {
-        navigator.vibrate(45)
-      } catch {
-        // ignore
-      }
-    }
-
     const newCount = clickCount + 1
+    dhikrFeedback(newCount >= TARGET, newCount >= TARGET ? [90, 45, 90] : 45)
 
     if (newCount >= TARGET) {
       setClickCount(TARGET)
-
-      if (typeof navigator !== "undefined" && navigator.vibrate) {
-        try {
-          navigator.vibrate([90, 45, 90])
-        } catch {
-          // ignore
-        }
-      }
-
       setCompletedDhikrs([...completedDhikrs, selectedDhikr])
     } else {
       setClickCount(newCount)

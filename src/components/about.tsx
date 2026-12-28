@@ -1,115 +1,78 @@
 "use client"
 
-export function About() {
-    return (
-        <div className="max-w-5xl mx-auto py-4 px-4">
-            <div className="shadow-lg rounded-xl overflow-hidden bg-card border border-border">
-                {/* Header */}
-                <div className="home-hero-gradient p-4 md:p-5 text-white">
-                    <h1 className="text-2xl font-bold mb-3">
-                        <i className="fas fa-info-circle ms-2"></i>
-                        عن التطبيق
-                    </h1>
-                    <p className="mb-0 opacity-90">
-                        تطبيق طمأنينة - رفيقك في رحلة التقرب إلى الله
-                    </p>
-                </div>
+import { BookOpen, CalendarDays, ChevronLeft, Compass, Heart, MoonStar, Sunrise } from "lucide-react"
+import { PrayerBeads, type Navigate } from "@/components/navigation-shortcuts"
+import { TmaninaMark, VerseLandscape } from "@/components/tmanina-mark"
+import ed from "./library-edition.module.css"
+import ui from "./collection.module.css"
 
-                {/* Content */}
-                <div className="p-4 md:p-5">
-                    <div className="flex flex-col gap-4">
-                        {/* من نحن */}
-                        <div>
-                            <div className="mb-4">
-                                <h3 className="text-lg font-bold mb-3 text-[hsl(var(--primary))]">
-                                    <i className="fas fa-heart ms-2"></i>
-                                    من نحن
-                                </h3>
-                                <p className="text-muted-foreground text-lg leading-relaxed">
-                                    طمأنينة هو تطبيق إسلامي شامل يهدف إلى مساعدتك في المحافظة على أذكارك اليومية
-                                    والتقرب إلى الله عز وجل. نسعى لتوفير تجربة سهلة وجميلة تجمع بين الأذكار،
-                                    مواقيت الصلاة، والتقويم الإسلامي في مكان واحد.
-                                </p>
-                            </div>
-                        </div>
+const features = [
+  { view: "adhkar-list", label: "أذكار الصباح والمساء", detail: "تابع تكرارات كل ذكر", Icon: Sunrise },
+  { view: "prayer-times", label: "مواقيت الصلاة", detail: "اضبط التنبيهات حسب مدينتك", Icon: MoonStar },
+  {
+    view: "calendar",
+    label: "التقويم الإسلامي",
+    detail: "تابع التاريخ الهجري والميلادي",
+    Icon: CalendarDays,
+  },
+  { view: "tasbih", label: "المسبحة", detail: "اختر ذكرًا وحدّد هدفك", Icon: PrayerBeads },
+]
 
-                        {/* رؤيتنا */}
-                        <div className="md:grid md:grid-cols-2 gap-4">
-                        <div className="p-4 rounded-xl bg-neutral-100 dark:bg-neutral-800 h-full">
-                                <div className="text-center mb-3">
-                                    <i className="fas fa-eye text-4xl gradient-text"></i>
-                                </div>
-                                <h4 className="text-base font-bold text-center mb-3">رؤيتنا</h4>
-                                <p className="text-muted-foreground text-center mb-0">
-                                    أن نكون المرجع الأول للمسلمين في متابعة عباداتهم اليومية
-                                    وتسهيل طريقهم نحو الطاعة والذكر.
-                                </p>
-                            </div>
-
-                        {/* مهمتنا */}
-                        <div className="p-4 rounded-xl bg-neutral-100 dark:bg-neutral-800 h-full">
-                                <div className="text-center mb-3">
-                                    <i className="fas fa-bullseye text-4xl gradient-text"></i>
-                                </div>
-                                <h4 className="text-base font-bold text-center mb-3">مهمتنا</h4>
-                                <p className="text-muted-foreground text-center mb-0">
-                                    تقديم أدوات عملية وسهلة الاستخدام تساعد المسلم على الالتزام
-                                    بأذكاره وعباداته في كل وقت ومكان.
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* مميزات التطبيق */}
-                        <div>
-                            <h3 className="text-lg font-bold mb-4 mt-3 text-[hsl(var(--primary))]">
-                                <i className="fas fa-star ms-2"></i>
-                                مميزات التطبيق
-                            </h3>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <div className="flex items-start">
-                                    <i className="fas fa-check-circle text-xl ms-3 mt-1 shrink-0 text-sage-500 dark:text-sage-400"></i>
-                                    <div>
-                                        <h5 className="text-sm font-bold mb-1">أذكار الصباح والمساء</h5>
-                                        <p className="text-muted-foreground text-sm mb-0">أذكار مصنفة ومنظمة مع عداد تلقائي</p>
-                                    </div>
-                                </div>
-                                <div className="flex items-start">
-                                    <i className="fas fa-check-circle text-xl ms-3 mt-1 shrink-0 text-sage-500 dark:text-sage-400"></i>
-                                    <div>
-                                        <h5 className="text-sm font-bold mb-1">مواقيت الصلاة</h5>
-                                        <p className="text-muted-foreground text-sm mb-0">مواعيد دقيقة حسب موقعك</p>
-                                    </div>
-                                </div>
-                                <div className="flex items-start">
-                                    <i className="fas fa-check-circle text-xl ms-3 mt-1 shrink-0 text-sage-500 dark:text-sage-400"></i>
-                                    <div>
-                                        <h5 className="text-sm font-bold mb-1">التقويم الإسلامي</h5>
-                                        <p className="text-muted-foreground text-sm mb-0">عرض متزامن للهجري والميلادي</p>
-                                    </div>
-                                </div>
-                                <div className="flex items-start">
-                                    <i className="fas fa-check-circle text-xl ms-3 mt-1 shrink-0 text-sage-500 dark:text-sage-400"></i>
-                                    <div>
-                                        <h5 className="text-sm font-bold mb-1">عداد التسبيح</h5>
-                                        <p className="text-muted-foreground text-sm mb-0">سبحة رقمية لتسهيل الذكر</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* تواصل معنا */}
-                        <div>
-                            <div className="text-center p-4 md:p-5 rounded-xl" style={{ background: "var(--action)" }}>
-                                <i className="fas fa-hands-praying text-4xl text-white mb-3"></i>
-                                <h4 className="text-base font-bold text-white mb-2">دعواتكم</h4>
-                                <p className="text-white mb-0 opacity-90">
-                                    نسأل الله أن يتقبل منا ومنكم صالح الأعمال، وأن يجعل هذا العمل في ميزان حسناتنا
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+export function About({ navigate }: { navigate: Navigate }) {
+  return (
+    <div className={ed.edition}>
+      <header className={ed.hero + " " + ui.about}>
+        <VerseLandscape />
+        <TmaninaMark className="mx-auto size-14 text-[#f6dfad]" />
+        <h2>عن طمأنينة</h2>
+        <p>رفيقك في الصلاة والذِّكر وقراءة القرآن</p>
+      </header>
+      <section className={ui.story}>
+        <h3 className={ed.title}>من نحن</h3>
+        <p>
+          نجمع في طمأنينة ما تحتاجه من أول أذكار الصباح إلى ورد المساء. تقرأ وتستمع وتتابع عباداتك اليومية في
+          مكان واحد.
+        </p>
+        <div className={ui.values}>
+          <div>
+            <h3 className={ed.title}>
+              <Compass />
+              رؤيتنا
+            </h3>
+            <p>أن يجد كل مسلم مساحة هادئة تعينه على الانتظام في عباداته.</p>
+          </div>
+          <div>
+            <h3 className={ed.title}>
+              <Heart />
+              مهمتنا
+            </h3>
+            <p>أن نقرّب إليك الذِّكر والقراءة بأدوات سهلة تترك لك اختيار وقتك ووردك.</p>
+          </div>
         </div>
-    )
+      </section>
+      <h3 className={ui.heading}>يومك مع طمأنينة</h3>
+      <div className={ui.list}>
+        {features.map(({ view, label, detail, Icon }) => (
+          <button className={ui.entry} key={view} onClick={() => navigate(view)}>
+            <span className={ed.icon}>
+              <Icon size={22} />
+            </span>
+            <span>
+              <strong>{label}</strong>
+              <small>{detail}</small>
+            </span>
+            <ChevronLeft size={17} />
+          </button>
+        ))}
+      </div>
+      <footer className={ui.prayer}>
+        <h3 className={ed.title}>دعواتكم</h3>
+        <p>نسأل الله أن يتقبل منا ومنكم صالح الأعمال، وأن يجعل هذا العمل في ميزان حسناتنا</p>
+        <button className={ed.play + " mx-auto mt-4"} onClick={() => navigate("media")}>
+          <BookOpen size={18} />
+          استكشف المكتبة
+        </button>
+      </footer>
+    </div>
+  )
 }

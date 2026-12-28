@@ -3,10 +3,13 @@
 import { optionalAsset } from "@/lib/android-test"
 import * as React from "react"
 import {
-    ArrowRight, BookOpen, BookOpenText, ChevronLeft, Flower, HandHeart, Headphones,
+    LibraryBig, Search, ArrowRight, BookOpen, BookOpenText, ChevronLeft, Flower, HandHeart, Headphones,
     Layers, Podcast, Radio, ScrollText, ShieldPlus, Sprout, Tv, Users, Video, type LucideIcon,
 } from "lucide-react"
 import { RiyadShelf } from "@/components/riyad/shelf"
+import ed from "./library-edition.module.css"
+import ui from "./collection.module.css"
+import { normalizeArabic } from "./quran-reader/mushaf-index"
 import { IconTile, type IconTone } from "@/components/navigation-shortcuts"
 import { useTextMushaf } from "@/components/quran-reader/use-text-mushaf"
 import { Button } from "@/components/ui/button"
@@ -61,7 +64,7 @@ const libraryGroups: { heading: string; cards: LibraryCard[] }[] = [
                 description: "تفسير ابن كثير، الطبري، السعدي، الميسّر", action: "قراءة مع التفسير",
             },
             {
-                id: "audio", title: "قرآن كريم - صوتي", icon: Headphones, tone: "rose", badge: "temporary",
+                id: "audio", title: "التلاوات والدروس", icon: Headphones, tone: "rose", badge: "temporary",
                 description: "استمع للقرآن بأصوات القراء", action: "استماع الآن",
             },
             {
@@ -112,7 +115,7 @@ const libraryGroups: { heading: string; cards: LibraryCard[] }[] = [
         heading: "الصوتيات والبث",
         cards: [
             {
-                id: "radio", title: "راديو", icon: Radio, tone: "rose", badge: "temporary",
+                id: "radio", title: "الإذاعات", icon: Radio, tone: "rose", badge: "temporary",
                 description: "إذاعات القرآن الكريم مباشرة", action: "استماع الآن",
             },
             {
@@ -228,59 +231,65 @@ export function MediaPage({player}:{player?:import("./audio-quran").StoryControl
         }
     }
 
+    const [category, setCategory] = React.useState(0)
+    const [search, setSearch] = React.useState("")
+    const query = normalizeArabic(search).toLowerCase()
+    const matches = (text: string) => normalizeArabic(text).toLowerCase().includes(query)
+    const showBooks = (category === 0 || category === 5) && matches("الكتب رياض الصالحين وشرحه شرح رياض الصالحين الإمام النووي ابن عثيمين محمد بن صالح العثيمين ماهر الفحل")
+    const groups = libraryGroups.map((group, index) => ({
+        ...group,
+        cards: group.cards.filter(card => (!category || category === index + 1) &&
+            matches([group.heading, card.title, card.description, card.id === "radio" ? "راديو" : card.id === "audio" ? "قرآن كريم صوتي دروس" : ""].join(" ")))
+    })).filter(group => group.cards.length)
+
     return (
-        <div className="py-4">
-
-
+        <div className="pb-4">
             {reader}
             {!activeSection ? (
-                <>
-                    <div className="library-cards space-y-5">
+                <div className={ed.edition}>
+                    <header className={ed.hero+" "+ui.catalog}>
                         <div>
-                            <h2 className="text-2xl font-bold text-[hsl(var(--primary))]">المكتبة الإسلامية</h2>
-                            <p className="mt-1 text-sm text-muted-foreground">{online === false
-                                ? "أنت غير متصل بالإنترنت. يمكنك تصفّح الفهرس وقراءة الكتب المحفوظة."
-                                : "محتوى إسلامي متنوع لإثراء معرفتك"}</p>
+                            <div className={ed.kicker}>فهرس المكتبة</div>
+                            <h2>المكتبة الإسلامية</h2>
+                            <p>{online === false ? "تصفّح المصحف والكتب المحفوظة دون اتصال." : "اقرأ، استمع، واستكشف كتب السنّة والسِّيَر."}</p>
                         </div>
-                        <RiyadShelf online={online} />
-                        {libraryGroups.map(group => (
-                            <section key={group.heading}>
-                                <h3 className="mb-2.5 text-lg font-bold">{group.heading}</h3>
-                                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                                    {group.cards.map(card => {
-                                        const badge = card.badge === "temporary" ? (showNewBadge ? "جديد" : null) : card.badge
-                                        return (
-                                            <button
-                                                key={card.id}
-                                                type="button"
-                                                disabled={(!online && card.id !== "text-preview") || card.id === "video"}
-                                                onClick={() => handleSectionChange(card.id)}
-                                                className="shortcut-card flex items-start gap-3 rounded-2xl border border-border bg-card p-3 text-start enabled:hover:border-[hsl(var(--primary))] disabled:cursor-not-allowed disabled:opacity-60 md:p-4"
-                                            >
-                                                <IconTile icon={card.icon} tone={card.tone} />
-                                                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                                                    <span className="flex flex-wrap items-center justify-between gap-1 font-bold">
-                                                        {card.title}
-                                                        {badge && <span className="rounded-lg bg-[var(--tint)] px-2 py-0.5 text-[0.65rem] text-[hsl(var(--primary))]">{badge}</span>}
-                                                    </span>
-                                                    <span className="text-xs leading-5 text-muted-foreground">{card.description}</span>
-                                                    {card.id === "hadiths" && (
-                                                        <span className="text-xs text-muted-foreground">39,000+ حديث · الأربعون النووية · الشرح والفوائد</span>
-                                                    )}
-                                                    {card.id !== "video" && (
-                                                        <span className="mt-1 flex items-center gap-1 text-xs font-bold text-[hsl(var(--primary))]">
-                                                            {card.action} <ChevronLeft size={14} aria-hidden="true" />
-                                                        </span>
-                                                    )}
-                                                </span>
-                                            </button>
-                                        )
-                                    })}
-                                </div>
-                            </section>
-                        ))}
+                        <LibraryBig strokeWidth={1.2} aria-hidden/>
+                    </header>
+                    <label className={ed.search}><Search size={19} aria-hidden/>
+                        <input type="search" aria-label="بحث في فهرس المكتبة" placeholder="ابحث عن كتاب أو قسم…" value={search}
+                            onChange={e=>setSearch(e.target.value)} />
+                    </label>
+                    <div className={ui.tabs} role="group" aria-label="تصفية المكتبة">
+                        {["الكل","القرآن","السنّة","دعاء وسِيَر","استماع","الكتب"].map((name,index)=>
+                            <button key={name} aria-pressed={category===index} onClick={()=>setCategory(index)}>{name}</button>)}
                     </div>
-                </>
+                    {!showBooks && !groups.length && <div className="py-8 text-center" role="status">
+                        لا توجد نتائج في هذا القسم
+                        <button className={ed.tag+" mx-auto mt-4 min-h-11"} onClick={()=>{setSearch("");setCategory(0)}}>عرض كل المكتبة</button>
+                    </div>}
+                    {groups.map(group => (
+                        <section key={group.heading}>
+                            <h3 className={ui.heading}>{group.heading}</h3>
+                            <div className={ui.list}>
+                                {group.cards.map(card => {
+                                    const badge = card.badge === "temporary" ? (showNewBadge ? "جديد" : null) : card.badge
+                                    return <button
+                                        key={card.id} type="button" className={ui.entry} title={card.action}
+                                        disabled={(!online && card.id !== "text-preview") || card.id === "video"}
+                                        onClick={() => handleSectionChange(card.id)}>
+                                        <IconTile icon={card.icon} tone={card.tone} />
+                                        <span>
+                                            <strong>{card.title}{badge && <em>{badge}</em>}</strong>
+                                            <small>{card.id==="hadiths" && "39,000+ حديث · "}{card.description}</small>
+                                        </span>
+                                        {card.id!=="video" && <ChevronLeft size={17} aria-hidden/>}
+                                    </button>
+                                })}
+                            </div>
+                        </section>
+                    ))}
+                    <div hidden={!showBooks}><div className={ui.shelf}><RiyadShelf online={online} /></div></div>
+                </div>
             ) : (
                 /* Sub-views */
                 <div className="animate__animated animate__fadeIn">

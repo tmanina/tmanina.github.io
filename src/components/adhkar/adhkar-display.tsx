@@ -1,5 +1,6 @@
 "use client"
 
+import { dhikrFeedback } from "@/lib/dhikr-feedback"
 import * as React from "react"
 import { type AdhkarConfig, type RemainingMap } from "./types"
 import { getInitialRemaining, incrementDailyDhikr, copyDhikr } from "./utils"
@@ -88,13 +89,7 @@ export function AdhkarDisplay({ config, prefix, onBack }: AdhkarDisplayProps) {
             const nextVal = current - 1
             incrementDailyDhikr(1)
 
-            if (vibrate && typeof navigator !== "undefined" && "vibrate" in navigator) {
-                try {
-                    navigator.vibrate?.(nextVal <= 0 ? 100 : 40)
-                } catch {
-                    // ignore
-                }
-            }
+            if (vibrate) dhikrFeedback(nextVal <= 0, nextVal <= 0 ? 100 : 40)
 
             return {
                 ...prev,

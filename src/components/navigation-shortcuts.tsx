@@ -1,5 +1,6 @@
 "use client"
 
+import { InterfaceUpdateCard } from "@/components/interface-updates"
 import * as React from "react"
 import {
   Bell, BookMarked, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronLeft,
@@ -225,17 +226,18 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
           </button>
         </div>
         <div className="overflow-y-auto overscroll-contain p-2">
+          <InterfaceUpdateCard />
           {showApk && (
             <div className="mb-3">
             <a
-              href="/downloads/Tmanina-TEST-16.apk"
-              download="Tmanina-TEST-16.apk"
+              href="/downloads/Tmanina-TEST-17.apk"
+              download="Tmanina-TEST-17.apk"
               className="mb-2 flex min-h-14 items-center gap-2.5 rounded-xl border border-border bg-[var(--tint)] px-2 py-2 hover:text-[hsl(var(--primary))] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
             >
               <IconTile icon={Download} tone="teal" small />
               <span className="flex flex-col gap-0.5">
                 <span className="text-[15px] font-bold">تحميل التطبيق</span>
-                <span className="text-xs text-muted-foreground">أندرويد · <bdi dir="ltr">TEST 16 · APK</bdi></span>
+                <span className="text-xs text-muted-foreground">أندرويد · <bdi dir="ltr">TEST 17 · APK</bdi></span>
               </span>
             </a>
             <p className="px-1 text-xs leading-5 text-muted-foreground">

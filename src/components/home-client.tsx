@@ -1,5 +1,6 @@
 "use client"
 
+import { InterfaceUpdates } from "@/components/interface-updates"
 import { isAndroidTest, listenForReminder } from "@/lib/android-test"
 import * as React from "react"
 import { OpeningReminder } from "./opening-reminder"
@@ -60,7 +61,7 @@ export function HomeClient() {
   const radioPage=activeTab==="media" && sectionId==="radio"
   const stories = activeTab==="media" && (sectionId==="sahaba"||sectionId==="prophets")
   const audioPage = activeTab === "media" && sectionId === "audio"
-  const compact = radioPage || hasRadio || activeTab==="dashboard" || (activeTab === "media" && (sectionId === "dua" || sectionId === "asmaa")) || stories || activeTab === "prayer-times" || hasTrack || moreOpen || activeTab === "calendar" || (activeTab === "adhkar-list" && !sectionId) || activeTab === "qibla" ||
+  const compact = activeTab==="about" || (activeTab==="media" && !sectionId) || radioPage || hasRadio || activeTab==="dashboard" || (activeTab === "media" && (sectionId === "dua" || sectionId === "asmaa")) || stories || activeTab === "prayer-times" || hasTrack || moreOpen || activeTab === "calendar" || (activeTab === "adhkar-list" && !sectionId) || activeTab === "qibla" ||
     (activeTab === "media" && (sectionId === "live" || sectionId === "audio"))
   const [showLibraryBadge, setShowLibraryBadge] = React.useState(false)
   React.useEffect(() => {
@@ -244,7 +245,7 @@ export function HomeClient() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {activeTab !== "calendar" && <Header activeTab={currentTab} sectionId={sectionId} navigate={setActiveTab} />}
+      <InterfaceUpdates>{activeTab !== "calendar" && <Header activeTab={currentTab} sectionId={sectionId} navigate={setActiveTab} />}</InterfaceUpdates>
       <OpeningReminder home={currentTab==="home" && !target} blocked={install.visible}/>
       <UpdateNotification />
       <PrayerTakbirWatcher />
@@ -356,7 +357,7 @@ export function HomeClient() {
 
             {activeTab === "about" && (
               <div className="animate-fade-in">
-                <About />
+                <About navigate={setActiveTab} />
               </div>
             )}
 
