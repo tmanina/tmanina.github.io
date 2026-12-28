@@ -3,7 +3,11 @@
 import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { RuqyahReader } from "@/components/ruqyah/ruqyah-reader"
-import { cn } from "@/lib/utils"
+import { BookOpen, Headphones, ArrowRight } from "lucide-react"
+import { EditionHeader } from "./library-edition"
+import ed from "./library-edition.module.css"
+import ui from "./reading.module.css"
+import { RUQYAH_QURAN_COUNT, RUQYAH_DUA_COUNT } from "./ruqyah/ruqyah-data"
 
 interface RuqyahPlayerProps {
     onBack: () => void
@@ -92,7 +96,7 @@ export function RuqyahPlayer({ onBack }: RuqyahPlayerProps) {
     ]
 
     return (
-        <div className="pb-8 animate-fade-in">
+        <div className={ed.edition+" pb-8 animate-fade-in"}>
 
             {/* Back Button */}
             <Button
@@ -100,54 +104,17 @@ export function RuqyahPlayer({ onBack }: RuqyahPlayerProps) {
                 variant="outline"
                 className="rounded-full mb-4"
             >
-                <i className="fas fa-arrow-right ms-2"></i>
+                <ArrowRight size={18}/>
                 رجوع للمكتبة
             </Button>
 
-            {/* Header */}
-            <div className="bg-[var(--action)] p-8 rounded-xl text-white mb-8 shadow-sm text-center">
-                <div className="mb-3">
-                    <i className="fas fa-book-medical text-4xl mb-2 opacity-75 block"></i>
-                    <h1 className="font-bold mb-1">رقية شرعية</h1>
-                    <p className="opacity-90">آيات وأدعية الرقية الشرعية - اقرأ مع عدّاد التكرار أو استمع</p>
-                </div>
-            </div>
-
-            {/* Tab Navigation */}
-            <div className="flex gap-2 mb-6" role="tablist" aria-label="أقسام الرقية الشرعية">
-                <button
-                    type="button"
-                    role="tab"
-                    id="ruqyah-tab-reader"
-                    aria-selected={activeTab === "reader"}
-                    aria-controls="ruqyah-panel-reader"
-                    onClick={() => switchTab("reader")}
-                    className={cn(
-                        "flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-bold transition-all",
-                        activeTab === "reader"
-                            ? "bg-[var(--action)] text-white shadow-md"
-                            : "bg-card border border-border text-muted-foreground hover:text-[hsl(var(--primary))]"
-                    )}
-                >
-                    <i className="fas fa-book-open"></i>
-                    قراءة الرقية
+            <EditionHeader title="الرقية الشرعية" count={RUQYAH_QURAN_COUNT+" من القرآن · "+RUQYAH_DUA_COUNT+" من الأدعية"} subtitle="اقرأ مع عدّاد التكرار أو استمع إلى الرقية."/>
+            <div className={ui.tabs} role="tablist" aria-label="أقسام الرقية الشرعية">
+                <button role="tab" id="ruqyah-tab-reader" aria-selected={activeTab === "reader"} aria-controls="ruqyah-panel-reader" onClick={() => switchTab("reader")}>
+                    <BookOpen size={18}/> قراءة الرقية
                 </button>
-                <button
-                    type="button"
-                    role="tab"
-                    id="ruqyah-tab-audio"
-                    aria-selected={activeTab === "audio"}
-                    aria-controls="ruqyah-panel-audio"
-                    onClick={() => switchTab("audio")}
-                    className={cn(
-                        "flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-bold transition-all",
-                        activeTab === "audio"
-                            ? "bg-[var(--action)] text-white shadow-md"
-                            : "bg-card border border-border text-muted-foreground hover:text-[hsl(var(--primary))]"
-                    )}
-                >
-                    <i className="fas fa-headphones"></i>
-                    استماع صوتي
+                <button role="tab" id="ruqyah-tab-audio" aria-selected={activeTab === "audio"} aria-controls="ruqyah-panel-audio" onClick={() => switchTab("audio")}>
+                    <Headphones size={18}/> استماع صوتي
                 </button>
             </div>
 

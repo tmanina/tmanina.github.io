@@ -307,3 +307,9 @@
     font-size: 23px;
   }
 }
+
+.toast [role="alert"] {
+  background: hsl(var(--card));
+  border-radius: 1rem;
+  top: calc(16px + env(safe-area-inset-top));
+}

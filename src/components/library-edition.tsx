@@ -8,6 +8,17 @@ import { markPaths } from "@/components/tmanina-mark"
 import { drawCornerFlourish, drawIslamicDivider, wrapCanvasText, downloadBlob } from "@/lib/share-image"
 import s from "./library-edition.module.css"
 
+// Keep reading notifications above the sticky header and animated media panels.
+export function EditionToast(props: React.ComponentProps<typeof FloatingToast>) {
+  if (!props.isVisible) return null
+  return createPortal(
+    <div className={s.toast}>
+      <FloatingToast {...props} />
+    </div>,
+    document.body,
+  )
+}
+
 export function EditionHeader({
   title,
   count,

@@ -293,7 +293,7 @@ export function MediaPage({player}:{player?:import("./audio-quran").StoryControl
             ) : (
                 /* Sub-views */
                 <div data-reading-font={["quran","mushaf-tafsir","surah-list","hadiths"].includes(activeSection) || undefined} className="animate__animated animate__fadeIn">
-                    {activeSection!=="prophets"&&(
+                    {!["prophets","ruqyah","asmaa"].includes(activeSection)&&(
                     <Button
                         onClick={() => handleSectionChange(null)}
                         variant="outline"
@@ -308,7 +308,7 @@ export function MediaPage({player}:{player?:import("./audio-quran").StoryControl
                     )}
 
                     {activeSection === 'asmaa' && (
-                        <AsmaaPage />
+                        <AsmaaPage onBack={() => handleSectionChange(null)} />
                     )}
 
                     {activeSection === 'sunnah' && (

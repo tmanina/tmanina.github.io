@@ -1,14 +1,24 @@
 "use client"
-import { EditionHeader, EditionImage } from "../library-edition"
-import { Search, Heart } from "lucide-react"
+import { EditionHeader, EditionImage, EditionToast } from "../library-edition"
+import ui from "../reading.module.css"
+import {
+  Search,
+  Heart,
+  ArrowRight,
+  BookOpen,
+  Plus,
+  RotateCcw,
+  Share2,
+  ExternalLink,
+  Sparkles,
+  Layers,
+} from "lucide-react"
 import s from "../library-edition.module.css"
 import { normalizeArabic } from "../quran-reader/mushaf-index"
 
 import * as React from "react"
-import { Button } from "@/components/ui/button"
 import { asmaaData } from "./asmaa-data"
 import type { AsmaaItem } from "./asmaa-data"
-import { FloatingToast } from "@/components/floating-toast"
 
 const trustedSources = [
   {
@@ -108,35 +118,26 @@ function resetCount(id: number): Record<number, number> {
   return { ...counts }
 }
 
-export function AsmaaPage() {
-  const [selectedId, setSelectedId] = React.useState<number | null>(null)
-
-  const selected = selectedId ? asmaaData.find((a) => a.id === selectedId) : null
-
-  return (
-    <div className={s.edition}>
-      {!selected ? (
-        <AsmaaGrid
-          onSelect={(id) => {
-            setSelectedId(id)
-            window.scrollTo(0, 0)
-          }}
-        />
-      ) : (
-        <AsmaaDetail item={selected} onBack={() => setSelectedId(null)} />
-      )}
-    </div>
-  )
-}
-
-function AsmaaGrid({ onSelect }: { onSelect: (id: number) => void }) {
+export function AsmaaPage({ onBack }: { onBack: () => void }) {
+  const [selected, setSelected] = React.useState<AsmaaItem | null>(null)
+  const previousScroll = React.useRef<number | null>(null)
   const [favs, setFavs] = React.useState<number[]>([])
   const [showFavsOnly, setShowFavsOnly] = React.useState(false)
   const [query, setQuery] = React.useState("")
 
   React.useEffect(() => {
-    setFavs(getFavs())
-  }, [])
+    if (!selected) {
+      setFavs(getFavs())
+      if (previousScroll.current !== null) window.scrollTo({ top: previousScroll.current, behavior: "instant" })
+    } else window.scrollTo({ top: 0, behavior: "instant" })
+  }, [selected])
+
+  if (selected)
+    return (
+      <div className={s.edition}>
+        <AsmaaDetail item={selected} onBack={() => setSelected(null)} />
+      </div>
+    )
 
   const normalizedQuery = normalizeArabic(query).toLowerCase()
   const filtered = normalizedQuery
@@ -152,7 +153,11 @@ function AsmaaGrid({ onSelect }: { onSelect: (id: number) => void }) {
   const display = showFavsOnly ? filtered.filter((a) => favs.includes(a.id)) : filtered
 
   return (
-    <div className="space-y-5">
+    <div className={s.edition + " space-y-5"}>
+      <button className={ui.back} onClick={onBack}>
+        <ArrowRight size={17} />
+        رجوع للمكتبة
+      </button>
       <EditionHeader
         title="أسماء الله الحسنى"
         count={asmaaData.length + " اسمًا · " + favs.length + " في المفضلة"}
@@ -176,7 +181,7 @@ function AsmaaGrid({ onSelect }: { onSelect: (id: number) => void }) {
           المفضلة · {filtered.filter((a) => favs.includes(a.id)).length}
         </button>
       </div>
-      {showFavsOnly && display.length === 0 ? (
+      {showFavsOnly && !favs.length ? (
         <div className="rounded-2xl border border-dashed border-border bg-card py-12 text-center text-muted-foreground">
           <i className="fas fa-heart-crack text-4xl mb-3 block" />
           <p>لم تضف أسماء إلى المفضلة بعد</p>
@@ -189,7 +194,14 @@ function AsmaaGrid({ onSelect }: { onSelect: (id: number) => void }) {
       ) : (
         <div className={s.names}>
           {display.map((item) => (
-            <button className={s.name} key={item.id} onClick={() => onSelect(item.id)}>
+            <button
+              className={s.name}
+              key={item.id}
+              onClick={() => {
+                previousScroll.current = window.scrollY
+                setSelected(item)
+              }}
+            >
               <span className={s.tag}>
                 {item.id}
                 {favs.includes(item.id) && <Heart size={14} fill="currentColor" />}
@@ -208,7 +220,7 @@ function AsmaaGrid({ onSelect }: { onSelect: (id: number) => void }) {
 function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) {
   const [count, setCount] = React.useState(0)
   const [favs, setFavs] = React.useState<number[]>([])
-  const [shareToastVisible, setShareToastVisible] = React.useState(false)
+  const [notice, setNotice] = React.useState<"copied" | "failed" | null>(null)
 
   React.useEffect(() => {
     const counts = getCounts()
@@ -246,186 +258,130 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
     }
     try {
       await navigator.clipboard.writeText(shareText)
-      setShareToastVisible(true)
+      setNotice("copied")
     } catch {
-      /* clipboard unavailable */
+      setNotice("failed")
     }
   }
 
   const nameInsights = buildNameInsights(item)
 
   return (
-    <div>
-      <Button onClick={onBack} variant="outline" className="rounded-full mb-4">
-        <i className="fas fa-arrow-right ms-2" />
-        رجوع للأسماء
-      </Button>
-
-      {/* Header card */}
-      <div className={s.hero + " text-center"}>
-        <div className="py-4">
-          <div style={{ fontFamily: "var(--arabic)" }} className="text-5xl mb-3 leading-relaxed">
-            {item.name}
-          </div>
-          <div className="text-lg opacity-90 mb-1">{item.transliteration}</div>
-          <div className="w-16 h-0.5 bg-white/40 mx-auto my-4 rounded-full" />
-          <p className="text-base md:text-lg opacity-95 leading-relaxed max-w-lg mx-auto">
-            {item.meaning}
-          </p>
+    <div className={ui.stack}>
+      <div className={ui.between}>
+        <button className={ui.back} onClick={onBack}>
+          <ArrowRight size={17} />
+          رجوع للأسماء
+        </button>
+        <div className={ui.icons}>
+          <button
+            className={s.heart}
+            onClick={handleFav}
+            aria-label={isFav ? "إزالة من المفضلة" : "أضف إلى المفضلة"}
+            aria-pressed={isFav}
+          >
+            <Heart size={19} fill={isFav ? "currentColor" : "none"} />
+          </button>
+          <EditionImage title="أسماء الله الحسنى" text={item.name} source={item.meaning} />
+          <button className={s.heart} onClick={handleShare} aria-label="مشاركة">
+            <Share2 size={18} />
+          </button>
         </div>
       </div>
-
-      <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-        <div className="space-y-4">
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-            <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">
-              <i className="fas fa-book-open text-[hsl(var(--primary))]"></i>
-              مختصر المعنى
-            </h3>
-            <p className="mb-0 text-sm leading-8 text-card-foreground">{item.meaning}</p>
-          </section>
-
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-            <h3 className="mb-4 flex items-center gap-2 text-lg font-bold">
-              <i className="fas fa-layer-group text-[hsl(var(--primary))]"></i>
-              شرح أعمق للاسم
-            </h3>
-            <div className="space-y-3">
-              {nameInsights.map((insight) => (
-                <div key={insight.title} className="rounded-xl border border-border bg-background p-4">
-                  <h4 className="mb-2 text-sm font-bold text-card-foreground">{insight.title}</h4>
-                  <p className="mb-0 text-sm leading-8 text-muted-foreground">{insight.body}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
+      <header className={s.hero + " " + ui.nameHero}>
+        <div className={ui.ordinal}>
+          أسماء الله الحسنى · {item.id} من {asmaaData.length}
+        </div>
+        <h2>{item.name}</h2>
+        <span lang="en" dir="ltr">
+          {item.transliteration}
+        </span>
+        <p>{item.meaning}</p>
+      </header>
+      <div className={ui.columns}>
+        <div className={ui.stack}>
           {item.verse && (
-            <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-              <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">
-                <i className="fas fa-quote-right text-[hsl(var(--primary))]"></i>
+            <section className={ui.paper}>
+              <h3>
+                <BookOpen />
                 شاهد من القرآن
               </h3>
-              <p className={s.script}>{item.verse}</p>
+              <p className={ui.witness}>{item.verse}</p>
             </section>
           )}
-
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-            <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">
-              <i className="fas fa-lightbulb text-sky-600 dark:text-sky-300"></i>
+          <div className={ui.counter}>
+            <button onClick={handleCount} aria-label="تسبيحة">
+              <Plus size={20} />
+              تسبيحة <b aria-live="polite">{count}</b>
+            </button>
+            <button onClick={handleReset} disabled={!count} aria-label="إعادة ضبط عدد التسبيح">
+              <RotateCcw size={19} />
+            </button>
+          </div>
+          <section className={ui.paper}>
+            <h3>
+              <Layers />
+              شرح أعمق للاسم
+            </h3>
+            {nameInsights.map((insight, i) => (
+              <div className={ui.insight} key={insight.title}>
+                <h4>
+                  <span>{i + 1}</span>
+                  {insight.title}
+                </h4>
+                <p>{insight.body}</p>
+              </div>
+            ))}
+          </section>
+        </div>
+        <aside className={ui.stack}>
+          <section className={ui.paper}>
+            <h3>
+              <Sparkles />
               طريقة الانتفاع
             </h3>
-            <p className="mb-0 text-sm leading-8 text-muted-foreground">
-              المقصود بإحصاء أسماء الله ليس مجرد العد فقط، بل حفظها وفهم معانيها والعمل بما تقتضيه من
-              تعظيم الله ودعائه بها.
+            <p className={ui.description}>
+              المقصود بإحصاء أسماء الله ليس مجرد العد فقط، بل حفظها وفهم معانيها والعمل بما تقتضيه من تعظيم
+              الله ودعائه بها.
             </p>
-          </section>
-
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-            <h3 className="mb-4 flex items-center gap-2 text-lg font-bold">
-              <i className="fas fa-compass text-[hsl(var(--primary))]"></i>
-              منهج موثوق في الفهم
-            </h3>
-            <div className="grid gap-3 md:grid-cols-3">
+            <details className={ui.fold}>
+              <summary>منهج موثوق في الفهم</summary>
               {explanationPrinciples.map((principle) => (
-                <div key={principle.title} className="rounded-xl border border-border bg-background p-4">
-                  <h4 className="mb-2 text-sm font-bold text-card-foreground">{principle.title}</h4>
-                  <p className="mb-0 text-xs leading-7 text-muted-foreground">{principle.body}</p>
+                <div key={principle.title} className={ui.insight}>
+                  <h4>{principle.title}</h4>
+                  <p>{principle.body}</p>
                 </div>
               ))}
-            </div>
+            </details>
           </section>
-        </div>
-
-        <div className="space-y-4">
-          {/* Tasbih counter */}
-          <div className="bg-card rounded-2xl shadow-sm border border-border p-5">
-            <div className="text-center">
-              <div className="text-muted-foreground text-sm mb-2">
-                <i className="fas fa-repeat ms-1" />
-                عدد التسبيح
-              </div>
-              <div
-                className="text-5xl font-bold mb-4 cursor-pointer select-none transition-transform active:scale-110"
-                style={{ color: "hsl(var(--foreground))" }}
-                onClick={handleCount}
-              >
-                {count}
-              </div>
-              <div className="flex justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={handleCount}
-                  className="rounded-full px-6 py-2 text-sm font-medium text-white border-0 transition-all hover:scale-105 active:scale-95"
-                  style={{ background: "var(--action)" }}
-                >
-                  <i className="fas fa-plus ms-1" />
-                  تسبيحة
-                </button>
-                {count > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleReset}
-                    className="rounded-full px-4 py-2 text-sm font-medium border border-border bg-background text-muted-foreground transition-all hover:bg-accent"
-                  >
-                    <i className="fas fa-undo ms-1" />
-                    إعادة
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-            <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">
-              <i className="fas fa-shield-halved text-[hsl(var(--primary))]"></i>
+          <section className={ui.paper}>
+            <h3>
+              <BookOpen />
               مصادر موثوقة
             </h3>
-            <div className="space-y-2">
-              {trustedSources.map((source) => (
-                <a
-                  key={source.href}
-                  href={source.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block rounded-xl border border-border bg-background p-3 text-sm transition hover:border-amber-500/50 hover:bg-[var(--tint)]"
-                >
-                  <span className="block font-bold text-card-foreground">{source.title}</span>
-                  <span className="mt-1 block text-xs text-muted-foreground">{source.publisher}</span>
-                </a>
-              ))}
-            </div>
+            {trustedSources.map((source) => (
+              <a
+                key={source.href}
+                href={source.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={ui.link}
+              >
+                <span>
+                  {source.title}
+                  <small>{source.publisher}</small>
+                </span>
+                <ExternalLink size={16} />
+              </a>
+            ))}
           </section>
-        </div>
+        </aside>
       </div>
-
-      {/* Actions */}
-      <div className="mt-5 flex flex-wrap justify-center gap-3">
-        <EditionImage title="أسماء الله الحسنى" text={item.name} source={item.meaning} />
-        <button
-          type="button"
-          onClick={handleFav}
-          className="rounded-full px-5 py-2.5 text-sm font-medium border border-border bg-card transition-all hover:bg-accent"
-        >
-          <i className={`${isFav ? "fas" : "far"} fa-heart ms-1 ${isFav ? "text-red-500" : ""}`} />
-          {isFav ? "إزالة من المفضلة" : "أضف إلى المفضلة"}
-        </button>
-        <button
-          type="button"
-          onClick={handleShare}
-          className="rounded-full px-5 py-2.5 text-sm font-medium border-0 text-white transition-all hover:scale-105 active:scale-95"
-          style={{ background: "var(--action)" }}
-        >
-          <i className="fas fa-share-nodes ms-1" />
-          مشاركة
-        </button>
-      </div>
-
-      <FloatingToast
-        message="تم نسخ النص، يمكنك لصقه الآن"
-        variant="success"
-        isVisible={shareToastVisible}
-        onClose={() => setShareToastVisible(false)}
+      <EditionToast
+        message={notice === "failed" ? "تعذرت المشاركة والنسخ" : "تم نسخ النص، يمكنك لصقه الآن"}
+        variant={notice === "failed" ? "error" : "success"}
+        isVisible={notice !== null}
+        onClose={() => setNotice(null)}
       />
     </div>
   )

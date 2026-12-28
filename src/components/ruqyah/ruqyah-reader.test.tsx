@@ -27,6 +27,17 @@ function clickCounterTimes(id: string, times: number) {
 }
 
 describe("RuqyahReader", () => {
+    it("offers the first unfinished reading in the selected category", () => {
+        render(<RuqyahReader />)
+        expect(screen.queryByRole("button", { name: /متابعة القراءة/ })).toBeNull()
+        clickCounterTimes("quran-fatiha", 7)
+        expect(screen.getByRole("button", { name: /متابعة القراءة/ })).toHaveTextContent("آية الكرسي")
+        fireEvent.click(screen.getByTestId("ruqyah-filter-dua"))
+        expect(screen.getByRole("button", { name: /متابعة القراءة/ })).not.toHaveTextContent("آية الكرسي")
+        fireEvent.click(screen.getByTestId("ruqyah-filter-completed"))
+        expect(screen.queryByRole("button", { name: /متابعة القراءة/ })).toBeNull()
+    })
+
     it("renders the dataset items with category and target badges", () => {
         render(<RuqyahReader />)
 

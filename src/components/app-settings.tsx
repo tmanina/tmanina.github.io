@@ -12,7 +12,7 @@ import s from "./app-settings.module.css"
 
 export function AppSettings({ close }: { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [font, setFont] = useInterfaceFont()
+  const [font = "amiri", setFont] = useInterfaceFont()
   const { theme, setTheme } = useTheme()
   const { mode, setMode } = useMushafTheme()
   const [vibration, toggleVibration] = useBeadPreference("vibrationEnabled")
@@ -65,8 +65,8 @@ export function AppSettings({ close }: { close: () => void }) {
                 <Type />
                 خط التطبيق
               </h3>
-              <button className={s.reset} disabled={!font} onClick={() => setError(!setFont(null))}>
-                {font ? "استعادة الافتراضي" : "الخط الافتراضي"}
+              <button className={s.reset} disabled={font === "amiri"} onClick={() => setError(!setFont(null))}>
+                {font === "amiri" ? "الأميري · الافتراضي" : "استعادة الأميري"}
               </button>
             </div>
             <div className={s.fonts}>
