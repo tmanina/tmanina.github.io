@@ -23,6 +23,7 @@ import {
   AudioLines,
 } from "lucide-react"
 import { SURAH_INDEX, normalizeArabic } from "./quran-reader/mushaf-index"
+import { readerKey, way2Readers } from "./way2quran"
 import { RecitationDock } from "./recitation-dock"
 import s from "./recitation.module.css"
 import {
@@ -37,6 +38,14 @@ import {
   getSurahList,
   buildAudioUrl,
 } from "./audio-quran-data"
+
+function Credit({ reader }: { reader: Reciter | null }) {
+  return reader?.creditUrl ? (
+    <a href={reader.creditUrl} target="_blank" rel="noopener noreferrer" className={s.credit}>
+      {reader.name} — <bdi>Way2Quran</bdi>
+    </a>
+  ) : null
+}
 
 export type StoryControls = {
   url: string
@@ -146,10 +155,15 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
       if (!response.ok) throw Error()
       return response.json()
     }
+    const additional = way2Readers(read)
+    const sort = (a: Reciter, b: Reciter) => a.name.localeCompare(b.name, "ar")
+    void additional.then((rows) => {
+      if (active) setReciters(previous => previous.length ? previous : rows.slice().sort(sort))
+    })
     Promise.allSettled([
       read(RECITERS_API_URL),
       read("https://api.alquran.cloud/v1/edition/language/ar"),
-    ]).then(([a, b]) => {
+    ]).then(async ([a, b]) => {
       if (!active) return
       const primary = a.status === "fulfilled" ? a.value?.reciters : null
       const extra = b.status === "fulfilled" ? b.value?.data : null
@@ -168,7 +182,12 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
           })
         : []
       setPartial(!rows.length || !Array.isArray(extra))
-      setReciters(mergeEditions(rows, extra).sort((a, b) => a.name.localeCompare(b.name, "ar")))
+      const catalogue = mergeEditions(rows, extra)
+      if (catalogue.length) setReciters(previous => previous.length ? previous : catalogue.slice().sort(sort))
+      const additions = await additional
+      if (!active) return
+      const names = new Set(catalogue.map(r => readerKey(r.name)))
+      setReciters([...catalogue, ...additions.filter(r => !names.has(readerKey(r.name)))].sort(sort))
       setLoading(false)
       clearTimeout(timeout)
     })
@@ -196,7 +215,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
         .filter(
           (r) =>
             (!showFavoritesOnly || favoriteReciters.includes(r.id)) &&
-            normalizeArabic(r.name).includes(normalizeArabic(searchQuery)) &&
+            readerKey(r.name).includes(readerKey(searchQuery)) &&
             r.moshaf.some((m) => m.name.includes(filter)),
         )
         .sort(
@@ -591,7 +610,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                 <div className={s.copy}>
                   <h2>{title}</h2>
                   <p>
-                    {artist} · {series?.name || selectedMoshaf?.name.replace(" - مرتل", "")}
+                    {selectedReciter?.creditUrl ? <Credit reader={selectedReciter} /> : artist} · {series?.name || selectedMoshaf?.name.replace(" - مرتل", "")}
                   </p>
                 </div>
                 <button onClick={() => setMini(true)} aria-label="تصغير المشغّل">
@@ -683,6 +702,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
               }}
               title={title}
               artist={artist}
+              creditUrl={selectedReciter?.creditUrl}
               time={remaining ? formatTime(remaining) : ""}
               close={close}
               play={play}
@@ -710,7 +730,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
               <div className={s.copy}>
                 <h2>{reader?.name || "تلاوات القرآن الكريم"}</h2>
                 {reader && edition ? (
-                  <p>{edition.name}</p>
+                  <p>{edition.name}{reader.creditUrl && <> · {edition.surah_total} سورة<br /><Credit reader={reader} /></>}</p>
                 ) : (
                   <p>{loading ? "جارٍ تحميل القرّاء…" : filteredReciters.length + " قارئ"}</p>
                 )}
@@ -827,6 +847,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                           <ChevronLeft size={16} />
                         </button>
                         {heart(r)}
+                        {r.creditUrl && <small className={s.source}><Credit reader={r} /> · {r.moshaf[0].surah_total} سورة</small>}
                       </article>
                     )
                   })}

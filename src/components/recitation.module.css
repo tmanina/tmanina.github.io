@@ -478,3 +478,31 @@
   --line: #554833;
   background: var(--surface);
 }
+
+.credit {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.source {
+  width: 100%;
+  text-align: center;
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+}
+.dock .info > button {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  text-align: start;
+  background: none;
+}
+.dock .credit {
+  display: block;
+  font: 12px/1.6 sans-serif;
+  overflow-wrap: anywhere;
+}
+.dock[data-mini="true"]:has(.credit) {
+  width: min(290px, 94vw);
+}

@@ -4,6 +4,7 @@ export interface Reciter {
     id: number
     name: string
     moshaf: Moshaf[]
+    creditUrl?: string
 }
 
 export interface Moshaf {

@@ -10,6 +10,7 @@ type Props = {
   close: () => void
   title: string
   artist: string
+  creditUrl?: string
   play: ReactNode
   controls: ReactNode
   time: string
@@ -22,6 +23,7 @@ export function RecitationDock({
   close,
   title,
   artist,
+  creditUrl,
   play,
   controls,
   time,
@@ -118,10 +120,22 @@ export function RecitationDock({
           <GripVertical size={19} />
         </button>
       )}
-      <button className={s.info} onClick={expand} aria-label="عرض المشغّل الكامل">
-        <b>{title}</b>
-        <small>{time || artist}</small>
-      </button>
+      {creditUrl ? (
+        <div className={s.info}>
+          <button onClick={expand} aria-label="عرض المشغّل الكامل">
+            <b>{title}</b>
+            {time && <small>{time}</small>}
+          </button>
+          <a href={creditUrl} className={s.credit} target="_blank" rel="noopener noreferrer">
+            {artist} — <bdi>Way2Quran</bdi>
+          </a>
+        </div>
+      ) : (
+        <button className={s.info} onClick={expand} aria-label="عرض المشغّل الكامل">
+          <b>{title}</b>
+          <small>{time || artist}</small>
+        </button>
+      )}
       {mini ? play : controls}
       {mini ? (
         <>
