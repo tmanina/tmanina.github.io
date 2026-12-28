@@ -26,6 +26,24 @@ public final class ReminderReceiver extends BroadcastReceiver {
         return Build.VERSION.SDK_INT >= 24 && !c.getSystemService(android.os.UserManager.class).isUserUnlocked();
     }
 
+    // Read the same deadlines as onReceive, without rescheduling an alarm.
+    static synchronized void describeNext(Context c, com.getcapacitor.JSObject status) {
+        long now = System.currentTimeMillis();
+        long next = Long.MAX_VALUE;
+        for (int id = PRAYER; id <= SALAWAT; id++) {
+            Context storage = id == SALAWAT ? bootContext(c) : c;
+            SharedPreferences prefs = storage.getSharedPreferences(PREFS, 0);
+            long at = prefs.getLong("at" + id, 0);
+            if (at <= now || at >= next) continue;
+            next = at;
+            int index = prefs.getInt("index" + id, 0);
+            String label = id == NIGHT ? "قيام الليل" : "الصلاة على النبي ﷺ";
+            if (id == PRAYER) label = index >= 0 && index < NAMES.length ? NAMES[index] : "الصلاة";
+            status.put("nextAlarm", at);
+            status.put("nextName", label);
+        }
+    }
+
     static long lastRestore(Context c) {
         long restored = bootContext(c).getSharedPreferences(PREFS, 0).getLong("restored", 0);
         return restored >= System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime() ? restored : 0;

@@ -1,5 +1,6 @@
 "use client"
 
+import { OpeningSetting } from "./opening-reminder"
 import * as React from "react"
 import {
   BellRing,BellOff,ChartNoAxesCombined,ShieldAlert,ChevronLeft,
@@ -131,16 +132,13 @@ const findNearestCity = (latitude: number, longitude: number): City => {
 }
 
 export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminderNavigate }: PrayerTimesProps) {
-  const center=React.useRef<HTMLDivElement>(null)
   const [battery,setBattery]=React.useState(false)
   const [neighbor,setNeighbor]=React.useState<{key:string;times:PrayerTimings}>()
-  function reveal(){
-    center.current?.focus({preventScroll:true})
-    center.current?.scrollIntoView({block:"start",behavior:"instant"})
-  }
-  React.useEffect(()=>{
-    if(openCenter)reveal()
-  },[openCenter])
+  const [scheduled,setScheduled]=React.useState<Awaited<ReturnType<typeof reminderStatus>>>()
+  const refreshStatus=React.useCallback(()=>{
+    void reminderStatus().then(setScheduled).catch(()=>setScheduled(undefined))
+  },[])
+  React.useEffect(()=>{stopTakbirAudio();setPlayingPreview(null)},[openCenter])
   React.useEffect(()=>{
     if(!isAndroidTest())return
     const check=()=>void reminderStatus().then(r=>setBattery(!!r?.restricted||!!r?.optimized)).catch(()=>{})
@@ -363,9 +361,25 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
   const nextTime=tomorrow?other?.fajr:prayerTimesData?nextPrayer.time:undefined
   const seconds=nextTime?Math.max(0,Math.ceil((prayerInstant(tomorrow?otherDay:egyptDateKey,nextTime)-currentTime.getTime())/1000)):null
   const count=takbirSettings.enabled?TAKBIR_PRAYER_ORDER.filter(k=>takbirSettings.prayers[k]).length:0
+  const deadline=scheduled?.nextAlarm
+  const due=!!deadline&&deadline<=currentTime.getTime()
+  React.useEffect(()=>{
+    if(!openCenter||!isAndroidTest())return
+    const timer=setTimeout(refreshStatus,due?1800:450)
+    window.addEventListener("focus",refreshStatus)
+    return ()=>{clearTimeout(timer);window.removeEventListener("focus",refreshStatus)}
+  },[openCenter,takbirSettings,due,refreshStatus])
+  const extras=openCenter&&isAndroidTest()?readExtras():null
+  const nextAlert=openCenter&&count&&prayerTimesData ? [0,1].flatMap(offset=>{
+    const values=offset?(beforeDawn?undefined:other):prayerTimesData
+    if(!values)return []
+    return TAKBIR_PRAYER_ORDER.filter(k=>takbirSettings.prayers[k]&&prayerInstant(adjacentDay(egyptDateKey,offset),values[k])>currentTime.getTime())
+      .map(k=>(offset?"غدًا · ":"")+TAKBIR_PRAYER_META[k].name+" · "+prayerClock(values[k]))
+  })[0]:null
   const navigate=(tab:string)=>onReminderNavigate?.(tab)
   return (
     <section dir="rtl" className="mx-auto w-full max-w-5xl space-y-4 pb-24 lg:pb-8">
+      {!openCenter&&<>
       <div className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-bl from-[#416f98] to-[#193c60] p-4 text-white shadow-md sm:p-6 dark:from-[#362e20] dark:to-[#161512] dark:text-[#fff2d9]">
         <svg aria-hidden="true" viewBox="0 0 320 140" className="pointer-events-none absolute bottom-0 left-0 -z-10 w-full max-w-md text-white/[0.07] dark:text-[hsl(var(--primary)/0.09)]" fill="currentColor">
           <path d="M0 140V95h19V41l-3-5h4q-2-5 4-11 6 6 4 11h4l-3 5v54h15V82q-7-23 25-39l4-7 4 7q32 16 25 39v13h15V56l-3-5h4q-2-5 4-11 6 6 4 11h4l-3 5v39h14q-2-12 18-23 20 11 18 23h18v45Z" />
@@ -443,14 +457,27 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
        <li><span><Sparkles size={17}/>بداية الثلث الأخير</span><bdi>{prayerClock(night?.third??"--:--")}</bdi></li>
       </ul>
       <div className={styles.links}>
-       <button onClick={reveal}><BellRing/>تذكيرات <b aria-label={count+" تنبيهات صلاة مفعلة"}>{count}</b><ChevronLeft/></button>
+       <button onClick={()=>navigate("reminder-center")}><BellRing/>تذكيرات <b aria-label={count+" تنبيهات صلاة مفعلة"}>{count}</b><ChevronLeft/></button>
        <button onClick={()=>navigate("calendar")}><CalendarDays/>التقويم<ChevronLeft/></button>
        <button onClick={onOpenQibla}><Compass/>اتجاه القبلة<ChevronLeft/></button>
        <a href="https://www.google.com/maps/search/?api=1&query=mosques+near+me" target="_blank" rel="noopener noreferrer"><MapPin/>أقرب مسجد<ChevronLeft/></a>
        <button onClick={()=>navigate("calendar-graph")}><ChartNoAxesCombined/>مخطّط تغيّر المواقيت<ChevronLeft/></button>
       </div>
-      <div ref={center} tabIndex={-1} className="scroll-mt-20 space-y-3 outline-none">
-        <h2 className="text-xl font-extrabold">تذكيرات</h2>
+      </>}
+      {openCenter&&<div className="space-y-4 max-w-2xl mx-auto">
+        <header className="rounded-3xl bg-gradient-to-bl from-[#416f98] to-[#193c60] p-5 text-white shadow-md dark:from-[#443722] dark:to-[#201a12]">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-extrabold flex gap-2 items-center"><BellRing/>تذكيرات</h2>
+            <button className="rounded-xl px-3 py-2 bg-white/15 flex items-center gap-1" onClick={()=>navigate("prayer-times")}>المواقيت<ChevronLeft size={16}/></button>
+          </div>
+          <div className="mt-4 border-t border-white/20 pt-3 text-sm leading-7">
+           <p>تنبيهات الصلاة المفعّلة · {count} من 5</p>
+           {extras&&<p>الصلاة على النبي ﷺ · {extras.salawat?"كل "+extras.salawatMinutes+" دقيقة":"متوقفة"} · قيام الليل · {extras.night?prayerClock(extras.time):"متوقف"}</p>}
+           {deadline&&!due?<p className="font-bold">التنبيه التالي · {scheduled?.nextName} · {new Date(deadline).toLocaleTimeString("ar-EG-u-nu-latn",{hour:"numeric",minute:"2-digit",hour12:true})}</p>:<>
+           <p className="font-bold">{nextAlert?"أقرب تكبير · "+nextAlert:count?"بانتظار مواقيت الصلاة":"اختر الصلوات التي تودّ سماع التكبير عندها"}</p></>}
+          </div>
+        </header>
+        <OpeningSetting/>
         <div className={styles.links}>
          <button onClick={()=>navigate("reminders")}><Sunrise/>الأذكار<ChevronLeft/></button>
          <button onClick={()=>navigate("khatma")}><Moon/>ورد الختمة<ChevronLeft/></button>
@@ -458,9 +485,11 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
         </div>
         {isClient&&!isAndroidTest()&&document.documentElement.dataset.pushEnv==="testing"&&<p className="rounded-2xl bg-[var(--tint)] p-3 text-sm leading-6">الإرسال المجدول من خادم ويب TEST متوقف. للتذكيرات المحلية في الخلفية استخدم تطبيق أندرويد.</p>}
       {isClient && document.documentElement.dataset.pushEnv === "testing" &&
-        <TestReminders notify={showToast} takbir={takbirSettings.enabled} />}
+       <details open className="group"><summary className="flex cursor-pointer justify-between items-center font-bold py-3">الصلاة على النبي ﷺ وقيام الليل<ChevronDown className="group-open:rotate-180"/></summary>
+        <TestReminders onSaved={refreshStatus} notify={showToast} takbir={takbirSettings.enabled} /></details>}
 
-      {/* Premium Prayer Takbir Alert Card */}
+      <details className="group rounded-3xl border bg-card">
+      <summary className="flex cursor-pointer justify-between items-center font-bold p-4">تنبيهات الصلوات والتكبير<ChevronDown className="group-open:rotate-180"/></summary>
       <div className="overflow-hidden rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-l from-[var(--tint)] via-[var(--tint)]/55 to-transparent px-5 py-4 dark:from-[hsl(var(--primary)/0.16)] dark:to-transparent">
           <div className="flex items-center gap-3">
@@ -553,7 +582,9 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
         </div>
       </div>
 
-      </div>
+      </details>
+      </div>}
+      {!openCenter&&<>
       {/* Hijri Date & Qibla Cards */}
       <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
         <div className="flex items-center gap-4 rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-5 shadow-sm">
@@ -613,6 +644,7 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
         </div>
       </div>
 
+      </>}
       <FloatingToast
         message={toast?.message || ""}
         variant={toast?.variant || "info"}

@@ -2,6 +2,7 @@
 
 import { isAndroidTest, listenForReminder } from "@/lib/android-test"
 import * as React from "react"
+import { OpeningReminder } from "./opening-reminder"
 import { VerseLandscape } from "@/components/tmanina-mark"
 import { ChartNoAxesCombined, ChevronLeft } from "lucide-react"
 import { DailyShortcuts } from "@/components/navigation-shortcuts"
@@ -78,7 +79,10 @@ export function HomeClient() {
 
   // More is an in-app panel. Keep the existing view/id links underneath it.
   React.useEffect(() => {
-    const restorePanel = () => setMoreOpen(window.location.hash === "#more")
+    const restorePanel = () => {
+      setMoreOpen(window.location.hash === "#more")
+      setCenter(window.location.hash === "#reminders")
+    }
     restorePanel()
     window.addEventListener("popstate", restorePanel)
     return () => window.removeEventListener("popstate", restorePanel)
@@ -124,7 +128,8 @@ export function HomeClient() {
       return
     }
 
-    setCenter(tab==="reminder-center")
+    const showCenter=tab==="reminder-center"
+    setCenter(showCenter)
     if(tab==="reminder-center")tab="prayer-times"
     setCalendarMode(tab==="calendar-graph"?"graph":tab==="calendar-events"?"events":null)
     if(tab==="calendar-graph"||tab==="calendar-events")tab="calendar"
@@ -133,11 +138,15 @@ export function HomeClient() {
     setTarget(shortcut)
     setMoreOpen(false)
     if (activeTab === view && sectionId === (id ?? null)) {
-      if (moreOpen) closeMore()
+      if (showCenter !== center || (moreOpen && showCenter)) {
+        const url=window.location.pathname+window.location.search+(showCenter?"#reminders":"")
+        if(moreOpen)window.history.replaceState(window.history.state,"",url)
+        else window.history.pushState(window.history.state,"",url)
+      } else if (moreOpen) closeMore()
     } else {
       const params = new URLSearchParams({ view })
       if (id) params.set("id", id)
-      router.push(view === "home" ? "/" : `?${params}`, { scroll: !shortcut })
+      router.push(view === "home" ? "/" : `?${params}`+(showCenter?"#reminders":""), { scroll: !shortcut })
     }
     if (!shortcut) window.scrollTo({ top: 0, behavior: "instant" })
   }
@@ -231,6 +240,7 @@ export function HomeClient() {
   return (
     <div className="min-h-screen flex flex-col">
       {activeTab !== "calendar" && <Header activeTab={currentTab} sectionId={sectionId} navigate={setActiveTab} />}
+      <OpeningReminder home={currentTab==="home" && !target} blocked={install.visible}/>
       <UpdateNotification />
       <PrayerTakbirWatcher />
 
@@ -324,7 +334,7 @@ export function HomeClient() {
             )}
 
             {activeTab === "calendar" && (
-              <IslamicCalendar mode={calendarMode} close={() => setActiveTab(calendarMode?"prayer-times":"home")} />
+              <IslamicCalendar mode={calendarMode} close={() => setActiveTab(calendarMode==="events"?"reminder-center":calendarMode?"prayer-times":"home")} />
             )}
 
             {activeTab === "share" && (

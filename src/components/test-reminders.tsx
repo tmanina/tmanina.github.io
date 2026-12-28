@@ -7,7 +7,8 @@ import { parseMinutes, openReminderSettings, previewSilentSalawat, reminderStatu
 import { syncPushRemindersWithServer } from "@/lib/web-push"
 import type { ToastVariant } from "@/components/floating-toast"
 
-export function TestReminders({ notify, navigate, takbir }: {
+export function TestReminders({ notify, navigate, takbir, onSaved }: {
+  onSaved?: () => void
   navigate?: (tab: string) => void
   takbir: boolean
   notify: (message: string, variant?: ToastVariant) => void
@@ -83,6 +84,7 @@ export function TestReminders({ notify, navigate, takbir }: {
         setStatus(await reminderStatus().catch(() => undefined))
       }
       else if (!(await syncPushRemindersWithServer()).synced) throw new Error("Offline")
+      onSaved?.()
       setSaved(true)
       notify("تم حفظ إعدادات التذكير", "success")
     } catch {
