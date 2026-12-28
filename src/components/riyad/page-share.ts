@@ -1,3 +1,4 @@
+import { drawSignature } from "@/lib/tmanina-emblem"
 import { drawIslamicDivider, downloadBlob, wrapCanvasText } from "@/lib/share-image"
 import { ar, books, source, type Edition, type Page } from "./books"
 
@@ -72,7 +73,7 @@ export async function sharePageImage(book: Edition, page: Page) {
   ctx.textAlign = "center"
   ctx.fillStyle = "#264761"
   ctx.font = `bold 32px ${sans}`
-  ctx.fillText(`طمأنينة   ·   المكتبة الشاملة   ·   الموضع ${ar(page.id)}`, 540, canvas.height - 95)
+  drawSignature(ctx, 540, canvas.height - 95, 70, `طمأنينة   ·   المكتبة الشاملة   ·   الموضع ${ar(page.id)}`)
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"))
   if (!blob) throw new Error()
   const file = new File([blob], `tmanina-${book}-${page.id}.png`, { type: "image/png" })

@@ -5,8 +5,19 @@ import * as Dialog from "@radix-ui/react-dialog"
 import ed from "./library-edition.module.css"
 import s from "./interface-updates.module.css"
 import { TmaninaMark } from "@/components/tmanina-mark"
-import { Download, RefreshCw, ChevronLeft, Check, CircleAlert, X } from "lucide-react"
+import {
+  Download,
+  RefreshCw,
+  ChevronLeft,
+  Check,
+  CircleAlert,
+  X,
+  Smartphone,
+  Clock,
+  ExternalLink,
+} from "lucide-react"
 import { FloatingToast } from "@/components/floating-toast"
+import { getLocalDateKey } from "@/lib/local-date"
 import { isAndroidTest } from "@/lib/android-test"
 
 type Installed = { apk: number; ui: number; pending: number; failed: number; progress: number }
@@ -26,6 +37,15 @@ export function InterfaceUpdateCard() {
 
 const autoKey = "test-interface-auto-v1"
 const checkKey = "test-interface-check-v1"
+const availableKey = "test-update-available-v1"
+
+function installedVersion(data: Installed) {
+  return data.apk + "/" + data.ui
+}
+
+export function needsDailyCheck(previous: number, now = new Date()) {
+  return !previous || previous > now.getTime() || getLocalDateKey(new Date(previous)) !== getLocalDateKey(now)
+}
 
 function read(key: string) {
   try {
@@ -56,10 +76,9 @@ function version(ui: number) {
 
 export function updateKind(installed: Installed, release: Release) {
   if (installed.pending) return "pending"
-  if (installed.apk < release.minimum) return "apk"
+  if (installed.apk < release.minimum || release.apk > installed.apk) return "apk"
   if (release.ui <= installed.failed && release.ui > installed.ui) return "failed"
   if (release.ui > installed.ui && release.size > 0) return "interface"
-  if (release.apk > installed.apk) return "apk"
   return "current"
 }
 
@@ -68,13 +87,19 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
   const [installed, setInstalled] = React.useState<Installed>()
   const [release, setRelease] = React.useState<Release>()
   const [last, setLast] = React.useState(0)
-  const [automatic, setAutomatic] = React.useState(true)
+  const [automatic, setAutomatic] = React.useState(false)
+  const [queued, setQueued] = React.useState(false)
+  const [prompt, setPrompt] = React.useState(false)
+  const [opening, setOpening] = React.useState(false)
+  const [browserOpened, setBrowserOpened] = React.useState(false)
+  const running = React.useRef(false)
+  const lastCheck = React.useRef(0)
   const [checking, setChecking] = React.useState(false)
   const [progress, setProgress] = React.useState<number>()
   const [error, setError] = React.useState("")
   const [notice, setNotice] = React.useState("")
 
-  async function download(next: Release) {
+  const download = React.useCallback(async (next: Release) => {
     const api = bridge.current
     if (!api) return
     setError("")
@@ -90,6 +115,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
     }, 500)
     try {
       setInstalled(await api.download({ ui: next.ui }))
+      save(availableKey, "")
       setNotice("تحديث الواجهة جاهز. سيُطبّق عند التشغيل التالي.")
     } catch (e) {
       setError(
@@ -101,29 +127,52 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
       clearInterval(timer)
       setProgress(undefined)
     }
-  }
+  }, [])
 
-  async function check(current: Installed, background: boolean) {
-    const api = bridge.current
-    if (!api) return
-    setError("")
-    setChecking(true)
-    setRelease(undefined)
-    try {
-      const next = await api.check()
-      setRelease(next)
-      const time = Date.now()
-      setLast(time)
-      save(checkKey, String(time))
-      const kind = updateKind(current, next)
-      if (background && kind === "interface" && read(autoKey) !== "off") await download(next)
-      else if (background && (kind === "apk" || kind === "interface")) {
-        setNotice(kind === "apk" ? "يتوفر إصدار أندرويد جديد في القائمة." : "يتوفر تحديث للواجهة في القائمة.")
+  const check = React.useCallback(
+    async (current: Installed, background: boolean) => {
+      const api = bridge.current
+      if (!api || running.current || current.pending) return
+      running.current = true
+      setQueued(false)
+      setBrowserOpened(false)
+      setError("")
+      setChecking(true)
+      setRelease(undefined)
+      try {
+        const next = await api.check()
+        setRelease(next)
+        const time = Date.now()
+        lastCheck.current = time
+        setLast(time)
+        save(checkKey, String(time))
+        const kind = updateKind(current, next)
+        const available = kind === "apk" || kind === "interface"
+        // Only a hint for the menu. Downloads always need a new native signature check after relaunch.
+        save(availableKey, available ? installedVersion(current) : "")
+        if (background && kind === "interface" && read(autoKey) === "on") await download(next)
+        else if (background && available) setQueued(true)
+      } catch {
+        setError("تعذّر التحقق من التحديثات. راجع الاتصال وحاول مجددًا.")
+      } finally {
+        running.current = false
+        setChecking(false)
       }
+    },
+    [download],
+  )
+
+  async function openApk() {
+    if (!bridge.current || opening) return
+    setOpening(true)
+    setError("")
+    try {
+      await bridge.current.openApk()
+      setBrowserOpened(true)
     } catch {
-      setError("تعذّر التحقق من التحديثات. راجع الاتصال وحاول مجددًا.")
+      setError("تعذّر فتح المتصفح. حاول مرة أخرى.")
     } finally {
-      setChecking(false)
+      setOpening(false)
     }
   }
 
@@ -135,8 +184,9 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
     bridge.current = api
     let disposed = false
     const previous = Number(read(checkKey)) || 0
+    lastCheck.current = previous
     setLast(previous)
-    setAutomatic(read(autoKey) !== "off")
+    setAutomatic(read(autoKey) === "on")
     void api
       .ready()
       .then((current) => {
@@ -146,8 +196,6 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
           setNotice("تعذّر تشغيل التحديث. استعدنا النسخة السابقة.")
           save("test-interface-failure-v1", String(current.failed))
         }
-        if (!current.pending && (previous > Date.now() || Date.now() - previous >= 86400000))
-          void check(current, true)
       })
       .catch(() => {
         if (!disposed) setNotice("تعذّر قراءة إصدار التطبيق.")
@@ -157,8 +205,53 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
+  React.useEffect(() => {
+    if (!installed || installed.pending || progress !== undefined || prompt || queued) return
+    const resume = () => {
+      if (!document.hidden && needsDailyCheck(lastCheck.current)) void check(installed, true)
+    }
+    resume()
+    document.addEventListener("visibilitychange", resume)
+    window.addEventListener("online", resume)
+    return () => {
+      document.removeEventListener("visibilitychange", resume)
+      window.removeEventListener("online", resume)
+    }
+  }, [installed, progress, check, prompt, queued])
+
+  // Let the opening reflection, reader and other dialogs finish before presenting an update.
+  React.useEffect(() => {
+    if (!queued) return
+    const present = () => {
+      if (document.hidden || document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"]'))
+        return
+      setQueued(false)
+      setPrompt(true)
+    }
+    const observer = new MutationObserver(present)
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["open"],
+    })
+    document.addEventListener("visibilitychange", present)
+    present()
+    return () => {
+      observer.disconnect()
+      document.removeEventListener("visibilitychange", present)
+    }
+  }, [queued])
+
+  function dismissPrompt() {
+    lastCheck.current = Date.now()
+    save(checkKey, String(lastCheck.current))
+    if (installed?.pending) setNotice("")
+    setPrompt(false)
+  }
+
   const kind = installed && release ? updateKind(installed, release) : undefined
-  const busy = checking || progress !== undefined
+  const busy = checking || opening || progress !== undefined
   const available = kind === "interface" || kind === "apk"
   const title = error
     ? "تعذّر التحديث"
@@ -187,9 +280,174 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
           : available
             ? Download
             : TmaninaMark
+  const remembered =
+    installed && !release && !busy && !installed.pending && read(availableKey) === installedVersion(installed)
+  const panel = installed && (
+    <Dialog.Portal>
+      <Dialog.Overlay className={s.backdrop} />
+      <Dialog.Content aria-describedby={undefined} dir="rtl" className={ed.edition + " " + s.panel}>
+        <header className={ed.hero + " " + s.banner}>
+          <div className={s.top}>
+            <Dialog.Title>تحديثات التطبيق</Dialog.Title>
+            <Dialog.Close aria-label="إغلاق التحديثات">
+              <X size={19} />
+            </Dialog.Close>
+          </div>
+          <div className={s.medal} aria-hidden>
+            {kind === "apk" && !error ? <Smartphone /> : <Mark className={busy ? "animate-spin" : ""} />}
+          </div>
+          <div role="status" className={s.headline}>
+            {prompt && available && !busy && !error && !browserOpened
+              ? kind === "apk"
+                ? "إصدار أندرويد جديد"
+                : "يوجد تحديث جديد"
+              : browserOpened
+                ? "أكمل التثبيت من التنزيلات"
+                : title}
+          </div>
+          <p>
+            طمأنينة · <bdi>TEST {installed.apk}</bdi>
+          </p>
+        </header>
+        <div className={s.body}>
+          <div className={s.versions}>
+            <div>
+              {kind === "apk" ? "التطبيق الحالي" : "الواجهة الحالية"}
+              <bdi>{kind === "apk" ? "TEST " + installed.apk : version(installed.ui)}</bdi>
+            </div>
+            <div>
+              {installed.pending
+                ? "الواجهة الجاهزة"
+                : kind === "apk"
+                  ? "إصدار التطبيق"
+                  : available
+                    ? "الواجهة الجديدة"
+                    : "آخر فحص ناجح"}
+              <bdi>
+                {installed.pending
+                  ? version(installed.pending)
+                  : kind === "apk"
+                    ? "TEST " + release?.apk
+                    : available && release
+                      ? version(release.ui)
+                      : last
+                        ? formatCheck(last)
+                        : "—"}
+              </bdi>
+            </div>
+          </div>
+          {error ? (
+            <p className={s.message}>{error}</p>
+          ) : progress !== undefined ? (
+            <div className={s.track}>
+              <div>
+                <span>نسبة التنزيل</span>
+                <bdi>{progress}%</bdi>
+              </div>
+              <progress value={progress} max={100} />
+            </div>
+          ) : installed.pending ? (
+            <p className={s.message}>
+              الواجهة جاهزة للتشغيل التالي. أغلق التطبيق بالكامل وافتحه عندما تنتهي.
+            </p>
+          ) : available && release ? (
+            <div className={s.notes}>
+              <h3>
+                ما الجديد؟{kind === "interface" && <small>{(release.size / 1048576).toFixed(1)} م.ب</small>}
+              </h3>
+              <p>{release.notes}</p>
+              {kind === "apk" ? (
+                <div className={s.guide}>
+                  <ExternalLink size={18} />
+                  <span>
+                    يفتح زر التنزيل ملف APK في المتصفح. بعد التنزيل افتح الملف من «التنزيلات» ووافق على
+                    التحديث.
+                  </span>
+                </div>
+              ) : (
+                <div className={s.guide}>
+                  <RefreshCw size={17} />
+                  يُطبّق التحديث عند إعادة فتح التطبيق.
+                </div>
+              )}
+            </div>
+          ) : null}
+          {available && release && progress === undefined && (
+            <div className={prompt ? s.choices : "grid"}>
+              <button
+                className={s.primary}
+                disabled={busy}
+                onClick={() => {
+                  if (kind === "interface") void download(release)
+                  else void openApk()
+                }}
+              >
+                {kind === "apk" ? <ExternalLink size={18} /> : <Download size={19} />}
+                {kind === "apk" ? (browserOpened ? "فتح التنزيل مجددًا" : "تنزيل APK") : "تحديث الآن"}
+              </button>
+              {prompt && (
+                <Dialog.Close className={s.later}>
+                  {browserOpened ? (
+                    "إغلاق"
+                  ) : (
+                    <>
+                      <Clock size={16} />
+                      لاحقًا
+                    </>
+                  )}
+                </Dialog.Close>
+              )}
+            </div>
+          )}
+          {prompt && available && !browserOpened && progress === undefined && (
+            <small className={s.tomorrow}>عند اختيار «لاحقًا» سنذكّرك غدًا عند فتح التطبيق.</small>
+          )}
+          {prompt && installed.pending > 0 && <Dialog.Close className={s.primary}>حسنًا</Dialog.Close>}
+          {!prompt && (
+            <>
+              {!installed.pending && progress === undefined && (
+                <button
+                  className={available ? s.secondary : s.primary}
+                  disabled={busy}
+                  onClick={() => void check(installed, false)}
+                >
+                  <RefreshCw size={17} className={checking ? "animate-spin" : ""} />
+                  التحقق من التحديثات
+                </button>
+              )}
+              <button
+                type="button"
+                role="switch"
+                aria-label="التحديث التلقائي"
+                aria-checked={automatic}
+                className={s.preference}
+                onClick={() => {
+                  if (save(autoKey, automatic ? "off" : "on")) setAutomatic(!automatic)
+                  else setError("تعذّر حفظ تفضيل التحديث.")
+                }}
+              >
+                <span>
+                  <strong>التحديث التلقائي</strong>
+                  <small>تنزيل تحديثات الواجهة تلقائيًا دون سؤال</small>
+                </span>
+                <span aria-hidden className={s.toggle} />
+              </button>
+            </>
+          )}
+        </div>
+      </Dialog.Content>
+    </Dialog.Portal>
+  )
   const card = installed && (
     <Dialog.Root>
-      <Dialog.Trigger className={s.summary} aria-label="تحديثات التطبيق">
+      <Dialog.Trigger
+        onClick={() => {
+          setQueued(false)
+          if (remembered) void check(installed, false)
+        }}
+        className={s.summary}
+        aria-label="تحديثات التطبيق"
+      >
         <span className={s.emblem}>
           <RefreshCw size={19} className={busy ? "animate-spin" : ""} />
         </span>
@@ -198,6 +456,8 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
           <small>
             {busy || installed.pending || available || error || kind === "failed" ? (
               title
+            ) : remembered ? (
+              "يوجد تحديث متاح"
             ) : (
               <>
                 إصدار الواجهة <bdi>{version(installed.ui)}</bdi>
@@ -207,123 +467,28 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
         </span>
         <ChevronLeft size={17} aria-hidden />
       </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className={s.backdrop} />
-        <Dialog.Content aria-describedby={undefined} dir="rtl" className={ed.edition + " " + s.panel}>
-          <header className={ed.hero + " " + s.banner}>
-            <div className={s.top}>
-              <Dialog.Title>تحديثات التطبيق</Dialog.Title>
-              <Dialog.Close aria-label="إغلاق التحديثات">
-                <X size={19} />
-              </Dialog.Close>
-            </div>
-            <div className={s.medal} aria-hidden>
-              <Mark className={busy ? "animate-spin" : ""} />
-            </div>
-            <div role="status" className={s.headline}>
-              {title}
-            </div>
-            <p>
-              طمأنينة · <bdi>TEST {installed.apk}</bdi>
-            </p>
-          </header>
-          <div className={s.body}>
-            <div className={s.versions}>
-              <div>
-                الواجهة الحالية<bdi>{version(installed.ui)}</bdi>
-              </div>
-              <div>
-                {installed.pending
-                  ? "الواجهة الجاهزة"
-                  : kind === "apk"
-                    ? "إصدار التطبيق"
-                    : available
-                      ? "الواجهة الجديدة"
-                      : "آخر فحص ناجح"}
-                <bdi>
-                  {installed.pending
-                    ? version(installed.pending)
-                    : kind === "apk"
-                      ? "TEST " + release?.apk
-                      : available && release
-                        ? version(release.ui)
-                        : last
-                          ? formatCheck(last)
-                          : "—"}
-                </bdi>
-              </div>
-            </div>
-            {error ? (
-              <p className={s.message}>{error}</p>
-            ) : progress !== undefined ? (
-              <div className={s.track}>
-                <div>
-                  <span>نسبة التنزيل</span>
-                  <bdi>{progress}%</bdi>
-                </div>
-                <progress value={progress} max={100} />
-              </div>
-            ) : installed.pending ? (
-              <p className={s.message}>
-                الواجهة جاهزة للتشغيل التالي. أغلق التطبيق بالكامل وافتحه عندما تنتهي.
-              </p>
-            ) : available && release ? (
-              <div className={s.notes}>
-                <h3>
-                  ما الجديد؟{kind === "interface" && <small>{(release.size / 1048576).toFixed(1)} م.ب</small>}
-                </h3>
-                <p>{release.notes}</p>
-                {kind === "apk" && <p>يتطلب هذا الإصدار تثبيت ملف APK جديد بموافقتك.</p>}
-              </div>
-            ) : null}
-            {!busy && available && release && !installed.pending && (
-              <button
-                className={s.primary}
-                onClick={() => {
-                  if (kind === "interface") void download(release)
-                  else void bridge.current?.openApk().catch(() => setError("تعذّر فتح صفحة التنزيل."))
-                }}
-              >
-                <Download size={19} />
-                {kind === "apk" ? "تنزيل APK" : "تحديث الآن"}
-              </button>
-            )}
-            {!installed.pending && progress === undefined && (
-              <button
-                className={available ? s.secondary : s.primary}
-                disabled={busy}
-                onClick={() => void check(installed, false)}
-              >
-                <RefreshCw size={17} className={checking ? "animate-spin" : ""} />
-                التحقق من التحديثات
-              </button>
-            )}
-            <button
-              type="button"
-              role="switch"
-              aria-label="التحديث التلقائي"
-              aria-checked={automatic}
-              className={s.preference}
-              onClick={() => {
-                if (save(autoKey, automatic ? "off" : "on")) setAutomatic(!automatic)
-                else setError("تعذّر حفظ تفضيل التحديث.")
-              }}
-            >
-              <span>
-                <strong>التحديث التلقائي</strong>
-                <small>تطبيق الواجهة عند الفتح التالي</small>
-              </span>
-              <span aria-hidden className={s.toggle} />
-            </button>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
+      {!prompt && panel}
     </Dialog.Root>
   )
   return (
     <UpdateCard.Provider value={card}>
       {children}
-      <FloatingToast message={notice} isVisible={!!notice} variant="info" onClose={() => setNotice("")} />
+      {prompt && (
+        <Dialog.Root
+          open
+          onOpenChange={(open) => {
+            if (!open) dismissPrompt()
+          }}
+        >
+          {panel}
+        </Dialog.Root>
+      )}
+      <FloatingToast
+        message={notice}
+        isVisible={!!notice && !prompt}
+        variant="info"
+        onClose={() => setNotice("")}
+      />
     </UpdateCard.Provider>
   )
 }

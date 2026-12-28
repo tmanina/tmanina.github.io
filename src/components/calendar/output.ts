@@ -1,3 +1,4 @@
+import { drawSignature } from "@/lib/tmanina-emblem"
 import { isAndroidTest, reminderPermission } from "@/lib/android-test"
 import { clock, prayers, parts, type Row, type Occasion } from "./dates"
 
@@ -127,7 +128,7 @@ export function pdfPage(jpeg: Uint8Array) {
   add("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n" + start + "\n%%EOF\n")
   return new Blob(pieces, { type: "application/pdf" })
 }
-function sheet(rows: Row[], title: string) {
+function sheet(rows: Row[], title: string, pdf: boolean) {
   const canvas = document.createElement("canvas")
   canvas.width = 1600
   canvas.height = 2264
@@ -141,7 +142,9 @@ function sheet(rows: Row[], title: string) {
   ctx.fillRect(0, 0, 1600, 184)
   ctx.fillStyle = "#eed19b"
   ctx.font = "bold 40px sans-serif"
-  ctx.fillText("طمأنينة   ✦   مواقيت الصلاة", 800, 50)
+  const label = "طمأنينة   ✦   مواقيت الصلاة"
+  if (pdf) ctx.fillText(label, 800, 50)
+  else drawSignature(ctx, 800, 50, 68, label)
   ctx.fillStyle = "white"
   ctx.font = "bold 55px sans-serif"
   ctx.fillText(title, 800, 122)
@@ -167,7 +170,7 @@ function sheet(rows: Row[], title: string) {
   return canvas.toDataURL("image/jpeg", 0.94)
 }
 export async function saveSchedule(rows: Row[], title: string, pdf: boolean, share: boolean) {
-  const data = sheet(rows, title).split(",")[1]
+  const data = sheet(rows, title, pdf).split(",")[1]
   const jpeg = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
   const blob = pdf ? pdfPage(jpeg) : new Blob([jpeg], { type: "image/jpeg" })
   if (isAndroidTest()) {

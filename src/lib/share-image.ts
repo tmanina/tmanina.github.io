@@ -1,3 +1,4 @@
+import { drawSignature } from "@/lib/tmanina-emblem"
 import { colors } from "@/lib/design-tokens"
 
 interface ShareImageOptions {
@@ -183,7 +184,7 @@ export async function shareTextAsImage({
   title,
   text,
   source,
-  footer = "تطبيق طمأنينة",
+  footer = "طمأنينة",
   filename = "tmanina-dua.png",
 }: ShareImageOptions): Promise<"shared" | "downloaded" | "unavailable"> {
   if (typeof document === "undefined") return "unavailable"
@@ -367,13 +368,9 @@ export async function shareTextAsImage({
   // 10. Royal Footer & Branding
   const footerY = height - 145
 
-  // Center star icon
-  drawIslamicStar(context, width / 2, footerY - 32, 11, 5.5, accent)
-
-  // App Name
   context.fillStyle = colors.primary.light
   context.font = '800 32px "Cairo", sans-serif'
-  context.fillText(footer, width / 2, footerY)
+  drawSignature(context, width / 2, footerY - 12, 64, footer)
 
   // Subtitle
   context.fillStyle = colors.secondary.light

@@ -1,10 +1,10 @@
 "use client"
+import { drawSignature } from "@/lib/tmanina-emblem"
 import { createPortal } from "react-dom"
 import { useState } from "react"
 import { Image as Picture, Sparkles, Loader2 } from "lucide-react"
 import { FloatingToast } from "@/components/floating-toast"
 import { isAndroidTest } from "@/lib/android-test"
-import { markPaths } from "@/components/tmanina-mark"
 import { drawCornerFlourish, drawIslamicDivider, wrapCanvasText, downloadBlob } from "@/lib/share-image"
 import s from "./library-edition.module.css"
 
@@ -90,14 +90,10 @@ export async function exportEditionImage({ title, text, source }: ImageData) {
       y += 76
     }
   }
-  ctx.fillStyle = "#155345"
+  ctx.fillStyle = "#13537a"
   ctx.font = "bold 54px sans-serif"
   ctx.textAlign = "right"
-  const right = (1440 + ctx.measureText("طمأنينة").width + 98) / 2
-  ctx.fillText("طمأنينة", right - 98, h - 141)
-  ctx.translate(right - 72, h - 177)
-  ctx.scale(1.5, 1.5)
-  for (const path of markPaths) ctx.fill(new Path2D(path), "evenodd")
+  drawSignature(ctx, 720, h - 141, 104)
   if (isAndroidTest()) {
     const native = window as unknown as {
       Capacitor: { Plugins: { CalendarFiles: { write: (o: object) => Promise<void> } } }

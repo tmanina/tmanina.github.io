@@ -1,4 +1,4 @@
-import { markPaths } from "@/components/tmanina-mark"
+import { drawSignature } from "@/lib/tmanina-emblem"
 import { downloadBlob, drawCornerFlourish, drawIslamicDivider } from "@/lib/share-image"
 import { surahNames, toArabicNumeral } from "./utils"
 import type { Word } from "./types"
@@ -88,16 +88,9 @@ export function renderVerseImageBlob(
     y += 12
   }
 
-  const base = height - 140
-  ctx.fillStyle = jade
+  ctx.fillStyle = "#13537a"
   ctx.font = "bold 54px sans-serif"
-  const name = "طمأنينة"
-  const labelWidth = ctx.measureText(name).width
-  const right = (width + labelWidth + 98) / 2
-  ctx.fillText(name, right - 98, base)
-  ctx.translate(right - 72, base - 36)
-  ctx.scale(1.5, 1.5)
-  for (const path of markPaths) ctx.fill(new Path2D(path), "evenodd")
+  drawSignature(ctx, width / 2, height - 140, 104)
 
   const filename = `tmanina-${page}-${groups[0].chapter}-${groups[0].first}.png`
   return new Promise<{ blob: Blob; filename: string }>((resolve, reject) => {

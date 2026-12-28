@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { TmaninaMark } from "@/components/tmanina-mark"
+import { emblemPath, emblemSize } from "@/lib/tmanina-emblem"
 import { Sun, Moon, Bell } from "lucide-react"
 import { Today } from "@/components/today"
 import { cn } from "@/lib/utils"
@@ -134,7 +134,9 @@ export function Header({ activeTab, sectionId, navigate }: HeaderProps) {
       >
         <div className="relative flex items-center justify-between h-16 px-3 sm:px-4 max-w-5xl mx-auto">
           <button type="button" onClick={() => navigate("home")} className="flex items-center gap-2 text-right" aria-label="طمأنينة - الرئيسية">
-            <TmaninaMark className={cn("text-[hsl(var(--primary))]", title ? "size-8" : "size-9 sm:size-10")} />
+            <svg aria-hidden="true" viewBox={`0 0 ${emblemSize} ${emblemSize}`} className={cn("shrink-0 text-[#14537b] dark:text-[#ebcf95]", title ? "size-8" : "size-10")}>
+              <path fill="currentColor" fillRule="evenodd" d={emblemPath} />
+            </svg>
             {!title && <span className="flex flex-col">
               <span className="text-3xl font-bold leading-none text-foreground" style={{ fontFamily: "var(--font-amiri), serif" }}>
                 طمأنينة

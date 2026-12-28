@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { InterfaceUpdateCard, InterfaceUpdates, updateKind } from "./interface-updates"
+import { InterfaceUpdateCard, InterfaceUpdates, needsDailyCheck, updateKind } from "./interface-updates"
 import { dhikrFeedback } from "@/lib/dhikr-feedback"
 
 const current = { ui: 1700, apk: 17, failed: 0, pending: 0, progress: -1 }
@@ -8,6 +8,7 @@ const release = { ui: 1701, minimum: 17, apk: 17, size: 2048, notes: "تحديث
 
 function setup() {
   const api = {
+    openApk: vi.fn().mockResolvedValue(undefined),
     ready: vi.fn().mockResolvedValue(current),
     check: vi.fn().mockResolvedValue(release),
     download: vi.fn().mockResolvedValue({ ...current, pending: 1701 }),
@@ -21,6 +22,7 @@ function setup() {
   return api
 }
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   delete document.documentElement.dataset.pushEnv
   localStorage.clear()
@@ -37,6 +39,7 @@ describe("Android TEST", () => {
 
   it("automatically stages a compatible release and waits for the next launch", async () => {
     const api = setup()
+    localStorage.setItem("test-interface-auto-v1", "on")
     render(
       <InterfaceUpdates>
         <InterfaceUpdateCard />
@@ -67,6 +70,79 @@ describe("Android TEST", () => {
     expect(api.download).not.toHaveBeenCalled()
     fireEvent.click(download)
     await screen.findByText(/جاهزة للتشغيل التالي/)
+  })
+
+  it("checks again on a new local day even if less than 24 hours elapsed", () => {
+    const evening = new Date(2026, 11, 31, 23, 55).getTime()
+    expect(needsDailyCheck(evening, new Date(2026, 11, 31, 23, 59))).toBe(false)
+    expect(needsDailyCheck(evening, new Date(2027, 0, 1, 0, 1))).toBe(true)
+  })
+
+  it("defers until tomorrow, keeps the menu available and prompts on resume", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date(2026, 11, 27, 22))
+    const api = setup()
+    const view = (
+      <InterfaceUpdates>
+        <InterfaceUpdateCard />
+      </InterfaceUpdates>
+    )
+    const first = render(view)
+    fireEvent.click(await screen.findByRole("button", { name: "لاحقًا" }))
+    expect(api.download).not.toHaveBeenCalled()
+    first.unmount()
+    render(view)
+    await screen.findByText("يوجد تحديث متاح")
+    expect(api.check).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole("dialog")).toBeNull()
+    vi.setSystemTime(new Date(2026, 11, 28, 7))
+    fireEvent(document, new Event("visibilitychange"))
+    fireEvent(document, new Event("visibilitychange"))
+    fireEvent.click(await screen.findByRole("button", { name: "تحديث الآن" }))
+    expect(api.check).toHaveBeenCalledTimes(2)
+    expect(api.download).toHaveBeenCalledWith({ ui: 1701 })
+    await screen.findByText(/جاهزة للتشغيل التالي/)
+  })
+
+  it("waits for the opening dialog and opens APK in the browser only on demand", async () => {
+    const api = setup()
+    localStorage.setItem("test-interface-auto-v1", "on")
+    api.check.mockResolvedValue({ ...release, apk: 18, minimum: 18, ui: 1800, size: 0 })
+    const blocker = document.createElement("dialog")
+    blocker.setAttribute("open", "")
+    document.body.appendChild(blocker)
+    try {
+      await act(async () => {
+        render(
+          <InterfaceUpdates>
+            <InterfaceUpdateCard />
+          </InterfaceUpdates>,
+        )
+      })
+      expect(screen.queryByText("تنزيل APK")).toBeNull()
+    } finally {
+      blocker.remove()
+    }
+    const button = await screen.findByText("تنزيل APK")
+    expect(api.openApk).not.toHaveBeenCalled()
+    fireEvent.click(button)
+    await screen.findByText("أكمل التثبيت من التنزيلات")
+    expect(api.openApk).toHaveBeenCalledTimes(1)
+    expect(api.download).not.toHaveBeenCalled()
+  })
+
+  it("keeps the daily prompt available after an offline check", async () => {
+    const api = setup()
+    api.check.mockRejectedValueOnce(new Error("offline"))
+    render(
+      <InterfaceUpdates>
+        <InterfaceUpdateCard />
+      </InterfaceUpdates>,
+    )
+    await screen.findByText("تعذّر التحديث")
+    expect(localStorage.getItem("test-interface-check-v1")).toBeNull()
+    fireEvent(window, new Event("online"))
+    await screen.findByText("يوجد تحديث جديد")
   })
 
   it("uses native feedback and respects the vibration setting", () => {

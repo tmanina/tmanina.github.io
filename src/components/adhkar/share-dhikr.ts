@@ -1,4 +1,4 @@
-import { markPaths } from "@/components/tmanina-mark"
+import { drawSignature } from "@/lib/tmanina-emblem"
 import { drawIslamicDivider, shareCanvas, wrapCanvasText } from "@/lib/share-image"
 import { landscape } from "./landscape"
 import type { AdhkarItem } from "./types"
@@ -89,9 +89,6 @@ export async function shareDhikr(title: string, item: AdhkarItem, night: boolean
     ctx.strokeRect(24, 24, 1032, height - 48)
     ctx.font = `800 43px ${cairo}, sans-serif`
     ctx.fillStyle = accent
-    ctx.fillText("طمأنينة", 498, height - 88)
-    ctx.translate(598, height - 124)
-    ctx.scale(1.42, 1.42)
-    for (const path of markPaths) ctx.fill(new Path2D(path), "evenodd")
+    drawSignature(ctx, 540, height - 88, 84)
     return shareCanvas(canvas, title, `${prefix}-share.png`)
 }

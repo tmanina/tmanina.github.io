@@ -1,8 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { shareTextAsImage } from "./share-image"
 
 describe("shareTextAsImage Luxury Islamic Design", () => {
+  afterEach(() => { vi.unstubAllGlobals() })
   beforeEach(() => {
+    vi.stubGlobal("Path2D", class Path2D {})
     vi.restoreAllMocks()
     if (typeof URL.createObjectURL === "undefined") {
       URL.createObjectURL = vi.fn().mockReturnValue("blob:mock-url")
@@ -43,6 +45,8 @@ describe("shareTextAsImage Luxury Islamic Design", () => {
       fill: vi.fn(),
       save: vi.fn(),
       restore: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
     }
 
     const mockCanvas = {
@@ -71,7 +75,8 @@ describe("shareTextAsImage Luxury Islamic Design", () => {
     expect(mockContext.fillRect).toHaveBeenCalledWith(0, 0, 1080, 1350)
     expect(mockContext.createRadialGradient).not.toHaveBeenCalled()
     expect(mockContext.createLinearGradient).not.toHaveBeenCalled()
-    expect(mockContext.fillText).toHaveBeenCalled()
+    expect(mockContext.fillText).toHaveBeenCalledWith("طمأنينة", expect.any(Number), expect.any(Number))
+    expect(mockContext.fill).toHaveBeenCalledWith(expect.any(Path2D), "evenodd")
   })
 
   it("calls navigator.share when available and supported", async () => {
@@ -100,6 +105,8 @@ describe("shareTextAsImage Luxury Islamic Design", () => {
       fill: vi.fn(),
       save: vi.fn(),
       restore: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
     }
 
     const mockCanvas = {

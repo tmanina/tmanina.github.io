@@ -240,3 +240,44 @@
     padding-bottom: 15px;
   }
 }
+.guide {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 15px;
+  background: var(--parchment);
+  color: var(--gilt);
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.8;
+}
+.guide svg {
+  flex: none;
+  margin-top: 4px;
+}
+.choices {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 10px;
+}
+.later {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+  font-weight: bold;
+  font-size: 16px;
+}
+.tomorrow {
+  font-size: 14px;
+  text-align: center;
+  line-height: 1.65;
+  color: hsl(var(--muted-foreground));
+}
+.panel .notes p {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
