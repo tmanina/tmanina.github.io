@@ -21,4 +21,9 @@ for (const file of [
   "fonts/KFGQPC-Hafs.otf", "fonts/qcf/mushaf-woff2/QCF_BSML.woff2",
   "data/bukhari.json", "data/bukhari-preview.json", "data/sharh.json",
   "books/cover-2348.jpg", "books/cover-9260.jpg",
-]) cpSync("../out/" + file, "dist/" + file, { recursive: true })
+]) cpSync("../out/" + file, "dist/" + file, {
+  recursive: true,
+  // Never distribute development chunks left behind by a concurrent dev server.
+  filter: source => !/[/\\]static[/\\](development|webpack)$/.test(source)
+    && !/[/\\]chunks[/\\](webpack|app[/\\](layout|page))\.js$/.test(source),
+})

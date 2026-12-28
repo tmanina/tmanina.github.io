@@ -1,7 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { Download, RefreshCw } from "lucide-react"
+import * as Dialog from "@radix-ui/react-dialog"
+import ed from "./library-edition.module.css"
+import s from "./interface-updates.module.css"
+import { TmaninaMark } from "@/components/tmanina-mark"
+import { Download, RefreshCw, ChevronLeft, Check, CircleAlert, X } from "lucide-react"
 import { FloatingToast } from "@/components/floating-toast"
 import { isAndroidTest } from "@/lib/android-test"
 
@@ -37,6 +41,13 @@ function save(key: string, value: string) {
   } catch {
     return false
   }
+}
+
+function formatCheck(time: number) {
+  const date = new Date(time)
+  return date.toDateString() === new Date().toDateString()
+    ? "اليوم " + date.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" })
+    : date.toLocaleDateString("ar-EG", { day: "numeric", month: "short" })
 }
 
 function version(ui: number) {
@@ -148,94 +159,166 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
 
   const kind = installed && release ? updateKind(installed, release) : undefined
   const busy = checking || progress !== undefined
+  const available = kind === "interface" || kind === "apk"
+  const title = error
+    ? "تعذّر التحديث"
+    : progress !== undefined
+      ? "جارٍ تنزيل الواجهة"
+      : installed?.pending
+        ? "التحديث جاهز"
+        : checking
+          ? "جارٍ التحقق…"
+          : kind === "current"
+            ? "لديك أحدث إصدار"
+            : kind === "failed"
+              ? "استعدنا النسخة السابقة"
+              : kind === "apk"
+                ? "تحديث أندرويد متاح"
+                : kind === "interface"
+                  ? "تحديث الواجهة متاح"
+                  : "جاهز للتحقّق"
+  const Mark =
+    error || kind === "failed"
+      ? CircleAlert
+      : busy
+        ? RefreshCw
+        : installed?.pending || kind === "current"
+          ? Check
+          : available
+            ? Download
+            : TmaninaMark
   const card = installed && (
-    <section
-      aria-label="تحديثات التطبيق"
-      className="mb-3 space-y-2 rounded-2xl border border-border bg-[var(--tint)] p-3 text-xs leading-5"
-    >
-      <h3 className="flex items-center gap-2 text-sm font-bold">
-        <RefreshCw size={16} className={busy ? "animate-spin" : ""} />
-        تحديثات التطبيق
-      </h3>
-      <p>
-        أندرويد <bdi>TEST {installed.apk}</bdi> · الواجهة <bdi>{version(installed.ui)}</bdi>
-      </p>
-      <div role="status">
-        {error ||
-          (progress !== undefined ? (
-            <>
-              <p>تنزيل التحديث · {progress}%</p>
-              <progress className="w-full" value={progress} max="100" />
-            </>
-          ) : installed.pending ? (
-            <>
-              الواجهة <bdi>{version(installed.pending)}</bdi> جاهزة للتشغيل التالي.
-            </>
-          ) : checking ? (
-            "جارٍ التحقق…"
-          ) : kind === "current" ? (
-            "لديك أحدث إصدار."
-          ) : kind === "failed" ? (
-            "تعذّر تشغيل التحديث. عدنا إلى النسخة السليمة."
-          ) : (
-            release && (
+    <Dialog.Root>
+      <Dialog.Trigger className={s.summary} aria-label="تحديثات التطبيق">
+        <span className={s.emblem}>
+          <RefreshCw size={19} className={busy ? "animate-spin" : ""} />
+        </span>
+        <span>
+          <strong>تحديثات التطبيق</strong>
+          <small>
+            {busy || installed.pending || available || error || kind === "failed" ? (
+              title
+            ) : (
               <>
-                <b>
-                  {kind === "apk" ? "يتطلب تحديث التطبيق" : "تحديث الواجهة"} ·{" "}
-                  <bdi>{kind === "apk" ? "TEST " + release.apk : version(release.ui)}</bdi>
-                </b>
-                <p>{release.notes}</p>
+                إصدار الواجهة <bdi>{version(installed.ui)}</bdi>
               </>
-            )
-          ))}
-      </div>
-      {!busy && release && !installed.pending && (kind === "interface" || kind === "apk") && (
-        <button
-          type="button"
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--action)] text-white font-bold"
-          onClick={() => {
-            if (kind === "interface") void download(release)
-            else void bridge.current?.openApk().catch(() => setError("تعذّر فتح صفحة التنزيل."))
-          }}
-        >
-          <Download size={16} />
-          {kind === "apk" ? "تنزيل APK" : "تحديث الآن · " + (release.size / 1048576).toFixed(1) + " م.ب"}
-        </button>
-      )}
-      {!installed.pending && (
-        <button
-          type="button"
-          disabled={busy}
-          className="w-full min-h-11 rounded-xl bg-card text-sm font-bold disabled:opacity-60"
-          onClick={() => void check(installed, false)}
-        >
-          التحقق من التحديثات
-        </button>
-      )}
-      <label className="flex min-h-9 items-center gap-2 font-bold">
-        <input
-          type="checkbox"
-          className="size-4 accent-[var(--action)]"
-          checked={automatic}
-          onChange={(e) => {
-            if (save(autoKey, e.target.checked ? "on" : "off")) setAutomatic(e.target.checked)
-            else setError("تعذّر حفظ تفضيل التحديث.")
-          }}
-        />
-        تنزيل تحديثات الواجهة تلقائيًا
-      </label>
-      {last > 0 && (
-        <p className="text-muted-foreground">
-          آخر فحص ناجح ·{" "}
-          {new Date(last).toLocaleString("ar-EG", {
-            day: "numeric",
-            month: "short",
-            hour: "numeric",
-            minute: "2-digit",
-          })}
-        </p>
-      )}
-    </section>
+            )}
+          </small>
+        </span>
+        <ChevronLeft size={17} aria-hidden />
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className={s.backdrop} />
+        <Dialog.Content aria-describedby={undefined} dir="rtl" className={ed.edition + " " + s.panel}>
+          <header className={ed.hero + " " + s.banner}>
+            <div className={s.top}>
+              <Dialog.Title>تحديثات التطبيق</Dialog.Title>
+              <Dialog.Close aria-label="إغلاق التحديثات">
+                <X size={19} />
+              </Dialog.Close>
+            </div>
+            <div className={s.medal} aria-hidden>
+              <Mark className={busy ? "animate-spin" : ""} />
+            </div>
+            <div role="status" className={s.headline}>
+              {title}
+            </div>
+            <p>
+              طمأنينة · <bdi>TEST {installed.apk}</bdi>
+            </p>
+          </header>
+          <div className={s.body}>
+            <div className={s.versions}>
+              <div>
+                الواجهة الحالية<bdi>{version(installed.ui)}</bdi>
+              </div>
+              <div>
+                {installed.pending
+                  ? "الواجهة الجاهزة"
+                  : kind === "apk"
+                    ? "إصدار التطبيق"
+                    : available
+                      ? "الواجهة الجديدة"
+                      : "آخر فحص ناجح"}
+                <bdi>
+                  {installed.pending
+                    ? version(installed.pending)
+                    : kind === "apk"
+                      ? "TEST " + release?.apk
+                      : available && release
+                        ? version(release.ui)
+                        : last
+                          ? formatCheck(last)
+                          : "—"}
+                </bdi>
+              </div>
+            </div>
+            {error ? (
+              <p className={s.message}>{error}</p>
+            ) : progress !== undefined ? (
+              <div className={s.track}>
+                <div>
+                  <span>نسبة التنزيل</span>
+                  <bdi>{progress}%</bdi>
+                </div>
+                <progress value={progress} max={100} />
+              </div>
+            ) : installed.pending ? (
+              <p className={s.message}>
+                الواجهة جاهزة للتشغيل التالي. أغلق التطبيق بالكامل وافتحه عندما تنتهي.
+              </p>
+            ) : available && release ? (
+              <div className={s.notes}>
+                <h3>
+                  ما الجديد؟{kind === "interface" && <small>{(release.size / 1048576).toFixed(1)} م.ب</small>}
+                </h3>
+                <p>{release.notes}</p>
+                {kind === "apk" && <p>يتطلب هذا الإصدار تثبيت ملف APK جديد بموافقتك.</p>}
+              </div>
+            ) : null}
+            {!busy && available && release && !installed.pending && (
+              <button
+                className={s.primary}
+                onClick={() => {
+                  if (kind === "interface") void download(release)
+                  else void bridge.current?.openApk().catch(() => setError("تعذّر فتح صفحة التنزيل."))
+                }}
+              >
+                <Download size={19} />
+                {kind === "apk" ? "تنزيل APK" : "تحديث الآن"}
+              </button>
+            )}
+            {!installed.pending && progress === undefined && (
+              <button
+                className={available ? s.secondary : s.primary}
+                disabled={busy}
+                onClick={() => void check(installed, false)}
+              >
+                <RefreshCw size={17} className={checking ? "animate-spin" : ""} />
+                التحقق من التحديثات
+              </button>
+            )}
+            <button
+              type="button"
+              role="switch"
+              aria-label="التحديث التلقائي"
+              aria-checked={automatic}
+              className={s.preference}
+              onClick={() => {
+                if (save(autoKey, automatic ? "off" : "on")) setAutomatic(!automatic)
+                else setError("تعذّر حفظ تفضيل التحديث.")
+              }}
+            >
+              <span>
+                <strong>التحديث التلقائي</strong>
+                <small>تطبيق الواجهة عند الفتح التالي</small>
+              </span>
+              <span aria-hidden className={s.toggle} />
+            </button>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   )
   return (
     <UpdateCard.Provider value={card}>

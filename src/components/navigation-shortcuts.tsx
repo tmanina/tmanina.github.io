@@ -215,7 +215,7 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
         className="inset-y-auto flex flex-col gap-0 left-3 top-14 h-auto max-h-[calc(100dvh-9.5rem-env(safe-area-inset-bottom,0px))] w-[68vw] min-w-[238px] max-w-[320px] overflow-hidden rounded-[18px] border border-border bg-[hsl(var(--card))] p-0 shadow-2xl sm:max-w-[320px] lg:left-[calc(50%_-_31rem)] dark:bg-black"
       >
         <div className="flex min-h-[50px] shrink-0 items-center justify-between gap-1 border-b border-border bg-background pe-9 ps-3 dark:bg-[#141414]">
-          <SheetTitle className="text-[15px] font-bold max-[379px]:text-[13px]">القائمة السريعة</SheetTitle>
+          <SheetTitle className="text-[15px] font-bold max-[379px]:text-[12px] whitespace-nowrap">القائمة السريعة</SheetTitle>
           <button type="button" onClick={toggle} aria-label={dark ? "تبديل إلى الوضع النهاري" : "تبديل إلى الوضع الليلي"}
             className="flex items-center gap-1.5 rounded-xl border border-border bg-[var(--tint)] px-1.5 py-1 text-xs font-bold dark:bg-[#292929]">
             <span className="flex items-center gap-1 rounded-lg bg-card px-1.5 py-1">

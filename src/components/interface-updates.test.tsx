@@ -42,6 +42,7 @@ describe("Android TEST", () => {
         <InterfaceUpdateCard />
       </InterfaceUpdates>,
     )
+    fireEvent.click(await screen.findByRole("button", { name: "تحديثات التطبيق" }))
     await screen.findByText(/جاهزة للتشغيل التالي/)
     expect(api.download).toHaveBeenCalledWith({ ui: 1701 })
   })
@@ -55,6 +56,7 @@ describe("Android TEST", () => {
         <InterfaceUpdateCard />
       </InterfaceUpdates>,
     )
+    fireEvent.click(await screen.findByRole("button", { name: "تحديثات التطبيق" }))
     const check = await screen.findByText("التحقق من التحديثات")
     expect(api.check).not.toHaveBeenCalled()
     api.check.mockRejectedValueOnce(new Error("offline"))
