@@ -613,3 +613,75 @@
     max-height: 72vh;
   }
 }
+
+.root {
+  font-family: var(--font-amiri), serif;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.root .tabs button,
+.root .segment button,
+.root .chips button,
+.root .exports button,
+.root .line button,
+.root .tools button,
+.root .hint,
+.root .note,
+.root .tag,
+.root .cards aside,
+.root .city,
+.root .month p,
+.root .grid span {
+  font-size: 16px;
+}
+.root .cards h3 {
+  font-size: 22px;
+  color: var(--blue);
+}
+.root .cards article > b,
+.root .cards aside {
+  color: var(--gold);
+}
+.root .cards small,
+.root .source,
+.root .key,
+.root .feature p {
+  font-size: 15px;
+}
+.root .grid button,
+.root .table td,
+.root .convert select,
+.root .convert input {
+  font-family: var(--font-cairo), sans-serif;
+}
+.root .table th {
+  font-size: 16px;
+}
+.root .tag[data-category="3"] {
+  color: #583090;
+  background: #f0eaff;
+}
+.root .tag[data-category="2"] {
+  color: #116859;
+  background: #ddf6ec;
+}
+.root .tag[data-category="4"] {
+  color: #953b5b;
+  background: #ffedf4;
+}
+.root .cards article .line {
+  flex-wrap: wrap;
+}
+.root .grid button {
+  font-size: 16px;
+}
+.root .grid button small {
+  font-size: 12px;
+}
+@media (max-width: 360px) {
+  .root .tabs button,
+  .root .exports button,
+  .root .hint {
+    font-size: 15px;
+  }
+}

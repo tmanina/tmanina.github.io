@@ -96,6 +96,11 @@ export class AndroidAudio extends EventTarget {
   set playbackRate(rate: number) { this.rate = rate; this.command("rate", { rate }) }
   load() { /* ExoPlayer prepares the URL when play is requested. */ }
   removeAttribute(name: string) { if (name === "src") this.src = "" }
+  private deadline = 0
+  setSleepDeadline(sleepAt: number) {
+    this.deadline = sleepAt
+    this.command("sleep", { sleepAt })
+  }
   pause() { this.command("pause") }
   async play() {
     const api = listeningBridge()
@@ -104,7 +109,7 @@ export class AndroidAudio extends EventTarget {
     if (!this.owner) this.owner = Date.now() + "-" + (++counter)
     this.error = this.ended = this.started = false
     await api.control({ action: "play", owner: this.owner, url: this.source, ...this.metadata(this.source),
-      volume: this.level, rate: this.rate })
+      volume: this.level, rate: this.rate, ...(this.deadline ? { sleepAt: this.deadline } : {}) })
   }
   detach() { this.handle?.remove(); this.handle = undefined }
 }

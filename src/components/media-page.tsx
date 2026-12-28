@@ -14,7 +14,6 @@ import dynamic from "next/dynamic"
 import { useRouter, useSearchParams } from "next/navigation"
 
 // Lazy-loaded media components
-const AudioQuran = dynamic(() => import("./audio-quran").then(m => m.AudioQuran), { loading: () => <div className="text-center py-12"><div className="w-10 h-10 border-4 border-border border-t-[hsl(var(--primary))] rounded-full animate-spin mx-auto mb-4" /><p className="text-muted-foreground text-sm">جاري التحميل...</p></div> })
 const HadithLibrary = dynamic(() => import("./hadith-library").then(m => m.HadithLibrary), { loading: LoadingSpinner })
 // const DorarHadithSearch = dynamic(() => import("./hadith-library").then(m => m.DorarHadithSearch), { loading: LoadingSpinner })
 const RuqyahPlayer = dynamic(() => import("./ruqyah-player").then(m => m.RuqyahPlayer), { loading: LoadingSpinner })
@@ -314,10 +313,6 @@ export function MediaPage() {
 
                     {activeSection === 'ruqyah' && (
                         <RuqyahPlayer onBack={() => handleSectionChange(null)} />
-                    )}
-
-                    {activeSection === 'audio' && (
-                        <AudioQuran onBack={() => handleSectionChange(null)} />
                     )}
 
                     {activeSection === 'quran' && (

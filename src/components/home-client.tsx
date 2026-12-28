@@ -23,6 +23,7 @@ const PrayerTimes = dynamic(() => import("@/components/prayer-times").then(m => 
 const QiblaCompass = dynamic(() => import("@/components/qibla-compass").then(m => m.QiblaCompass), { loading: L })
 const About = dynamic(() => import("@/components/about").then(m => m.About), { loading: L })
 const SharePage = dynamic(() => import("@/components/share-page").then(m => m.SharePage), { loading: L })
+const AudioQuran = dynamic(() => import("@/components/audio-quran").then(m => m.AudioQuran), { loading: L })
 const MediaPage = dynamic(() => import("@/components/media-page").then(m => m.MediaPage), { loading: L })
 const MiniRadioPlayer = dynamic(() => import("@/components/mini-radio-player").then(m => m.MiniRadioPlayer), { loading: L })
 const QuranCompletionPlan = dynamic(() => import("@/components/quran-completion-plan").then(m => m.QuranCompletionPlan), { loading: L })
@@ -50,8 +51,10 @@ export function HomeClient() {
   const [moreOpen, setMoreOpen] = React.useState(false)
   const [target, setTarget] = React.useState<"reminders" | "hadith-search" | null>(null)
   const currentTab = moreOpen ? "more" : activeTab
-  const compact = moreOpen || activeTab === "calendar" || (activeTab === "adhkar-list" && !sectionId) || activeTab === "qibla" ||
-    (activeTab === "media" && sectionId === "live")
+  const [hasTrack, setHasTrack] = React.useState(false)
+  const audioPage = activeTab === "media" && sectionId === "audio"
+  const compact = hasTrack || moreOpen || activeTab === "calendar" || (activeTab === "adhkar-list" && !sectionId) || activeTab === "qibla" ||
+    (activeTab === "media" && (sectionId === "live" || sectionId === "audio"))
   const [showLibraryBadge, setShowLibraryBadge] = React.useState(false)
   React.useEffect(() => {
     const key = 'libraryUpdatesBadge_v2'
@@ -233,7 +236,7 @@ export function HomeClient() {
         }}>
           <RadioProvider>
           <MiniRadioPlayer hideWhenIdle={compact} />
-          <NowListening />
+          {!hasTrack && <NowListening />}
           {activeTab !== "calendar" && <BottomNav onInstall={install.phase === "standalone" ? undefined : () => { setInstallFromMenu(true); install.show() }}
             installLabel={install.phase === "installed" ? "فتح التطبيق" : install.phase === "installing" ? "جاري التثبيت…" : "تثبيت التطبيق"}
             activeTab={currentTab} onTabChange={setActiveTab} hasLibraryBadge={showLibraryBadge} />}
@@ -336,7 +339,11 @@ export function HomeClient() {
               </div>
             )}
 
-            {activeTab === "media" && (
+            {(audioPage || hasTrack) && (
+              <AudioQuran visible={audioPage && !moreOpen} onTrack={setHasTrack}
+                onOpen={() => setActiveTab("media","audio")} onBack={() => setActiveTab("media")} />
+            )}
+            {activeTab === "media" && !audioPage && (
               <div className="animate-fade-in">
                 <MediaPage />
               </div>

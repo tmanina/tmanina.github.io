@@ -88,6 +88,7 @@ public final class Listening extends Plugin implements Player.Listener {
             } else if (player.getPlaybackState() == Player.STATE_ENDED || call.getBoolean("live", false)) {
                 player.seekToDefaultPosition();
             }
+            if (!mine || call.getData().has("sleepAt")) ListeningService.sleepAt(owner, call.getData().optLong("sleepAt", 0L));
             player.setVolume(call.getFloat("volume", 1f));
             player.setPlaybackSpeed(call.getFloat("rate", 1f));
             player.prepare();
@@ -100,7 +101,8 @@ public final class Listening extends Plugin implements Player.Listener {
                     player.play();
                     break;
                 case "pause": player.pause(); break;
-                case "stop": player.stop(); player.clearMediaItems(); break;
+                case "sleep": ListeningService.sleepAt(owner, call.getData().optLong("sleepAt", 0L)); break;
+                case "stop": ListeningService.sleepAt(owner, 0L); player.stop(); player.clearMediaItems(); break;
                 case "seek": player.seekTo(call.getData().optLong("position", 0L)); break;
                 case "volume": player.setVolume(call.getFloat("volume", 1f)); break;
                 case "rate": player.setPlaybackSpeed(call.getFloat("rate", 1f)); break;

@@ -62,7 +62,7 @@ export function formatTime(seconds: number): string {
  * Get the list of surah IDs from a moshaf's surah_list string.
  */
 export function getSurahList(moshaf: Moshaf): number[] {
-    return moshaf.surah_list.split(",").map(Number)
+    return [...new Set(moshaf.surah_list.split(",").map(Number).filter(id => Number.isInteger(id) && id >= 1 && id <= 114))]
 }
 
 /**
@@ -76,5 +76,30 @@ export function formatSurahId(surahId: number): string {
  * Build the audio URL for a specific surah from a moshaf server.
  */
 export function buildAudioUrl(server: string, surahId: number): string {
-    return `${server}${formatSurahId(surahId)}.mp3`
+    return `${server}${server.startsWith("https://cdn.islamic.network/") ? surahId : formatSurahId(surahId)}.mp3`
+}
+
+// Stable negative ids keep the two catalogs' favorites independent.
+// Verified full-surah editions (not verse-by-verse or translation streams).
+const additions: Record<string, number> = {
+  "ar.ahmadsulaiman": -1, "ar.hamadsinan": -2, "ar.azizalili": -3,
+  "ar.ilhantok": -4, "ar.mohamedhassan": -5, "ar.muhammadanwarshahat": -6,
+  "ar.muhammadsulaimanpatel": -7, "ar.shahriarparhizgar": -8,
+}
+export function mergeEditions(primary: Reciter[], editions: unknown): Reciter[] {
+  const result = [...primary]
+  if (!Array.isArray(editions)) return result
+  const key = (s:string) => s.normalize("NFKD").replace(/[\s\u064b-\u065fـ]/g,"").replace(/ی/g,"ي").replace(/ک/g,"ك")
+  const names = new Set(primary.map(r=>key(r.name)))
+  for (const entry of editions) {
+    const id = additions[entry?.identifier]
+    if (!Number.isInteger(id) || entry.type !== "surahbysurah" || entry.format !== "audio" ||
+        entry.language !== "ar" || typeof entry.name !== "string" || !entry.name.trim() ||
+        names.has(key(entry.name)) || result.some(r=>r.id===id)) continue
+    names.add(key(entry.name))
+    result.push({id, name:entry.name,moshaf:[{id,name:"تلاوة · AlQuran Cloud",
+      server:"https://cdn.islamic.network/quran/audio-surah/128/"+entry.identifier+"/",
+      surah_total:114,surah_list:Array.from({length:114},(_,i)=>i+1).join(",")}]})
+  }
+  return result
 }

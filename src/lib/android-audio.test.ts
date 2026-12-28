@@ -51,3 +51,18 @@ describe("TEST native audio", () => {
     expect(control.mock.calls[1][0]).toMatchObject({action:"stop"})
   })
 })
+
+it("keeps the same sleep deadline over track changes and clears it when cancelled", async () => {
+  const { audio, control } = setup()
+  await audio.play()
+  const deadline = Date.now() + 60000
+  audio.setSleepDeadline(deadline)
+  expect(control.mock.calls[1][0]).toMatchObject({action:"sleep", sleepAt:deadline})
+  audio.src = "https://example.invalid/two"
+  await audio.play()
+  expect(control.mock.calls[2][0]).toMatchObject({action:"play", sleepAt:deadline})
+  audio.setSleepDeadline(0)
+  expect(control.mock.calls[3][0]).toMatchObject({action:"sleep", sleepAt:0})
+  await audio.play()
+  expect(control.mock.calls[4][0]).not.toHaveProperty("sleepAt")
+})

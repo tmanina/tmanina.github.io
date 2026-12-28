@@ -13,6 +13,22 @@ import androidx.media3.session.MediaSessionService;
 @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public final class ListeningService extends MediaSessionService {
     private MediaSession session;
+    // Same-process controller and service run on the main looper. Keep the timer
+    // with playback so it survives a suspended WebView or a dismissed activity.
+    private static ListeningService running;
+    private final android.os.Handler timer = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    static void sleepAt(String owner, long deadline) {
+        ListeningService service = running;
+        if (service == null) return;
+        service.timer.removeCallbacksAndMessages(null);
+        if (deadline <= 0) return;
+        service.timer.postDelayed(() -> {
+            Player player = service.session.getPlayer();
+            androidx.media3.common.MediaItem item = player.getCurrentMediaItem();
+            if (item != null && owner.equals(item.mediaId)) player.pause();
+        }, Math.max(0L, deadline - System.currentTimeMillis()));
+    }
 
     @Override public void onCreate() {
         super.onCreate();
@@ -25,6 +41,7 @@ public final class ListeningService extends MediaSessionService {
                 new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         session = new MediaSession.Builder(this, player).setSessionActivity(open).build();
+        running = this;
         DefaultMediaNotificationProvider notifications = new DefaultMediaNotificationProvider.Builder(this)
                 .setNotificationId(926).build();
         notifications.setSmallIcon(R.drawable.ic_listening);
@@ -43,6 +60,8 @@ public final class ListeningService extends MediaSessionService {
     }
 
     @Override public void onDestroy() {
+        running = null;
+        timer.removeCallbacksAndMessages(null);
         if (session != null) {
             session.getPlayer().release();
             session.release();

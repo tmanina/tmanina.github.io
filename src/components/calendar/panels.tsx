@@ -131,7 +131,7 @@ export function Occasions({
         {list.map((e) => (
           <article key={e.n + e.title}>
             <div className={s.line}>
-              <span className={s.tag}>{groups[e.group]}</span>
+              <span data-category={e.group} className={s.tag}>{groups[e.group]}</span>
               {[2, 3].includes(e.group) && <small>صيام مستحب</small>}
               <small>
                 {e.n === today
