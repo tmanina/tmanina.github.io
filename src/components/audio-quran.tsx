@@ -1,6 +1,8 @@
 "use client"
 
 import { useRadioContext } from "@/contexts/radio-context"
+import { AudioLessons, courses, type Lesson } from "./audio-lessons"
+import { BookOpen, Headphones } from "lucide-react"
 import { useListening } from "@/components/use-listening"
 import * as React from "react"
 import {
@@ -71,10 +73,19 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
   const [showTimerDropdown, setShowTimerDropdown] = React.useState(false)
   const [remaining, setRemaining] = React.useState(0)
   const [timerEndTime, setTimerEndTime] = React.useState<number | null>(null)
+  const [lessons, showLessons] = React.useState(false)
+  const [lesson, setLesson] = React.useState<Lesson | null>(null)
+  const series = lesson ? courses[lesson.course] : null
+  const title = lesson
+    ? series!.items[lesson.index].title
+    : selectedSurah
+      ? "سورة " + surahNames[selectedSurah]
+      : ""
+  const artist = lesson ? series!.speaker : selectedReciter?.name || "طمأنينة"
   const { audioRef, browserRef, native } = useListening({
     metadata: () => ({
-      title: selectedSurah ? "سورة " + surahNames[selectedSurah] : "القرآن الكريم",
-      artist: selectedReciter?.name || "طمأنينة",
+      title,
+      artist,
     }),
     playing: () => {
       setActiveRadio(-2, true)
@@ -171,10 +182,28 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
     setQuery("")
     window.scrollTo(0, 0)
   }
+  function selectLesson(item: Lesson) {
+    const track = courses[item.course].items[item.index]
+    if (!track) return
+    if (audioUrl === track.audio) {
+      togglePlayPause()
+      return
+    }
+    setLesson(item)
+    setSelectedSurah(null)
+    setSelectedMoshaf(null)
+    setSelectedReciter(null)
+    setAudioUrl(track.audio)
+    setDuration(0)
+    setCurrentTime(0)
+    setError(false)
+    setIsPlaying(false)
+  }
   function handleSurahSelect(id: number, m = selectedMoshaf, r = selectedReciter) {
     if (!m || !r) return
     setSelectedMoshaf(m)
     setSelectedReciter(r)
+    setLesson(null)
     setSelectedSurah(id)
     setAudioUrl(buildAudioUrl(m.server, id))
     setDuration(0)
@@ -204,6 +233,7 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
   }
   const playNextSurah = () => {
     if (timerEndTime && Date.now() >= timerEndTime) return
+    if (lesson) return selectLesson({ ...lesson, index: lesson.index + 1 })
     if (!selectedMoshaf || !selectedSurah) return
     const surahList = getSurahList(selectedMoshaf)
     const currentIndex = surahList.indexOf(selectedSurah)
@@ -213,6 +243,7 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
   }
 
   const playPreviousSurah = () => {
+    if (lesson) return selectLesson({ ...lesson, index: lesson.index - 1 })
     if (!selectedMoshaf || !selectedSurah) return
     const surahList = getSurahList(selectedMoshaf)
     const currentIndex = surahList.indexOf(selectedSurah)
@@ -222,6 +253,7 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
   }
 
   const canGoNext = (): boolean => {
+    if (lesson) return lesson.index + 1 < series!.items.length
     if (!selectedMoshaf || !selectedSurah) return false
     const surahList = getSurahList(selectedMoshaf)
     const currentIndex = surahList.indexOf(selectedSurah)
@@ -229,6 +261,7 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
   }
 
   const canGoPrevious = (): boolean => {
+    if (lesson) return lesson.index > 0
     if (!selectedMoshaf || !selectedSurah) return false
     const surahList = getSurahList(selectedMoshaf)
     const currentIndex = surahList.indexOf(selectedSurah)
@@ -267,6 +300,7 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
     if (native) native.src = ""
     else browserRef.current?.pause()
     setIsPlaying(false)
+    setLesson(null)
     setAudioUrl("")
     setSelectedSurah(null)
     setMini(false)
@@ -298,11 +332,11 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
   // Setup Media Session API for lock screen controls
   React.useEffect(() => {
     if (native) return
-    if ("mediaSession" in navigator && selectedSurah && selectedReciter && audioUrl) {
+    if ("mediaSession" in navigator && audioUrl) {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: `سورة ${surahNames[selectedSurah]}`,
-        artist: selectedReciter.name,
-        album: "القرآن الكريم",
+        title,
+        artist,
+        album: series?.name || "القرآن الكريم",
         artwork: [
           { src: "/icon-192x192.png", sizes: "192x192", type: "image/png" },
           { src: "/icon-512x512.png", sizes: "512x512", type: "image/png" },
@@ -374,7 +408,7 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
   React.useEffect(() => {
     onTrack(!!audioUrl)
   }, [audioUrl, onTrack])
-  const title = selectedSurah ? "سورة " + surahNames[selectedSurah] : ""
+
   const play = (
     <button
       className={s.play}
@@ -386,7 +420,11 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
   )
   const controls = (
     <div className={s.controls} dir="ltr">
-      <button disabled={!canGoPrevious()} onClick={playPreviousSurah} aria-label="السورة السابقة">
+      <button
+        disabled={!canGoPrevious()}
+        onClick={playPreviousSurah}
+        aria-label={lesson ? "الدرس السابق" : "السورة السابقة"}
+      >
         <SkipBack />
       </button>
       <button
@@ -406,7 +444,11 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
         <RotateCw />
         <i>10</i>
       </button>
-      <button disabled={!canGoNext()} onClick={playNextSurah} aria-label="السورة التالية">
+      <button
+        disabled={!canGoNext()}
+        onClick={playNextSurah}
+        aria-label={lesson ? "الدرس التالي" : "السورة التالية"}
+      >
         <SkipForward />
       </button>
     </div>
@@ -454,7 +496,19 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
     : []
   return (
     <section hidden={!visible} dir="rtl" className={s.page} aria-label="التلاوات">
-      {selectedSurah && selectedReciter && (
+      {visible && (
+        <div className={s.tabs}>
+          <button aria-pressed={!lessons} onClick={() => showLessons(false)}>
+            <Headphones size={18} />
+            القرآن الكريم
+          </button>
+          <button aria-pressed={lessons} onClick={() => showLessons(true)}>
+            <BookOpen size={18} />
+            الدروس
+          </button>
+        </div>
+      )}
+      {audioUrl && (
         <>
           {!native && (
             <audio
@@ -491,7 +545,7 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
               <div className={s.copy}>
                 <h2>{title}</h2>
                 <p>
-                  {selectedReciter.name} · {selectedMoshaf?.name.replace(" - مرتل", "")}
+                  {artist} · {series?.name || selectedMoshaf?.name.replace(" - مرتل", "")}
                 </p>
               </div>
               <button onClick={() => setMini(true)} aria-label="تصغير المشغّل">
@@ -501,7 +555,7 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
                 <X />
               </button>
             </div>
-            {error && <p role="status">تعذّر تحميل التلاوة. اضغط تشغيل للمحاولة مجددًا.</p>}
+            {error && <p role="status">تعذّر تحميل الصوت. اضغط تشغيل للمحاولة مجددًا.</p>}
             {progress}
             {controls}
             <div className={s.tools}>
@@ -512,14 +566,16 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
                 <Timer />
                 {remaining ? <bdi>{formatTime(remaining)}</bdi> : "مؤقّت النوم"}
               </button>
-              <button
-                className={s.heart}
-                aria-label="تفضيل السورة"
-                aria-pressed={favoriteSurahs.includes(selectedSurah)}
-                onClick={(e) => toggleFavoriteSurah(selectedSurah, e)}
-              >
-                <Heart />
-              </button>
+              {selectedSurah && (
+                <button
+                  className={s.heart}
+                  aria-label="تفضيل السورة"
+                  aria-pressed={favoriteSurahs.includes(selectedSurah)}
+                  onClick={(e) => toggleFavoriteSurah(selectedSurah, e)}
+                >
+                  <Heart />
+                </button>
+              )}
             </div>
             {showTimerDropdown && (
               <form
@@ -566,7 +622,7 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
               if (!visible && !v) onOpen()
             }}
             title={title}
-            artist={selectedReciter.name}
+            artist={artist}
             time={remaining ? formatTime(remaining) : ""}
             close={close}
             play={play}
@@ -574,7 +630,10 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
           />
         </>
       )}
-      {visible && (
+      {visible && lessons && (
+        <AudioLessons active={lesson} playing={isPlaying} onSelect={selectLesson} back={onBack} />
+      )}
+      {visible && !lessons && (
         <>
           <div className={s.heading}>
             <button

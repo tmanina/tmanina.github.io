@@ -50,7 +50,7 @@ const liveStream: Shortcut = { tab: "media", id: "live", label: "البث الم
 const shortcuts: Shortcut[] = [
   mushaf,
   liveStream,
-  { tab: "media", id: "audio", label: "القرآن الصوتي", description: "استماع للتلاوات", icon: Headphones, tone: "rose" },
+  { tab: "media", id: "audio", label: "القرآن الصوتي", description: "تلاوات ودروس صوتية", icon: Headphones, tone: "rose" },
   qibla,
   calendar,
   { tab: "tasbih", label: "التسبيح", description: "السبحة الإلكترونية", icon: PrayerBeads, tone: "teal" },
@@ -67,7 +67,7 @@ const sections: Shortcut[] = [
 ]
 const tracking: Shortcut[] = [
   { ...activity, tone: "violet" },
-  { tab: "reminders", label: "مواعيد تذكير الأذكار", icon: Bell, tone: "amber" },
+  { tab: "reminder-center", label: "تذكيرات", icon: Bell, tone: "amber" },
   calendar,
   qibla,
 ]
@@ -76,7 +76,7 @@ const dailyShortcuts: Shortcut[] = [
   { tab: "adhkar-list", id: "morning", label: "ورد الصباح", icon: Sunrise, tone: "amber" },
   { tab: "adhkar-list", id: "evening", label: "ورد المساء", icon: MoonStar, tone: "violet" },
   { ...mushaf, label: "المصحف", id: "text-preview" },
-  { tab: "tasbih", label: "تسبيح", icon: PrayerBeads, tone: "teal" },
+  { tab: "reminder-center", label: "تذكيرات", icon: Bell, tone: "amber" },
   { tab: "media", id: "audio", label: "التلاوات", icon: Headphones, tone: "rose" },
   { tab: "media", label: "المكتبة", icon: LibraryBig, tone: "gold" },
 ]
@@ -228,14 +228,14 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
           {showApk && (
             <div className="mb-3">
             <a
-              href="/downloads/Tmanina-TEST-12.apk"
-              download="Tmanina-TEST-12.apk"
+              href="/downloads/Tmanina-TEST-13.apk"
+              download="Tmanina-TEST-13.apk"
               className="mb-2 flex min-h-14 items-center gap-2.5 rounded-xl border border-border bg-[var(--tint)] px-2 py-2 hover:text-[hsl(var(--primary))] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
             >
               <IconTile icon={Download} tone="teal" small />
               <span className="flex flex-col gap-0.5">
                 <span className="text-[15px] font-bold">تحميل التطبيق</span>
-                <span className="text-xs text-muted-foreground">أندرويد · <bdi dir="ltr">TEST 12 · APK</bdi></span>
+                <span className="text-xs text-muted-foreground">أندرويد · <bdi dir="ltr">TEST 13 · APK</bdi></span>
               </span>
             </a>
             <p className="px-1 text-xs leading-5 text-muted-foreground">

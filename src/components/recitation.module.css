@@ -443,3 +443,28 @@
 .player .heart[aria-pressed="false"] {
   color: #fff1da;
 }
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--surface);
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.tabs button {
+  font-weight: 700;
+  min-height: 45px;
+}
+.tabs button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.player h2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

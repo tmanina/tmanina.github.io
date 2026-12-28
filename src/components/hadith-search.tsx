@@ -1,6 +1,6 @@
 "use client"
 
-import { BookOpenText, Search } from "lucide-react"
+import { BookOpenText, Search, X } from "lucide-react"
 import React, { useState, useCallback } from "react"
 
 interface HadithResult {
@@ -47,8 +47,26 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
   const [hasSearched, setHasSearched] = useState(false)
   const [expanded, setExpanded] = useState<number | null>(null)
 
+  const request = React.useRef<AbortController | null>(null)
+  React.useEffect(() => () => { request.current?.abort(); request.current = null }, [])
+  function edit(text: string) {
+    setQuery(text)
+    request.current?.abort()
+    request.current = null
+    setResults([])
+    setLoading(false)
+    setHasSearched(false)
+    setExpanded(null)
+    setError("")
+  }
+
   const search = useCallback(async (term: string) => {
     if (!term.trim()) return
+    request.current?.abort()
+    const controller = new AbortController()
+    request.current = controller
+    const timeout = setTimeout(() => controller.abort(), 20000)
+    setExpanded(null)
     setLoading(true)
     setError("")
     setHasSearched(true)
@@ -56,11 +74,12 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
 
     try {
       const res = await fetch(`${DORAR_API}?skey=${encodeURIComponent(term)}`, {
-        signal: AbortSignal.timeout(20000),
+        signal: controller.signal,
       })
       if (!res.ok) throw new Error("network")
 
       const data = await res.json()
+      if(request.current !== controller) return
       const html = data?.ahadith?.result
       if (!html || typeof html !== "string") {
         setResults([])
@@ -70,9 +89,11 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
       const parsed = parseDorarHtml(html)
       setResults(parsed)
     } catch {
+      if(request.current !== controller) return
       setError("تعذر الاتصال بالبحث. حاول مرة أخرى.")
     } finally {
-      setLoading(false)
+      clearTimeout(timeout)
+      if(request.current === controller){request.current=null;setLoading(false)}
     }
   }, [])
 
@@ -192,6 +213,19 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
           .search-form { padding: 0.75rem 1rem; }
           .result-hadith { font-size: 0.95rem; }
         }
+        .hadith-search-card {border-radius:22px;box-shadow:0 5px 18px #172e4408}
+        .search-header {background:linear-gradient(270deg,var(--tint),transparent);padding:14px;gap:10px}
+        .search-header-text h3 {font:700 22px/1.6 var(--font-amiri),serif}
+        .search-header-text p {line-height:1.7;font-size:12px}
+        .search-form {position:relative;align-items:center;padding:12px}
+        .clear{position:absolute;left:70px;min-width:40px;height:42px;display:grid;place-items:center;color:hsl(var(--muted-foreground))}
+        .search-input{height:48px;font:18px var(--font-amiri),serif;padding-inline:12px 40px;border-radius:15px}
+        .search-btn{border-radius:15px}
+        .result-item {width:100%;text-align:start;border-radius:16px;padding:14px}
+        .result-hadith{font:20px/1.95 var(--font-amiri),serif}
+        .result-preview{font:19px/1.8 var(--font-amiri),serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+        .result-meta{line-height:1.8;overflow-wrap:anywhere}
+        .result-grade{font-size:13px}
       `}</style>
 
       <div className="search-header">
@@ -210,9 +244,10 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
           aria-label="البحث في الأحاديث النبوية"
           placeholder="اكتب كلمة للبحث في الأحاديث..."
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => edit(e.target.value)}
           dir="rtl"
         />
+        {query && <button className="clear" type="button" aria-label="مسح البحث" onClick={e=>{e.currentTarget.form?.querySelector("input")?.focus();edit("")}}><X size={18}/></button>}
         <button
           type="submit"
           className="search-btn"
@@ -234,6 +269,8 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
           {results.map((item, idx) => (
             <div
               key={idx}
+              role="button" tabIndex={0} aria-expanded={expanded===idx}
+              onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.currentTarget.click()}}}
               className={`result-item ${expanded === idx ? "expanded" : ""}`}
               onClick={() => setExpanded(expanded === idx ? null : idx)}
             >
@@ -248,6 +285,7 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
               {item.rawi && item.rawi !== "-" && (
                 <div className="result-meta"><strong>الراوي:</strong> {item.rawi}</div>
               )}
+              {expanded !== idx && <div className="result-preview">{item.hadith}</div>}
               {expanded === idx && (
                 <div className="result-hadith">{item.hadith}</div>
               )}

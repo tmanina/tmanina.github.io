@@ -22,7 +22,7 @@ const ALL_BUTTONS: TasbihButton[] = [
 const TARGET = 3
 const ar = (n: number) => n.toLocaleString("ar-EG")
 
-export function TasbihCircle() {
+export function TasbihCircle({open}:{open?:()=>void}) {
   const [buttons, setButtons] = React.useState<TasbihButton[]>(ALL_BUTTONS)
   const [clickCount, setClickCount] = React.useState(0)
   const [isPressed, setIsPressed] = React.useState(false)
@@ -104,6 +104,10 @@ export function TasbihCircle() {
       dir="rtl"
       className="mb-16 overflow-hidden rounded-3xl lg:mb-0 border border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--card-foreground))] shadow-sm"
     >
+      {open&&<button onClick={open} className="flex w-full items-center justify-between gap-3 bg-gradient-to-l from-[#153553] to-[#315e81] px-4 py-3 text-start text-white dark:from-[#392e19] dark:to-[#554321]">
+        <span className="flex items-center gap-3"><PrayerBeads size={24}/><span className="text-base font-bold">المسبحة الإلكترونية</span></span>
+        <span className="rounded-full bg-white/15 px-3 py-1.5 text-sm font-bold">فتح ‹</span>
+      </button>}
       {/* Premium Header */}
       <div className="flex items-center justify-between gap-2 bg-gradient-to-l from-[var(--tint)] via-[var(--tint)]/55 to-transparent px-3 py-3.5 sm:px-5 dark:from-[hsl(var(--primary)/0.16)] dark:to-transparent">
         <div className="flex items-center gap-2.5">

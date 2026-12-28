@@ -48,12 +48,12 @@ const tabs = [
 ] as const
 const icons = [SunDim, Sunrise, Sun, CloudSun, Sunset, Moon]
 
-export function IslamicCalendar({ close }: { close?: () => void }) {
+export function IslamicCalendar({ close, mode }: { close?: () => void; mode?:"events"|"graph"|null }) {
   const scroller = useRef<HTMLElement>(null)
   const [today, setToday] = useState(egyptToday)
   const [active, setActive] = useState(today)
   const [hijri, setHijri] = useState(true)
-  const [tab, setTab] = useState(0)
+  const [tab, setTab] = useState(mode==="graph"?2:mode==="events"?1:0)
   const [detail, setDetail] = useState<number>()
   const [city, setCity] = useState<City>("cairo")
   const [toast, notify] = useState("")
@@ -238,7 +238,7 @@ export function IslamicCalendar({ close }: { close?: () => void }) {
                   <small>مصر · الحساب المصري</small>
                 </div>
                 {attribution}
-                <Timetable
+                <Timetable initialGraph={mode==="graph"}
                   rows={period.days.map((n) => source.apply(row(n, city)))}
                   remote={source.remote}
                   period={period}

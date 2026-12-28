@@ -49,11 +49,13 @@ export function HomeClient() {
   const activeTab = searchParams.get("view") || "home"
   const sectionId = searchParams.get("id")
   const [moreOpen, setMoreOpen] = React.useState(false)
+  const [calendarMode,setCalendarMode]=React.useState<"events"|"graph"|null>(null)
+  const [center,setCenter]=React.useState(false)
   const [target, setTarget] = React.useState<"reminders" | "hadith-search" | null>(null)
   const currentTab = moreOpen ? "more" : activeTab
   const [hasTrack, setHasTrack] = React.useState(false)
   const audioPage = activeTab === "media" && sectionId === "audio"
-  const compact = hasTrack || moreOpen || activeTab === "calendar" || (activeTab === "adhkar-list" && !sectionId) || activeTab === "qibla" ||
+  const compact = activeTab === "prayer-times" || hasTrack || moreOpen || activeTab === "calendar" || (activeTab === "adhkar-list" && !sectionId) || activeTab === "qibla" ||
     (activeTab === "media" && (sectionId === "live" || sectionId === "audio"))
   const [showLibraryBadge, setShowLibraryBadge] = React.useState(false)
   React.useEffect(() => {
@@ -122,6 +124,10 @@ export function HomeClient() {
       return
     }
 
+    setCenter(tab==="reminder-center")
+    if(tab==="reminder-center")tab="prayer-times"
+    setCalendarMode(tab==="calendar-graph"?"graph":tab==="calendar-events"?"events":null)
+    if(tab==="calendar-graph"||tab==="calendar-events")tab="calendar"
     const shortcut = tab === "reminders" || tab === "hadith-search" ? tab : null
     const view = shortcut ? "home" : tab
     setTarget(shortcut)
@@ -284,7 +290,7 @@ export function HomeClient() {
                   <AdhkarReminders sectionRef={target === "reminders" ? focusShortcut : undefined} />
                 </div>
                 <div className="lg:col-span-3">
-                  <TasbihCircle />
+                  <TasbihCircle open={()=>setActiveTab("tasbih")} />
                 </div>
               </div>
             )}
@@ -307,7 +313,7 @@ export function HomeClient() {
 
             {activeTab === "prayer-times" && (
               <div className="animate-fade-in">
-                <PrayerTimes onReminderNavigate={setActiveTab} country="EG" city="Cairo" onOpenQibla={() => setActiveTab("qibla")} />
+                <PrayerTimes openCenter={center} onReminderNavigate={setActiveTab} country="EG" city="Cairo" onOpenQibla={() => setActiveTab("qibla")} />
               </div>
             )}
 
@@ -318,7 +324,7 @@ export function HomeClient() {
             )}
 
             {activeTab === "calendar" && (
-              <IslamicCalendar close={() => setActiveTab("home")} />
+              <IslamicCalendar mode={calendarMode} close={() => setActiveTab(calendarMode?"prayer-times":"home")} />
             )}
 
             {activeTab === "share" && (

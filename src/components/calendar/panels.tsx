@@ -267,6 +267,7 @@ export function Converter({
 }
 const colors = ["#7e8fda", "#d28a25", "#2597a6", "#b37156", "#9970c4", "#609755"]
 export function Timetable({
+  initialGraph=false,
   period,
   rows,
   remote,
@@ -275,13 +276,14 @@ export function Timetable({
   show,
   notify,
 }: Actions & {
+  initialGraph?:boolean
   period: ReturnType<typeof month>
   rows: Row[]
   remote: boolean
   city: City
   today: number
 }) {
-  const [graph, setGraph] = useState(false)
+  const [graph, setGraph] = useState(initialGraph)
   const [series, setSeries] = useState(0)
   const [picked, pick] = useState(today)
 

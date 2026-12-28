@@ -37,6 +37,8 @@ public class PrayerAlarms extends Plugin {
     @PluginMethod
     public void reminderStatus(PluginCall call) {
         JSObject status = new JSObject();
+        status.put("optimized", Build.VERSION.SDK_INT >= 23 &&
+            !getContext().getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getContext().getPackageName()));
         status.put("restricted", Build.VERSION.SDK_INT >= 28 &&
             getContext().getSystemService(android.app.ActivityManager.class).isBackgroundRestricted());
         status.put("byRecovery", ReminderReceiver.recoveredByJob(getContext()));

@@ -144,7 +144,7 @@ export function TestReminders({ notify, navigate, takbir }: {
         </span>
         <div>
           <h3 className="text-lg font-extrabold">تذكيرات اليوم</h3>
-          <p className="mt-0.5 text-xs text-white/85">{native ? "على جهازك · تعمل دون إنترنت" : "إشعارات الويب · تحتاج إلى الإنترنت"}</p>
+          <p className="mt-0.5 text-xs text-white/85">{native ? "على جهازك · تعمل دون إنترنت" : "ويب TEST · الجدولة متوقفة حاليًا"}</p>
         </div>
       </div>
       <div className="px-4 pb-4 sm:px-5">
