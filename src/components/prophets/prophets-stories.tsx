@@ -6,19 +6,31 @@ import { FloatingToast, type ToastVariant } from "@/components/floating-toast"
 import { prophetsData, PROPHET_CATEGORIES } from "./prophets-data"
 import { type ProphetStory, type ProphetCategory } from "./types"
 
+import s from "../library-edition.module.css"
+import { normalizeArabic } from "../quran-reader/mushaf-index"
+import type { StoryControls } from "../audio-quran"
+import extra from "../additional-lessons.json"
+import { EditionHeader, EditionImage } from "../library-edition"
+import { Play, Pause, Heart, Search, Headphones } from "lucide-react"
+
 interface ProphetsStoriesProps {
+  player: StoryControls
   onBack: () => void
 }
 
 const FAVORITES_STORAGE_KEY = "tmanina_prophet_favorites"
 
-export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
+export function ProphetsStories({ onBack, player }: ProphetsStoriesProps) {
+  const [audioOnly, setAudioOnly] = React.useState(false)
+  const [saved, setSaved] = React.useState(false)
   const [selectedProphetId, setSelectedProphetId] = React.useState<string | null>(null)
   const [activeCategory, setActiveCategory] = React.useState<ProphetCategory>("all")
   const [searchQuery, setSearchQuery] = React.useState("")
   const [favorites, setFavorites] = React.useState<string[]>([])
-  const [activeTab, setActiveTab] = React.useState<"milestones" | "lessons" | "hadiths" | "miracles">("milestones")
-  
+  const [activeTab, setActiveTab] = React.useState<"milestones" | "lessons" | "hadiths" | "miracles">(
+    "milestones",
+  )
+
   // Toast state
   const [toastMsg, setToastMsg] = React.useState("")
   const [toastVariant, setToastVariant] = React.useState<ToastVariant>("info")
@@ -64,21 +76,19 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
 
   const filteredProphets = React.useMemo(() => {
     return prophetsData.filter((p) => {
-      const matchesCategory =
-        activeCategory === "all" ||
-        p.category === activeCategory
+      const matchesCategory = activeCategory === "all" || p.category === activeCategory
 
-      const query = searchQuery.trim().toLowerCase()
+      const query = normalizeArabic(searchQuery.trim())
       const matchesSearch =
         !query ||
-        p.name.toLowerCase().includes(query) ||
-        p.title.toLowerCase().includes(query) ||
-        p.brief.toLowerCase().includes(query) ||
-        p.lessons.some((l) => l.toLowerCase().includes(query))
+        normalizeArabic(p.name).includes(query) ||
+        normalizeArabic(p.title).includes(query) ||
+        normalizeArabic(p.brief).includes(query) ||
+        p.lessons.some((l) => normalizeArabic(l).includes(query))
 
-      return matchesCategory && matchesSearch
+      return matchesCategory && matchesSearch && (!saved || favorites.includes(p.id))
     })
-  }, [activeCategory, searchQuery])
+  }, [activeCategory, searchQuery, saved, favorites])
 
   const handleCopyText = (text: string, label: string) => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -102,7 +112,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
     } else {
       handleCopyText(
         `${prophet.name} (${prophet.title})\n${prophet.brief}\nمن العبر: ${prophet.lessons.join("\n- ")}`,
-        "ملخص القصة والعِبر"
+        "ملخص القصة والعِبر",
       )
     }
   }
@@ -121,8 +131,30 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
     window.scrollTo({ top: 0, behavior: "smooth" })
   }
 
+  function tracks(series: "prophets" | "seerah", name?: string) {
+    const list = series === "prophets" ? extra[0] : extra[3]
+    const query = normalizeArabic(searchQuery)
+    return list
+      .map((item, index) => ({ ...item, index }))
+      .filter((item) =>
+        name
+          ? series === "seerah" || item.title.startsWith("قصة " + name.split(" ")[0] + " ")
+          : normalizeArabic(item.title).includes(query),
+      )
+      .map(({ id, title, audio, index }) => (
+        <button
+          key={id}
+          aria-pressed={player.url === audio}
+          onClick={() => player.select(series, index)}
+        >
+          {player.playing && player.url === audio ? <Pause size={18} /> : <Play size={18} />}
+          {title}
+        </button>
+      ))
+  }
+  const recordings = audioOnly && !selectedProphet ? [...tracks("prophets"), ...tracks("seerah")] : []
   return (
-    <div className="animate-fade-in pb-12">
+    <div className={s.edition + " animate-fade-in pb-12"}>
       <FloatingToast
         message={toastMsg}
         variant={toastVariant}
@@ -178,216 +210,131 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
       {!selectedProphet ? (
         /* ================= OVERVIEW LIST VIEW ================= */
         <>
-          {/* Hero Banner */}
-          <div className="rounded-2xl p-6 md:p-8 text-white mb-8 shadow-lg text-center relative overflow-hidden bg-[var(--action)]">
-            <div className="absolute -top-10 -left-10 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
-            <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
-
-            <div className="w-16 h-16 md:w-20 md:h-20 bg-white/20 backdrop-blur-md rounded-2xl mx-auto flex items-center justify-center text-3xl mb-4 shadow-inner border border-white/20">
-              <i className="fas fa-book-open-reader"></i>
-            </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold mb-2">قصص الأنبياء والمرسلين</h1>
-            <p className="text-white/90 text-sm md:text-base max-w-2xl mx-auto leading-relaxed">
-              عِبرٌ خالدة ورحلة إيمانية في سير ورسالات الأنبياء الكرام من بدء الخلق مع آدم عليه السلام وصولاً إلى خاتم النبيين محمد ﷺ.
-            </p>
-
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs md:text-sm font-semibold">
-              <span className="bg-white/20 backdrop-blur-sm px-3 py-1.5 rounded-full border border-white/10">
-                <i className="fas fa-check-circle ms-1"></i> {prophetsData.length} نبياً ورسولاً
-              </span>
-              <span className="bg-white/20 backdrop-blur-sm px-3 py-1.5 rounded-full border border-white/10">
-                <i className="fas fa-book-bookmark ms-1"></i> مصادر تراثية معتمدة (البداية والنهاية والطبري)
-              </span>
-              <span className="bg-white/20 backdrop-blur-sm px-3 py-1.5 rounded-full border border-white/10">
-                <i className="fas fa-scroll ms-1"></i> أحاديث نبوية صحيحة
-              </span>
-              <span className="bg-white/20 backdrop-blur-sm px-3 py-1.5 rounded-full border border-white/10">
-                <i className="fas fa-lightbulb ms-1"></i> عبر ودروس مستفادة
-              </span>
-              <span className="bg-white/20 backdrop-blur-sm px-3 py-1.5 rounded-full border border-white/10">
-                <i className="fas fa-quran ms-1"></i> شواهد قرآنية
-              </span>
-            </div>
+          <EditionHeader
+            title="قصص الأنبياء"
+            count={
+              prophetsData.length + " قصة مكتوبة · " + (extra[0].length + extra[3].length) + " تسجيلًا"
+            }
+            subtitle="اقرأ القصة واستمع إليها، وتدبّر الآيات والعبر."
+          />
+          <div className={s.filters}>
+            <button
+              aria-pressed={!audioOnly}
+              onClick={() => {
+                setAudioOnly(false)
+                setSearchQuery("")
+              }}
+            >
+              القصص
+            </button>
+            <button
+              aria-pressed={audioOnly}
+              onClick={() => {
+                setAudioOnly(true)
+                setSearchQuery("")
+              }}
+            >
+              <Headphones size={17} />
+              المكتبة الصوتية
+            </button>
           </div>
-
-          {/* Search & Filters */}
-          <div className="space-y-4 mb-6">
-            {/* Search Input */}
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="ابحث باسم النبي، العبر، أو الكلمات المفتاحية..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-12 pe-10 ps-4 rounded-xl border border-input bg-card text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500/50 transition-all text-sm font-medium"
-              />
-              <span className="absolute end-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none">
-                <i className="fas fa-search"></i>
-              </span>
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-xs"
-                >
-                  <i className="fas fa-times-circle"></i> مسح
+          <label className={s.search}>
+            <Search size={19} />
+            <input
+              type="search"
+              placeholder={audioOnly ? "ابحث في التسجيلات…" : "ابحث بالاسم أو العبرة…"}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </label>
+          {audioOnly ? (
+            <>
+              <p className="mt-4">قصص الأنبياء للشعراوي · صحيح السيرة النبوية</p>
+              <div className={s.chapters}>
+                {recordings.length ? recordings : "لا توجد تسجيلات مطابقة"}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className={s.filters}>
+                <button aria-pressed={saved} onClick={() => setSaved(!saved)}>
+                  <Heart size={16} />
+                  المفضلة
                 </button>
-              )}
-            </div>
-
-            {/* Category Filter Pills */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-              {PROPHET_CATEGORIES.map((cat) => {
-                const isActive = activeCategory === cat.id
-                return (
+                {PROPHET_CATEGORIES.map((cat) => (
                   <button
                     key={cat.id}
-                    type="button"
+                    aria-pressed={cat.id === activeCategory}
                     onClick={() => setActiveCategory(cat.id as ProphetCategory)}
-                    className={`whitespace-nowrap px-4 py-2 rounded-full text-xs font-bold transition-all shrink-0 ${
-                      isActive
-                        ? "bg-amber-600 text-white shadow-md shadow-amber-600/20"
-                        : "bg-card text-muted-foreground border border-border hover:bg-muted hover:text-foreground"
-                    }`}
                   >
                     {cat.label}
                   </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Prophets Cards Grid */}
-          {filteredProphets.length === 0 ? (
-            <div className="text-center py-16 bg-card border border-border rounded-2xl">
-              <i className="fas fa-search text-4xl text-muted-foreground/60 mb-3 block"></i>
-              <h3 className="text-lg font-bold text-foreground mb-1">لا توجد نتائج مطابقة</h3>
-              <p className="text-muted-foreground text-sm">جرّب تغيير عبارة البحث أو اختيار تصنيف آخر</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredProphets.map((prophet) => {
-                const isFav = favorites.includes(prophet.id)
-                return (
-                  <div
-                    key={prophet.id}
-                    onClick={() => {
-                      setSelectedProphetId(prophet.id)
-                      setActiveTab("milestones")
-                      window.scrollTo({ top: 0, behavior: "smooth" })
-                    }}
-                    className="group bg-card border border-border rounded-2xl p-5 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1.5 cursor-pointer flex flex-col justify-between relative overflow-hidden"
-                  >
-                    {/* Top Decor Line */}
-                    <div
-                      className="absolute top-0 inset-x-0 h-1.5 opacity-80 group-hover:opacity-100 transition-opacity"
-                      style={{ background: "var(--action)" }}
-                    ></div>
-
-                    <div>
-                      {/* Top Header of Card */}
-                      <div className="flex items-start justify-between gap-3 mb-3">
-                        <div className="flex items-center gap-3">
-                          <div
-                            className="size-12 rounded-xl flex items-center justify-center text-white text-xl shadow-md shrink-0"
-                            style={{ background: "var(--action)" }}
-                          >
-                            <i className={`fas ${prophet.icon}`}></i>
-                          </div>
-                          <div>
-                            <h3 className="text-lg font-bold text-foreground group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors m-0">
-                              {prophet.name}
-                            </h3>
-                            <span className="text-xs text-muted-foreground font-medium block">
-                              {prophet.title}
-                            </span>
-                          </div>
-                        </div>
-
+                ))}
+              </div>
+              {!filteredProphets.length && <p className="text-center">لا توجد قصص مطابقة</p>}
+              <div className={s.grid}>
+                {filteredProphets.map((prophet) => {
+                  const open = () => {
+                    setSelectedProphetId(prophet.id)
+                    setActiveTab("milestones")
+                    window.scrollTo(0, 0)
+                  }
+                  const liked = favorites.includes(prophet.id)
+                  return (
+                    <article className={s.card} key={prophet.id}>
+                      <button className={s.row} onClick={open}>
+                        <span className={s.icon}>{prophetsData.indexOf(prophet) + 1}</span>
+                        <span className={s.title}>{prophet.name}</span>
+                      </button>
+                      <span className={s.tag}>{prophet.title}</span>
+                      <p className={s.text + " line-clamp-3"}>{prophet.brief}</p>
+                      <div className={s.tools}>
+                        <button onClick={open} className={s.play}>
+                          اقرأ واستمع
+                        </button>
                         <button
-                          type="button"
-                          onClick={(e) => toggleFavorite(prophet.id, e)}
-                          className="size-8 rounded-full flex items-center justify-center hover:bg-muted transition-colors text-muted-foreground"
-                          title="حفظ في المفضلة"
+                          className={s.heart}
+                          aria-label={"تفضيل " + prophet.name}
+                          aria-pressed={liked}
+                          onClick={() => toggleFavorite(prophet.id)}
                         >
-                          <i className={`fas fa-heart text-sm ${isFav ? "text-red-500" : "opacity-40"}`}></i>
+                          <Heart size={19} fill={liked ? "currentColor" : "none"} />
                         </button>
                       </div>
-
-                      {/* Brief */}
-                      <p className="text-muted-foreground text-xs leading-relaxed line-clamp-3 mb-4">
-                        {prophet.brief}
-                      </p>
-                    </div>
-
-                    {/* Footer Info */}
-                    <div className="pt-3 border-t border-border/60 flex items-center justify-between text-xs font-semibold text-muted-foreground">
-                      <span className="flex items-center gap-1.5">
-                        <i className="fas fa-quran text-[hsl(var(--primary))]"></i>
-                        <span>ذُكر {prophet.quranMentionCount} مرة</span>
-                      </span>
-                      <span className="text-[hsl(var(--primary))] flex items-center gap-1 group-hover:translate-x-[-2px] transition-transform">
-                        قراءة القصة <i className="fas fa-chevron-left text-[10px]"></i>
-                      </span>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+                    </article>
+                  )
+                })}
+              </div>
+            </>
           )}
         </>
       ) : (
         /* ================= DETAILED PROPHET STORY VIEW ================= */
         <div className="space-y-6 animate-fade-in">
-          {/* Hero Banner for Selected Prophet */}
-          <div
-            className="rounded-2xl p-6 md:p-8 text-white shadow-xl relative overflow-hidden"
-            style={{ background: "var(--action)" }}
-          >
-            <div className="absolute top-0 end-0 translate-x-8 -translate-y-8 size-48 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
-
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-              <div className="flex items-center gap-4">
-                <div className="size-16 md:size-20 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center text-3xl md:text-4xl shadow-inner border border-white/20 shrink-0">
-                  <i className={`fas ${selectedProphet.icon}`}></i>
-                </div>
-                <div>
-                  <div className="inline-flex items-center gap-2 bg-white/20 px-3 py-1 rounded-full text-xs font-semibold mb-2 backdrop-blur-sm">
-                    <i className="fas fa-clock ms-1"></i> {selectedProphet.period}
-                  </div>
-                  <h1 className="text-2xl md:text-3xl font-extrabold m-0 leading-tight">
-                    {selectedProphet.name}
-                  </h1>
-                  <p className="text-white/90 text-sm md:text-base font-medium mt-1 mb-0">
-                    {selectedProphet.title}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 md:gap-3 flex-wrap">
-                <div className="bg-white/15 backdrop-blur-sm rounded-xl px-3.5 py-2 text-center border border-white/10">
-                  <span className="text-[11px] text-white/80 block">الذكر في القرآن</span>
-                  <span className="text-lg md:text-xl font-extrabold">{selectedProphet.quranMentionCount}</span>
-                </div>
-                <div className="bg-white/15 backdrop-blur-sm rounded-xl px-3.5 py-2 text-center border border-white/10">
-                  <span className="text-[11px] text-white/80 block">المحطات الرئيسية</span>
-                  <span className="text-lg md:text-xl font-extrabold">{selectedProphet.milestones.length}</span>
-                </div>
-                {selectedProphet.hadiths && selectedProphet.hadiths.length > 0 && (
-                  <div className="bg-white/15 backdrop-blur-sm rounded-xl px-3.5 py-2 text-center border border-white/10">
-                    <span className="text-[11px] text-white/80 block">أحاديث نبوية</span>
-                    <span className="text-lg md:text-xl font-extrabold">{selectedProphet.hadiths.length}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Prophet Brief Text */}
-            <div className="mt-6 pt-5 border-t border-white/20 text-white/95 text-sm md:text-base leading-relaxed">
-              {selectedProphet.brief}
-            </div>
+          <EditionHeader
+            title={selectedProphet.name}
+            count={selectedProphet.period}
+            subtitle={selectedProphet.title}
+          />
+          <p className={s.text}>{selectedProphet.brief}</p>
+          <div className={s.tools}>
+            <span className={s.tag}>
+              ذُكر {selectedProphet.quranMentionCount} مرة · {selectedProphet.milestones.length} محطات
+            </span>
+            <EditionImage
+              title={selectedProphet.name}
+              text={selectedProphet.brief}
+              source="قصص الأنبياء"
+            />
           </div>
-
+          <section>
+            <h3 className={s.title}>
+              {selectedProphet.id === "muhammad" ? "صحيح السيرة النبوية" : "القصة بصوت الشيخ الشعراوي"}
+            </h3>
+            <div className={s.chapters}>
+              {tracks(selectedProphet.id === "muhammad" ? "seerah" : "prophets", selectedProphet.name)}
+            </div>
+          </section>
           {/* Heritage Sources Card */}
           {selectedProphet.heritageSources && selectedProphet.heritageSources.length > 0 && (
             <div className="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs">
@@ -396,8 +343,12 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
                   <i className="fas fa-book-bookmark"></i>
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-foreground m-0">المصادر التراثية المعتمدة للسرد</h4>
-                  <p className="text-xs text-muted-foreground m-0 mt-0.5">مستند إلى أمهات كتب التفسير والتاريخ والحديث النبوي الشريف</p>
+                  <h4 className="text-sm font-bold text-foreground m-0">
+                    المصادر التراثية المعتمدة للسرد
+                  </h4>
+                  <p className="text-xs text-muted-foreground m-0 mt-0.5">
+                    مستند إلى أمهات كتب التفسير والتاريخ والحديث النبوي الشريف
+                  </p>
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -427,7 +378,10 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
                     key={idx}
                     className="p-4 rounded-xl bg-muted/50 border border-border/70 flex flex-col md:flex-row md:items-center justify-between gap-3"
                   >
-                    <p className="text-base md:text-lg font-semibold text-foreground m-0" style={{ lineHeight: "1.8" }}>
+                    <p
+                      className="text-base md:text-lg font-semibold text-foreground m-0"
+                      style={{ lineHeight: "1.8" }}
+                    >
                       ﴿ {verse.text} ﴾
                     </p>
                     <div className="flex items-center justify-between md:justify-end gap-3 shrink-0">
@@ -436,7 +390,12 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
                       </span>
                       <button
                         type="button"
-                        onClick={() => handleCopyText(`﴿ ${verse.text} ﴾ [سورة ${verse.surah}: ${verse.ayah}]`, "الآية")}
+                        onClick={() =>
+                          handleCopyText(
+                            `﴿ ${verse.text} ﴾ [سورة ${verse.surah}: ${verse.ayah}]`,
+                            "الآية",
+                          )
+                        }
                         className="text-muted-foreground hover:text-amber-600 text-xs flex items-center gap-1 transition-colors"
                         title="نسخ الآية"
                       >
@@ -521,9 +480,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
                       {milestone.title}
                     </h3>
 
-                    <p className="text-foreground/90 text-sm md:text-base leading-relaxed m-0 whitespace-pre-line text-justify">
-                      {milestone.story}
-                    </p>
+                    <p className={s.text}>{milestone.story}</p>
                   </div>
                 ))}
               </div>
@@ -544,7 +501,12 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
                         </span>
                         <button
                           type="button"
-                          onClick={() => handleCopyText(`«${hadith.text}»\n[المصدر: ${hadith.source}]`, "الحديث الشريف")}
+                          onClick={() =>
+                            handleCopyText(
+                              `«${hadith.text}»\n[المصدر: ${hadith.source}]`,
+                              "الحديث الشريف",
+                            )
+                          }
                           className="text-muted-foreground hover:text-amber-600 text-xs flex items-center gap-1 transition-colors px-2.5 py-1 rounded-md hover:bg-muted"
                           title="نسخ الحديث الشريف"
                         >
@@ -566,7 +528,9 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
                 ) : (
                   <div className="text-center py-12 bg-card border border-border rounded-2xl">
                     <i className="fas fa-scroll text-3xl text-muted-foreground/60 mb-2 block"></i>
-                    <p className="text-muted-foreground text-sm">لم تُسجل أحاديث خاصة في هذا القسم لهذا النبي</p>
+                    <p className="text-muted-foreground text-sm">
+                      لم تُسجل أحاديث خاصة في هذا القسم لهذا النبي
+                    </p>
                   </div>
                 )}
               </div>
@@ -611,9 +575,7 @@ export function ProphetsStories({ onBack }: ProphetsStoriesProps) {
                     <div className="size-10 rounded-xl bg-[var(--tint)] text-[hsl(var(--primary))] flex items-center justify-center text-lg shrink-0">
                       <i className="fas fa-wand-magic-sparkles"></i>
                     </div>
-                    <span className="text-sm md:text-base font-semibold text-foreground">
-                      {miracle}
-                    </span>
+                    <span className="text-sm md:text-base font-semibold text-foreground">{miracle}</span>
                   </div>
                 ))}
               </div>

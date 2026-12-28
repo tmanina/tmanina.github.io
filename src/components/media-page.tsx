@@ -101,11 +101,11 @@ const libraryGroups: { heading: string; cards: LibraryCard[] }[] = [
             },
             {
                 id: "prophets", title: "قصص الأنبياء", icon: BookOpen, tone: "gold", badge: "جديد",
-                description: "سير وعِبر الأنبياء والمرسلين", action: "تصفح القصص",
+                description: "قصص مكتوبة وتسجيلات للشعراوي", action: "تصفح القصص",
             },
             {
-                id: "sahaba", title: "حياه الصحابة", icon: Users, tone: "blue", badge: "temporary",
-                description: "قصص ومواقف من حياة الصحابة", action: "استماع الآن",
+                id: "sahaba", title: "حياة الصحابة", icon: Users, tone: "blue", badge: "temporary",
+                description: "سير الصحابة والصحابيات والتابعين", action: "استماع الآن",
             },
         ],
     },
@@ -180,7 +180,7 @@ function useLibraryConnection() {
     return online
 }
 
-export function MediaPage() {
+export function MediaPage({player}:{player?:import("./audio-quran").StoryControls}) {
     const router = useRouter()
     const searchParams = useSearchParams()
     const { reader, openReader } = useTextMushaf()
@@ -285,7 +285,7 @@ export function MediaPage() {
             ) : (
                 /* Sub-views */
                 <div className="animate__animated animate__fadeIn">
-                    {/* Back Button */}
+                    {activeSection!=="prophets"&&(
                     <Button
                         onClick={() => handleSectionChange(null)}
                         variant="outline"
@@ -293,7 +293,7 @@ export function MediaPage() {
                     >
                         <ArrowRight aria-hidden="true" />
                         رجوع للمكتبة
-                    </Button>
+                    </Button>)}
 
                     {activeSection === 'dua' && (
                         <DuaLibrary onBack={() => handleSectionChange(null)} />
@@ -323,8 +323,8 @@ export function MediaPage() {
                         <RadioPlayer onBack={() => handleSectionChange(null)} />
                     )}
 
-                    {activeSection === 'sahaba' && (
-                        <SahabaPlayer onBack={() => handleSectionChange(null)} />
+                    {activeSection === 'sahaba' && player && (
+                        <SahabaPlayer player={player} />
                     )}
 
                     {activeSection === 'live' && (
@@ -343,8 +343,8 @@ export function MediaPage() {
                         <PodcastPlayer onBack={() => handleSectionChange(null)} />
                     )}
 
-                    {activeSection === 'prophets' && (
-                        <ProphetsStories onBack={() => handleSectionChange(null)} />
+                    {activeSection === 'prophets' && player && (
+                        <ProphetsStories player={player} onBack={() => handleSectionChange(null)} />
                     )}
 
                 </div>

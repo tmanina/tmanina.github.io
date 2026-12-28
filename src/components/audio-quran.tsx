@@ -1,6 +1,7 @@
 "use client"
 
 import { useRadioContext } from "@/contexts/radio-context"
+import { sahabaSeries } from "./sahaba-data"
 import { AudioLessons, courses, type Lesson } from "./audio-lessons"
 import { BookOpen, Headphones } from "lucide-react"
 import { useListening } from "@/components/use-listening"
@@ -37,14 +38,24 @@ import {
   buildAudioUrl,
 } from "./audio-quran-data"
 
+export type StoryControls = {
+  url: string
+  playing: boolean
+  select: (list: "sahaba" | "prophets" | "seerah", index: number) => void
+  likes: number[]
+  favorite: (id: number) => void
+}
+const sahabaCourse = -1
+const seriesFor = (id: number) => (id === sahabaCourse ? sahabaSeries : courses[id])
 interface AudioQuranProps {
+  library?: (player: StoryControls) => React.ReactNode
   visible: boolean
-  onOpen: () => void
+  onOpen: (section: string) => void
   onTrack: (v: boolean) => void
   onBack: () => void
 }
 
-export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps) {
+export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQuranProps) {
   const { activeIsPlaying, activeRadioId, setActiveRadio } = useRadioContext()
   const [reciters, setReciters] = React.useState<Reciter[]>([])
   const [searchQuery, setSearchQuery] = React.useState("")
@@ -75,7 +86,24 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
   const [timerEndTime, setTimerEndTime] = React.useState<number | null>(null)
   const [lessons, showLessons] = React.useState(false)
   const [lesson, setLesson] = React.useState<Lesson | null>(null)
-  const series = lesson ? courses[lesson.course] : null
+  const series = lesson ? seriesFor(lesson.course) : null
+  const [likes, setLikes] = React.useState<number[]>(() => {
+    try {
+      const ids = JSON.parse(localStorage.getItem("sahaba-favorites") || "[]")
+      return Array.isArray(ids) ? ids.filter(Number.isInteger) : []
+    } catch {
+      return []
+    }
+  })
+  function favorite(id: number) {
+    const next = likes.includes(id) ? likes.filter((x) => x !== id) : [...likes, id]
+    setLikes(next)
+    try {
+      localStorage.setItem("sahaba-favorites", JSON.stringify(next))
+    } catch {}
+  }
+  const companion = lesson?.course === sahabaCourse ? sahabaSeries.items[lesson.index] : null
+  const fetchReaders = visible && !library
   const title = lesson
     ? series!.items[lesson.index].title
     : selectedSurah
@@ -108,6 +136,7 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
   })
 
   React.useEffect(() => {
+    if (!fetchReaders) return
     const controller = new AbortController()
     setLoading(true)
     const timeout = setTimeout(() => controller.abort(), 12000)
@@ -148,7 +177,7 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
       controller.abort()
       clearTimeout(timeout)
     }
-  }, [retry])
+  }, [retry, fetchReaders])
   React.useEffect(() => {
     function saved(key: string) {
       try {
@@ -171,8 +200,7 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
             r.moshaf.some((m) => m.name.includes(filter)),
         )
         .sort(
-          (a, b) =>
-            Number(favoriteReciters.includes(b.id)) - Number(favoriteReciters.includes(a.id)),
+          (a, b) => Number(favoriteReciters.includes(b.id)) - Number(favoriteReciters.includes(a.id)),
         ),
     [reciters, showFavoritesOnly, favoriteReciters, searchQuery, filter],
   )
@@ -183,7 +211,7 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
     window.scrollTo(0, 0)
   }
   function selectLesson(item: Lesson) {
-    const track = courses[item.course].items[item.index]
+    const track = seriesFor(item.course)?.items[item.index]
     if (!track) return
     if (audioUrl === track.audio) {
       togglePlayPause()
@@ -427,20 +455,12 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
       >
         <SkipBack />
       </button>
-      <button
-        disabled={!duration}
-        onClick={() => seek(currentTime - 10)}
-        aria-label="رجوع عشر ثوان"
-      >
+      <button disabled={!duration} onClick={() => seek(currentTime - 10)} aria-label="رجوع عشر ثوان">
         <RotateCcw />
         <i>10</i>
       </button>
       {play}
-      <button
-        disabled={!duration}
-        onClick={() => seek(currentTime + 10)}
-        aria-label="تقديم عشر ثوان"
-      >
+      <button disabled={!duration} onClick={() => seek(currentTime + 10)} aria-label="تقديم عشر ثوان">
         <RotateCw />
         <i>10</i>
       </button>
@@ -494,284 +514,326 @@ export function AudioQuran({ onBack, visible, onOpen, onTrack }: AudioQuranProps
           (!numbers || normalizeArabic(surahNames[id]).includes(numbers) || String(id) === numbers),
       )
     : []
+  // Keep the story list stable while the playback clock ticks.
+  const storyPage = React.useMemo(
+    () =>
+      library?.({
+        url: audioUrl,
+        playing: isPlaying,
+        likes,
+        favorite,
+        select: (list, index) => {
+          const course =
+            list === "sahaba"
+              ? sahabaCourse
+              : courses.findIndex((c) => c.id === (list === "prophets" ? 14001 : 2805375))
+          if (course < 0 && list !== "sahaba") return
+          showLessons(list !== "sahaba")
+          selectLesson({ course, index })
+        },
+      }),
+    [library, audioUrl, isPlaying, likes, error, native],
+  )
   return (
-    <section hidden={!visible} dir="rtl" className={s.page} aria-label="التلاوات">
-      {visible && (
-        <div className={s.tabs}>
-          <button aria-pressed={!lessons} onClick={() => showLessons(false)}>
-            <Headphones size={18} />
-            القرآن الكريم
-          </button>
-          <button aria-pressed={lessons} onClick={() => showLessons(true)}>
-            <BookOpen size={18} />
-            الدروس
-          </button>
-        </div>
-      )}
-      {audioUrl && (
-        <>
-          {!native && (
-            <audio
-              ref={browserRef}
-              autoPlay
-              src={audioUrl}
-              onPlaying={() => {
-                setActiveRadio(-2, true)
-                setIsPlaying(true)
-                setError(false)
-              }}
-              onPause={() => setIsPlaying(false)}
-              onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-              onDurationChange={(e) =>
-                setDuration(
-                  Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0,
-                )
-              }
-              onEnded={() => {
-                setIsPlaying(false)
-                playNextSurah()
-              }}
-              onError={() => {
-                setIsPlaying(false)
-                setError(true)
-              }}
-            />
-          )}
-          <div ref={anchor} className={s.player} hidden={mini}>
-            <div className={s.row}>
-              <span className={s.symbol} data-active={isPlaying}>
-                <AudioLines />
-              </span>
-              <div className={s.copy}>
-                <h2>{title}</h2>
-                <p>
-                  {artist} · {series?.name || selectedMoshaf?.name.replace(" - مرتل", "")}
-                </p>
+    <>
+      <section
+        hidden={!visible || (!!library && !audioUrl)}
+        dir="rtl"
+        className={s.page}
+        style={library ? { paddingBottom: 0 } : undefined}
+        aria-label={library ? "مشغّل المكتبة" : "التلاوات"}
+      >
+        {visible && !library && (
+          <div className={s.tabs}>
+            <button aria-pressed={!lessons} onClick={() => showLessons(false)}>
+              <Headphones size={18} />
+              القرآن الكريم
+            </button>
+            <button aria-pressed={lessons} onClick={() => showLessons(true)}>
+              <BookOpen size={18} />
+              الدروس
+            </button>
+          </div>
+        )}
+        {audioUrl && (
+          <>
+            {!native && (
+              <audio
+                ref={browserRef}
+                autoPlay
+                src={audioUrl}
+                onPlaying={() => {
+                  setActiveRadio(-2, true)
+                  setIsPlaying(true)
+                  setError(false)
+                }}
+                onPause={() => setIsPlaying(false)}
+                onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+                onDurationChange={(e) =>
+                  setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)
+                }
+                onEnded={() => {
+                  setIsPlaying(false)
+                  playNextSurah()
+                }}
+                onError={() => {
+                  setIsPlaying(false)
+                  setError(true)
+                }}
+              />
+            )}
+            <div ref={anchor} className={s.player} hidden={mini}>
+              <div className={s.row}>
+                <span className={s.symbol} data-active={isPlaying}>
+                  <AudioLines />
+                </span>
+                <div className={s.copy}>
+                  <h2>{title}</h2>
+                  <p>
+                    {artist} · {series?.name || selectedMoshaf?.name.replace(" - مرتل", "")}
+                  </p>
+                </div>
+                <button onClick={() => setMini(true)} aria-label="تصغير المشغّل">
+                  <ChevronDown />
+                </button>
+                <button
+                  className={s.close}
+                  onClick={close}
+                  aria-label={library ? "إغلاق المشغّل" : "إغلاق التلاوة"}
+                >
+                  <X />
+                </button>
               </div>
-              <button onClick={() => setMini(true)} aria-label="تصغير المشغّل">
-                <ChevronDown />
-              </button>
-              <button className={s.close} onClick={close} aria-label="إغلاق التلاوة">
-                <X />
-              </button>
+              {error && <p role="status">تعذّر تحميل الصوت. اضغط تشغيل للمحاولة مجددًا.</p>}
+              {progress}
+              {controls}
+              <div className={s.tools}>
+                <button
+                  aria-expanded={showTimerDropdown}
+                  onClick={() => setShowTimerDropdown(!showTimerDropdown)}
+                >
+                  <Timer />
+                  {remaining ? <bdi>{formatTime(remaining)}</bdi> : "مؤقّت النوم"}
+                </button>
+                {companion && (
+                  <button
+                    className={s.heart}
+                    aria-label="تفضيل التسجيل"
+                    aria-pressed={likes.includes(companion.id)}
+                    onClick={() => favorite(companion.id)}
+                  >
+                    <Heart />
+                  </button>
+                )}
+                {selectedSurah && (
+                  <button
+                    className={s.heart}
+                    aria-label="تفضيل السورة"
+                    aria-pressed={favoriteSurahs.includes(selectedSurah)}
+                    onClick={(e) => toggleFavoriteSurah(selectedSurah, e)}
+                  >
+                    <Heart />
+                  </button>
+                )}
+              </div>
+              {showTimerDropdown && (
+                <form
+                  className={s.timer}
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    setTimer(Number(new FormData(e.currentTarget).get("minutes")))
+                  }}
+                >
+                  <b>إيقاف الصوت بعد</b>
+                  <div>
+                    {[15, 30, 60].map((n) => (
+                      <button type="button" key={n} onClick={() => setTimer(n)}>
+                        {n} دقيقة
+                      </button>
+                    ))}
+                  </div>
+                  <div>
+                    <input
+                      name="minutes"
+                      type="number"
+                      min="1"
+                      max="1440"
+                      required
+                      inputMode="numeric"
+                      aria-label="عدد الدقائق"
+                      placeholder="عدد الدقائق"
+                    />
+                    <button>تأكيد</button>
+                    {remaining > 0 && (
+                      <button type="button" onClick={() => setTimer(0)}>
+                        إلغاء المؤقّت
+                      </button>
+                    )}
+                  </div>
+                </form>
+              )}
             </div>
-            {error && <p role="status">تعذّر تحميل الصوت. اضغط تشغيل للمحاولة مجددًا.</p>}
-            {progress}
-            {controls}
-            <div className={s.tools}>
+            <RecitationDock
+              anchor={anchor}
+              mini={mini || !visible}
+              minimize={(v) => {
+                setMini(v)
+                if (!visible && !v) onOpen(companion ? "sahaba" : "audio")
+              }}
+              title={title}
+              artist={artist}
+              time={remaining ? formatTime(remaining) : ""}
+              close={close}
+              play={play}
+              controls={controls}
+            />
+          </>
+        )}
+        {visible && !library && lessons && (
+          <AudioLessons
+            active={companion ? null : lesson}
+            playing={isPlaying}
+            onSelect={selectLesson}
+            back={onBack}
+          />
+        )}
+        {visible && !library && !lessons && (
+          <>
+            <div className={s.heading}>
               <button
-                aria-expanded={showTimerDropdown}
-                onClick={() => setShowTimerDropdown(!showTimerDropdown)}
+                aria-label={reader ? "رجوع للقرّاء" : "رجوع للمكتبة"}
+                onClick={() => (reader ? browse(null) : onBack())}
               >
-                <Timer />
-                {remaining ? <bdi>{formatTime(remaining)}</bdi> : "مؤقّت النوم"}
+                <ArrowRight />
               </button>
-              {selectedSurah && (
+              <div className={s.copy}>
+                <h2>{reader?.name || "تلاوات القرآن الكريم"}</h2>
+                {reader && edition ? (
+                  <p>{edition.name}</p>
+                ) : (
+                  <p>{loading ? "جارٍ تحميل القرّاء…" : filteredReciters.length + " قارئ"}</p>
+                )}
+              </div>
+              {reader ? (
+                heart(reader)
+              ) : (
                 <button
                   className={s.heart}
-                  aria-label="تفضيل السورة"
-                  aria-pressed={favoriteSurahs.includes(selectedSurah)}
-                  onClick={(e) => toggleFavoriteSurah(selectedSurah, e)}
+                  aria-pressed={showFavoritesOnly}
+                  aria-label="القرّاء المفضّلون"
+                  onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
                 >
                   <Heart />
+                  {favoriteReciters.length}
                 </button>
               )}
             </div>
-            {showTimerDropdown && (
-              <form
-                className={s.timer}
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  setTimer(Number(new FormData(e.currentTarget).get("minutes")))
+            {reader && reader.moshaf.length > 1 && (
+              <select
+                aria-label="الرواية والمصحف"
+                value={edition?.id}
+                onChange={(e) => {
+                  setEdition(reader.moshaf.find((m) => m.id === Number(e.target.value))!)
+                  setQuery("")
                 }}
               >
-                <b>إيقاف التلاوة بعد</b>
-                <div>
-                  {[15, 30, 60].map((n) => (
-                    <button type="button" key={n} onClick={() => setTimer(n)}>
-                      {n} دقيقة
-                    </button>
-                  ))}
-                </div>
-                <div>
-                  <input
-                    name="minutes"
-                    type="number"
-                    min="1"
-                    max="1440"
-                    required
-                    inputMode="numeric"
-                    aria-label="عدد الدقائق"
-                    placeholder="عدد الدقائق"
-                  />
-                  <button>تأكيد</button>
-                  {remaining > 0 && (
-                    <button type="button" onClick={() => setTimer(0)}>
-                      إلغاء المؤقّت
-                    </button>
-                  )}
-                </div>
-              </form>
+                {reader.moshaf.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
             )}
-          </div>
-          <RecitationDock
-            anchor={anchor}
-            mini={mini || !visible}
-            minimize={(v) => {
-              setMini(v)
-              if (!visible && !v) onOpen()
-            }}
-            title={title}
-            artist={artist}
-            time={remaining ? formatTime(remaining) : ""}
-            close={close}
-            play={play}
-            controls={controls}
-          />
-        </>
-      )}
-      {visible && lessons && (
-        <AudioLessons active={lesson} playing={isPlaying} onSelect={selectLesson} back={onBack} />
-      )}
-      {visible && !lessons && (
-        <>
-          <div className={s.heading}>
-            <button
-              aria-label={reader ? "رجوع للقرّاء" : "رجوع للمكتبة"}
-              onClick={() => (reader ? browse(null) : onBack())}
-            >
-              <ArrowRight />
-            </button>
-            <div className={s.copy}>
-              <h2>{reader?.name || "تلاوات القرآن الكريم"}</h2>
-              {reader && edition ? (
-                <p>{edition.name}</p>
-              ) : (
-                <p>{loading ? "جارٍ تحميل القرّاء…" : filteredReciters.length + " قارئ"}</p>
-              )}
-            </div>
-            {reader ? (
-              heart(reader)
-            ) : (
-              <button
-                className={s.heart}
-                aria-pressed={showFavoritesOnly}
-                aria-label="القرّاء المفضّلون"
-                onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
-              >
-                <Heart />
-                {favoriteReciters.length}
+            <label className={s.search}>
+              <Search />
+              <input
+                type="search"
+                placeholder={reader ? "ابحث باسم السورة أو رقمها" : "ابحث باسم القارئ"}
+                value={search}
+                onChange={(e) => update(e.target.value)}
+              />
+            </label>
+            {!reader && (
+              <div className={s.filters}>
+                {["", "حفص", "ورش", "قالون", "الدوري", "المجود", "المعلم", "تلاوة مميزة"].map((v) => (
+                  <button key={v} onClick={() => setFilter(v)} aria-pressed={v === filter}>
+                    {v || "الكل"}
+                  </button>
+                ))}
+              </div>
+            )}
+            {!reader && partial && (
+              <button onClick={() => setRetry(retry + 1)}>
+                تعذّر تحميل بعض القرّاء · إعادة المحاولة
               </button>
             )}
-          </div>
-          {reader && reader.moshaf.length > 1 && (
-            <select
-              aria-label="الرواية والمصحف"
-              value={edition?.id}
-              onChange={(e) => {
-                setEdition(reader.moshaf.find((m) => m.id === Number(e.target.value))!)
-                setQuery("")
-              }}
-            >
-              {reader.moshaf.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-          )}
-          <label className={s.search}>
-            <Search />
-            <input
-              type="search"
-              placeholder={reader ? "ابحث باسم السورة أو رقمها" : "ابحث باسم القارئ"}
-              value={search}
-              onChange={(e) => update(e.target.value)}
-            />
-          </label>
-          {!reader && (
-            <div className={s.filters}>
-              {["", "حفص", "ورش", "قالون", "الدوري", "المجود", "المعلم", "تلاوة مميزة"].map((v) => (
-                <button key={v} onClick={() => setFilter(v)} aria-pressed={v === filter}>
-                  {v || "الكل"}
-                </button>
-              ))}
-            </div>
-          )}
-          {!reader && partial && (
-            <button onClick={() => setRetry(retry + 1)}>
-              تعذّر تحميل بعض القرّاء · إعادة المحاولة
-            </button>
-          )}
-          {!loading && !(reader ? ids.length : filteredReciters.length) && (
-            <p>لا توجد نتائج مطابقة</p>
-          )}
-          <div className={s.list}>
-            {reader && edition
-              ? ids.map((id) => {
-                  const current =
-                    selectedSurah === id &&
-                    selectedMoshaf?.id === edition.id &&
-                    reader.id === selectedReciter?.id
-                  const meta = SURAH_INDEX[id - 1]
-                  return (
-                    <article key={id} data-current={current}>
-                      <button
-                        className={s.item}
-                        aria-label={"سورة " + surahNames[id]}
-                        onClick={() =>
-                          current ? togglePlayPause() : handleSurahSelect(id, edition, reader)
-                        }
-                      >
-                        <span className={s.symbol}>{id}</span>
-                        <div className={s.copy}>
-                          <h3>
-                            سورة {surahNames[id]}{" "}
-                            <small data-madina={meta.revelation === "مدنية"}>
-                              {meta.revelation}
-                            </small>
-                          </h3>
-                          <p>{meta.versesCount} آية</p>
-                        </div>
-                        {favoriteSurahs.includes(id) && (
-                          <Heart className={s.liked} fill="currentColor" size={16} />
-                        )}
-                        <span className={s.icon}>
-                          {current && isPlaying ? (
-                            <Pause fill="currentColor" />
-                          ) : (
-                            <Play fill="currentColor" />
+            {!loading && !(reader ? ids.length : filteredReciters.length) && <p>لا توجد نتائج مطابقة</p>}
+            <div className={s.list}>
+              {reader && edition
+                ? ids.map((id) => {
+                    const current =
+                      selectedSurah === id &&
+                      selectedMoshaf?.id === edition.id &&
+                      reader.id === selectedReciter?.id
+                    const meta = SURAH_INDEX[id - 1]
+                    return (
+                      <article key={id} data-current={current}>
+                        <button
+                          className={s.item}
+                          aria-label={"سورة " + surahNames[id]}
+                          onClick={() =>
+                            current ? togglePlayPause() : handleSurahSelect(id, edition, reader)
+                          }
+                        >
+                          <span className={s.symbol}>{id}</span>
+                          <div className={s.copy}>
+                            <h3>
+                              سورة {surahNames[id]}{" "}
+                              <small data-madina={meta.revelation === "مدنية"}>{meta.revelation}</small>
+                            </h3>
+                            <p>{meta.versesCount} آية</p>
+                          </div>
+                          {favoriteSurahs.includes(id) && (
+                            <Heart className={s.liked} fill="currentColor" size={16} />
                           )}
-                        </span>
-                      </button>
-                      {current && progress}
-                    </article>
-                  )
-                })
-              : filteredReciters.map((r) => {
-                  const fav = favoriteReciters.includes(r.id)
-                  return (
-                    <article key={r.id} data-fav={fav}>
-                      <button className={s.item} onClick={() => browse(r)}>
-                        <span className={s.symbol}>{r.name.trim()[0]}</span>
-                        <div className={s.copy}>
-                          <h3>{r.name}</h3>
-                          <small>
-                            {r.moshaf.length > 1
-                              ? r.moshaf.length + " روايات ومصاحف"
-                              : r.moshaf[0].name.replace(" - مرتل", "")}
-                          </small>
-                          {fav && <small className={s.liked}>مفضّل</small>}
-                        </div>
-                        <ChevronLeft size={16} />
-                      </button>
-                      {heart(r)}
-                    </article>
-                  )
-                })}
-          </div>
-        </>
-      )}
-    </section>
+                          <span className={s.icon}>
+                            {current && isPlaying ? (
+                              <Pause fill="currentColor" />
+                            ) : (
+                              <Play fill="currentColor" />
+                            )}
+                          </span>
+                        </button>
+                        {current && progress}
+                      </article>
+                    )
+                  })
+                : filteredReciters.map((r) => {
+                    const fav = favoriteReciters.includes(r.id)
+                    return (
+                      <article key={r.id} data-fav={fav}>
+                        <button className={s.item} onClick={() => browse(r)}>
+                          <span className={s.symbol}>{r.name.trim()[0]}</span>
+                          <div className={s.copy}>
+                            <h3>{r.name}</h3>
+                            <small>
+                              {r.moshaf.length > 1
+                                ? r.moshaf.length + " روايات ومصاحف"
+                                : r.moshaf[0].name.replace(" - مرتل", "")}
+                            </small>
+                            {fav && <small className={s.liked}>مفضّل</small>}
+                          </div>
+                          <ChevronLeft size={16} />
+                        </button>
+                        {heart(r)}
+                      </article>
+                    )
+                  })}
+            </div>
+          </>
+        )}
+      </section>
+      {storyPage}
+    </>
   )
 }

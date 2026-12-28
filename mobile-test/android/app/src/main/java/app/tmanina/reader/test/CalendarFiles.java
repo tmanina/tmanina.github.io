@@ -29,7 +29,7 @@ public class CalendarFiles extends Plugin {
             Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName()+".fileprovider", file);
             Intent share = new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            getActivity().startActivity(Intent.createChooser(share, "مشاركة مواقيت الشهر"));
+            getActivity().startActivity(Intent.createChooser(share, call.getBoolean("library", false) ? "مشاركة صورة من طمأنينة" : "مشاركة مواقيت الشهر"));
             call.resolve(new JSObject());
         } catch (Exception e) { call.reject("Export unavailable"); }
     }

@@ -37,7 +37,9 @@ import { adhkarAudio, type AdhkarAudioState } from "@/lib/adhkar-audio"
 import { useRadioContext } from "@/contexts/radio-context"
 import { duaCategories, getDuaCategoryPlaylist } from "./dua-data"
 import type { DuaCategory } from "./types"
-import { shareTextAsImage } from "@/lib/share-image"
+import s from "../library-edition.module.css"
+import {normalizeArabic} from "../quran-reader/mushaf-index"
+import {EditionHeader,exportEditionImage} from "../library-edition"
 
 const FAV_KEY = "dua-favorites"
 const ar = (n: number) => n.toLocaleString("ar-EG")
@@ -146,15 +148,10 @@ export function DuaLibrary({ onBack }: DuaLibraryProps) {
     : null
 
   return (
-    <section dir="rtl" className="dua-page space-y-6 pb-8">
+    <section dir="rtl" className={s.edition+" dua-page space-y-6 pb-8"}>
       {!selectedCategory ? (
         <>
-          <div className="text-center">
-            <h2 className="text-2xl font-extrabold gradient-text sm:text-3xl">مكتبة الأدعية</h2>
-            <p className="mt-1.5 text-sm text-[hsl(var(--muted-foreground))] sm:text-base">
-              أدعية مأثورة وموثّقة من القرآن الكريم والسنة وحصن المسلم — مكتوبة ومسموعة
-            </p>
-          </div>
+          <EditionHeader title="مكتبة الأدعية" count={ar(duaCategories.reduce((n,c)=>n+c.items.length,0))+" دعاءً · "+ar(duaCategories.length)+" قسمًا"} subtitle="تصفّح الأدعية، واستمع إلى الأقسام الصوتية واحفظ ما تحب."/>
           <DuaGrid
             categories={duaCategories}
             audioState={audioState}
@@ -215,25 +212,27 @@ function DuaGrid({
     setFavs(getFavorites())
   }, [])
 
-  const normalized = query.trim().toLowerCase()
+  const [audioOnly,setAudioOnly]=React.useState(false)
+  const normalized = normalizeArabic(query.trim())
 
   const visible = React.useMemo(() => {
     return categories
+      .filter(cat=>!audioOnly||getDuaCategoryPlaylist(cat).length>0)
       .map((cat) => {
         const filteredItems = cat.items.filter((item) => {
           const matchesFav = !showFavsOnly || favs.includes(item.id)
           const matchesQuery =
             !normalized ||
-            cat.title.toLowerCase().includes(normalized) ||
-            item.text.toLowerCase().includes(normalized) ||
-            item.source.toLowerCase().includes(normalized) ||
-            (item.reward?.toLowerCase().includes(normalized) ?? false)
+            normalizeArabic(cat.title).includes(normalized) ||
+            normalizeArabic(item.text).includes(normalized) ||
+            normalizeArabic(item.source).includes(normalized) ||
+            (normalizeArabic(item.reward || "").includes(normalized))
           return matchesFav && matchesQuery
         })
         return { ...cat, items: filteredItems }
       })
       .filter((cat) => cat.items.length > 0)
-  }, [categories, favs, showFavsOnly, normalized])
+  }, [categories, favs, showFavsOnly, normalized,audioOnly])
 
   const totalDuas = React.useMemo(
     () => categories.reduce((acc, c) => acc + c.items.length, 0),
@@ -242,9 +241,7 @@ function DuaGrid({
 
   return (
     <div className="space-y-4">
-      {/* Search & Favorites Toolbar */}
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3.5 shadow-sm">
+        <label className="flex w-full min-w-0 items-center gap-2 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3.5 shadow-sm">
           <Search className="size-4 shrink-0 text-[hsl(var(--muted-foreground))]" />
           <input
             type="search"
@@ -255,18 +252,12 @@ function DuaGrid({
             className="h-11 w-full min-w-0 bg-transparent text-sm text-[hsl(var(--foreground))] placeholder:text-[hsl(var(--muted-foreground))] focus:outline-none sm:text-base"
           />
         </label>
-        <button
-          type="button"
-          onClick={() => setShowFavsOnly((v) => !v)}
-          aria-pressed={showFavsOnly}
-          className={`inline-flex h-11 items-center gap-2 rounded-2xl border px-4 text-sm font-bold transition ${
-            showFavsOnly
-              ? "border-[hsl(var(--primary))] bg-[var(--action)] text-white dark:bg-[hsl(var(--primary))] dark:text-[#1c1608]"
-              : "border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--foreground))] hover:bg-[var(--tint)]"
-          }`}
-        >
+      <div className={s.filters}>
+        <button aria-pressed={!audioOnly} onClick={()=>setAudioOnly(false)}>الكل</button>
+        <button aria-pressed={audioOnly} onClick={()=>setAudioOnly(true)}>صوتي</button>
+        <button aria-pressed={showFavsOnly} onClick={()=>setShowFavsOnly(v=>!v)}>
           <Heart className="size-4" fill={showFavsOnly ? "currentColor" : "none"} />
-          <span>{showFavsOnly ? "عرض الكل" : `المفضلة (${ar(favs.length)})`}</span>
+          المفضلة ({ar(favs.length)})
         </button>
       </div>
 
@@ -283,7 +274,7 @@ function DuaGrid({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className={s.grid}>
           {visible.map((cat) => (
             <DuaCategoryCard
               key={cat.id}
@@ -322,6 +313,7 @@ function DuaCategoryCard({
       tabIndex={0}
       onClick={onClick}
       onKeyDown={(e) => {
+        if(e.target !== e.currentTarget) return
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault()
           onClick()
@@ -338,7 +330,7 @@ function DuaCategoryCard({
           <Icon className="size-6" />
         </div>
         <div className="min-w-0">
-          <h3 className="truncate text-base font-extrabold text-[hsl(var(--foreground))] sm:text-lg">
+          <h3 className={s.title}>
             {category.title}
           </h3>
           <p className="mt-1 text-xs font-semibold text-[hsl(var(--muted-foreground))]">
@@ -426,17 +418,10 @@ function DuaDetail({
 
   const handleShareImage = async (text: string, source: string) => {
     try {
-      const result = await shareTextAsImage({
-        title: category.title,
-        text,
-        source,
-        filename: `${category.id}-dua.png`,
-      })
-      setToast({
-        message: result === "shared" ? "تم فتح نافذة المشاركة." : "تم حفظ صورة الدعاء.",
-        variant: "success",
-      })
-    } catch {
+      const message = await exportEditionImage({title:category.title,text,source})
+      setToast({ message, variant:"success" })
+    } catch (error) {
+      if ((error as Error).name==="AbortError") return
       setToast({ message: "تعذّرت مشاركة الدعاء كصورة.", variant: "error" })
     }
   }
@@ -453,21 +438,21 @@ function DuaDetail({
   }
 
   const filteredItems = React.useMemo(() => {
-    const q = searchQuery.trim().toLowerCase()
+    const q = normalizeArabic(searchQuery.trim())
     const indexed = category.items.map((item, idx) => ({ item, idx }))
     if (!q) return indexed
     return indexed.filter(
       ({ item }) =>
-        item.text.toLowerCase().includes(q) ||
-        item.source.toLowerCase().includes(q) ||
-        (item.reward?.toLowerCase().includes(q) ?? false)
+        normalizeArabic(item.text).includes(q) ||
+        normalizeArabic(item.source).includes(q) ||
+        (normalizeArabic(item.reward || "").includes(q))
     )
   }, [category.items, searchQuery])
 
   return (
     <div className="space-y-4">
       {/* Header Banner */}
-      <header className="overflow-hidden rounded-3xl border border-[hsl(var(--border))] bg-[var(--action)] p-5 text-white shadow-md dark:bg-gradient-to-l dark:from-[#2c2516] dark:to-[#1d180e] dark:text-[#f7e7c4]">
+      <header className={s.hero}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <button
@@ -482,7 +467,7 @@ function DuaDetail({
               <Icon className="size-6" />
             </div>
             <div className="min-w-0">
-              <h2 className="truncate text-xl font-extrabold sm:text-2xl">{category.title}</h2>
+              <h2 className="text-xl">{category.title}</h2>
               <p className="text-sm opacity-90">
                 {ar(category.items.length)} {category.items.length === 1 ? "دعاء موثّق" : "أدعية موثّقة"}
               </p>
@@ -541,10 +526,8 @@ function DuaDetail({
                   : "border-[hsl(var(--border))]"
               }`}
             >
-              <p
-                className="mb-4 whitespace-pre-line text-[1.45rem] leading-[2.05] text-[hsl(var(--foreground))] sm:text-[1.6rem]"
-                style={{ fontFamily: "var(--font-amiri), Amiri, serif" }}
-              >
+              <span className={s.tag+" mb-3"}>دعاء {ar(idx+1)} من {ar(category.items.length)}</span>
+              <p className={s.script+" mb-4"}>
                 {item.text}
               </p>
 

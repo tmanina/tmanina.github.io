@@ -371,7 +371,7 @@
   margin: 0;
   right: 12px;
   max-width: calc(100vw - 18px);
-  width: 255px;
+  width: min(226px, 70vw);
   border-radius: 32px;
   gap: 2px;
   background: var(--surface);

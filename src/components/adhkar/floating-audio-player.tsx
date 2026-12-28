@@ -130,7 +130,7 @@ export function computeNearestMiniSlot(
 /**
  * Premium draggable floating audio player for Adhkar & Duas.
  * - Expanded mode: dockable to Top or Bottom (drag handle or toggle button) with scrub bar, ±10s, speed, and optional loop.
- * - Minimized mode: compact floating pill draggable to any of 6 calculated safe viewport positions (top/middle/bottom × right/left).
+ * - Minimized mode: compact floating pill with free placement and a saved fallback slot.
  */
 export function FloatingAudioPlayer() {
   const [audioState, setAudioState] = React.useState<AdhkarAudioState>(() => adhkarAudio.getState())
@@ -167,7 +167,7 @@ export function FloatingAudioPlayer() {
   React.useLayoutEffect(() => {
     setMiniDragCoords(null)
     setExpandedDragY(null)
-  }, [bounds, audioState.activeId])
+  }, [bounds, Boolean(audioState.activeId)])
 
   if (!audioState.activeId || !bounds.height) return null
   const minimized = compact ? !expandedOnShort : pos.minimized
@@ -210,7 +210,7 @@ export function FloatingAudioPlayer() {
     setExpandedDragY(null)
   }
 
-  // --- Minimized Pill 2D Drag & Magnetic Snap Handlers ---
+  // --- Minimized Pill 2D Drag Handlers ---
   const onMiniPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     e.stopPropagation()
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -224,7 +224,7 @@ export function FloatingAudioPlayer() {
   }
 
   const onMiniPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (!miniDragCoords) return
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
     const rect = pillRef.current?.getBoundingClientRect()
     const w = rect?.width ?? 240
     const h = rect?.height ?? 56
@@ -237,15 +237,14 @@ export function FloatingAudioPlayer() {
     setMiniDragCoords({ x: nextX, y: nextY })
   }
 
-  const onMiniPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+  const onMiniPointerUp = () => {
     if (!miniDragCoords) return
     const nearest = computeNearestMiniSlot(
-      e.clientX,
-      e.clientY - bounds.top,
+      miniDragCoords.x + (pillRef.current?.offsetWidth ?? 0) / 2,
+      miniDragCoords.y - bounds.top + (pillRef.current?.offsetHeight ?? 0) / 2,
       window.innerWidth,
       bounds.height
     )
-    setMiniDragCoords(null)
     updatePos({ miniSlot: nearest })
   }
 
@@ -270,7 +269,7 @@ export function FloatingAudioPlayer() {
           onPointerMove={onMiniPointerMove}
           onPointerUp={onMiniPointerUp}
           onPointerCancel={() => setMiniDragCoords(null)}
-          title="اسحب لنقل المشغّل لأي زاوية"
+          title="اسحب لنقل المشغّل لأي مكان"
           aria-label="اسحب لنقل المشغّل"
           className="grid size-8 shrink-0 touch-none place-items-center rounded-full text-[hsl(var(--muted-foreground))] hover:bg-[var(--tint)] cursor-grab active:cursor-grabbing"
         >

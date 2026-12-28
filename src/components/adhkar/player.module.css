@@ -7,7 +7,7 @@
   border-color: hsl(var(--primary) / .22);
   box-shadow: 0 8px 26px -7px rgb(13 30 47 / .28), 0 2px 6px rgb(13 30 47 / .07);
 }
-.pill { max-width: min(21rem, 100vw - 16px); }
+.pill { width: min(226px, 70vw); }
 .heading, .controls {
   display: flex;
   align-items: center;

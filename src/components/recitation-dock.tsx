@@ -35,12 +35,12 @@ export function RecitationDock({
     if (!el) return
     setPos({
       left: Math.max(6, Math.min(left, innerWidth - el.offsetWidth - 6)),
-      top: Math.max(6, Math.min(top, innerHeight - base - el.offsetHeight)),
+      top: Math.max(Math.max(6, document.querySelector("header.sticky")?.getBoundingClientRect().bottom ?? 0), Math.min(top, innerHeight - base - el.offsetHeight)),
     })
   }
   useEffect(() => {
     const nav = document.querySelector(".bottom-nav")
-    const header = document.querySelector("header")
+    const header = document.querySelector("header.sticky")
     function sync() {
       const edge = header?.getBoundingClientRect().bottom || 0
       const base = nav?.getBoundingClientRect()
@@ -87,7 +87,7 @@ export function RecitationDock({
       role="region"
       className={s.dock}
       data-mini={mini}
-      style={mini && pos ? pos : { bottom }}
+      style={mini && pos ? {...pos, right: "auto"} : { bottom }}
     >
       {mini && (
         <button

@@ -1,4 +1,8 @@
 "use client"
+import { EditionHeader, EditionImage } from "../library-edition"
+import { Search, Heart } from "lucide-react"
+import s from "../library-edition.module.css"
+import { normalizeArabic } from "../quran-reader/mushaf-index"
 
 import * as React from "react"
 import { Button } from "@/components/ui/button"
@@ -66,7 +70,9 @@ function getFavs(): number[] {
   try {
     const raw = localStorage.getItem("asmaa-favorites")
     return raw ? JSON.parse(raw) : []
-  } catch { return [] }
+  } catch {
+    return []
+  }
 }
 
 function toggleFav(id: number): number[] {
@@ -83,7 +89,9 @@ function getCounts(): Record<number, number> {
   try {
     const raw = localStorage.getItem(TASBIH_KEY)
     return raw ? JSON.parse(raw) : {}
-  } catch { return {} }
+  } catch {
+    return {}
+  }
 }
 
 function incrementCount(id: number): Record<number, number> {
@@ -106,9 +114,14 @@ export function AsmaaPage() {
   const selected = selectedId ? asmaaData.find((a) => a.id === selectedId) : null
 
   return (
-    <div>
+    <div className={s.edition}>
       {!selected ? (
-        <AsmaaGrid onSelect={setSelectedId} />
+        <AsmaaGrid
+          onSelect={(id) => {
+            setSelectedId(id)
+            window.scrollTo(0, 0)
+          }}
+        />
       ) : (
         <AsmaaDetail item={selected} onBack={() => setSelectedId(null)} />
       )}
@@ -121,73 +134,48 @@ function AsmaaGrid({ onSelect }: { onSelect: (id: number) => void }) {
   const [showFavsOnly, setShowFavsOnly] = React.useState(false)
   const [query, setQuery] = React.useState("")
 
-  React.useEffect(() => { setFavs(getFavs()) }, [])
+  React.useEffect(() => {
+    setFavs(getFavs())
+  }, [])
 
-  const normalizedQuery = query.trim().toLowerCase()
+  const normalizedQuery = normalizeArabic(query).toLowerCase()
   const filtered = normalizedQuery
     ? asmaaData.filter((item) => {
-      return (
-        item.name.includes(query.trim()) ||
-        item.meaning.includes(query.trim()) ||
-        item.transliteration.toLowerCase().includes(normalizedQuery)
-      )
-    })
+        return (
+          normalizeArabic(item.name).includes(normalizedQuery) ||
+          String(item.id) === normalizedQuery ||
+          normalizeArabic(item.meaning).includes(normalizedQuery) ||
+          item.transliteration.toLowerCase().includes(normalizedQuery)
+        )
+      })
     : asmaaData
   const display = showFavsOnly ? filtered.filter((a) => favs.includes(a.id)) : filtered
 
   return (
     <div className="space-y-5">
-      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-lg">
-        <div className="relative bg-[var(--action)] p-5 text-center text-white md:p-7">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/18 text-2xl shadow-sm backdrop-blur">
-            <i className="fas fa-gem"></i>
-          </div>
-          <h2 className="mb-2 text-2xl font-extrabold md:text-3xl">أسماء الله الحسنى</h2>
-          <p className="mx-auto mb-0 max-w-2xl text-sm font-medium leading-7 text-white/88 md:text-base">
-            تعرّف على المعنى المختصر، وتأمل الاسم، واحفظ ما يلمس قلبك في المفضلة.
-          </p>
-          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl border border-white/20 bg-white/12 px-3 py-2 backdrop-blur">
-              <div className="text-xl font-bold">99</div>
-              <div className="text-[0.7rem] text-white/75">اسمًا</div>
-            </div>
-            <div className="rounded-xl border border-white/20 bg-white/12 px-3 py-2 backdrop-blur">
-              <div className="text-xl font-bold">{favs.length}</div>
-              <div className="text-[0.7rem] text-white/75">مفضلة</div>
-            </div>
-            <div className="rounded-xl border border-white/20 bg-white/12 px-3 py-2 backdrop-blur">
-              <div className="text-xl font-bold">{display.length}</div>
-              <div className="text-[0.7rem] text-white/75">معروض</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
-        <div className="flex flex-col gap-3 md:flex-row">
-          <label className="relative flex-1">
-            <span className="sr-only">بحث في أسماء الله الحسنى</span>
-            <i className="fas fa-search absolute start-4 top-1/2 -translate-y-1/2 text-muted-foreground"></i>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="ابحث بالاسم أو المعنى..."
-              className="h-12 w-full rounded-xl border border-input bg-background px-4 pe-4 ps-11 text-sm text-foreground outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
-            />
-          </label>
-          <Button
-            variant={showFavsOnly ? "default" : "outline"}
-            size="sm"
-            className="h-12 rounded-xl px-5"
-            onClick={() => setShowFavsOnly(!showFavsOnly)}
-          >
-            <i className={`fas fa-heart ms-2 ${showFavsOnly ? "" : "text-muted-foreground"}`} />
-            {showFavsOnly ? "عرض الكل" : "المفضلة"}
-          </Button>
-        </div>
+      <EditionHeader
+        title="أسماء الله الحسنى"
+        count={asmaaData.length + " اسمًا · " + favs.length + " في المفضلة"}
+        subtitle="اختر اسمًا لتقرأ معناه وتتأمل دلالته."
+      />
+      <label className={s.search}>
+        <Search size={18} />
+        <input
+          type="search"
+          placeholder="ابحث بالاسم أو المعنى أو الرقم…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </label>
+      <div className={s.filters}>
+        <button aria-pressed={!showFavsOnly} onClick={() => setShowFavsOnly(false)}>
+          الكل · {filtered.length}
+        </button>
+        <button aria-pressed={showFavsOnly} onClick={() => setShowFavsOnly(true)}>
+          <Heart size={17} />
+          المفضلة · {filtered.filter((a) => favs.includes(a.id)).length}
+        </button>
       </div>
-
       {showFavsOnly && display.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-card py-12 text-center text-muted-foreground">
           <i className="fas fa-heart-crack text-4xl mb-3 block" />
@@ -199,31 +187,16 @@ function AsmaaGrid({ onSelect }: { onSelect: (id: number) => void }) {
           <p>لا توجد نتائج مطابقة لهذا البحث</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className={s.names}>
           {display.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="group overflow-hidden rounded-2xl border border-border bg-card text-right shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40"
-              onClick={() => onSelect(item.id)}
-            >
-              <div
-                className="relative p-5 text-white text-center"
-                style={{ background: "var(--action)" }}
-              >
-                <span className="absolute end-3 top-3 rounded-full bg-white/20 px-2 py-1 text-xs font-bold backdrop-blur">
-                  {item.id}
-                </span>
-                <div className="text-3xl font-bold mb-2 leading-relaxed">{item.name}</div>
-                <div className="text-sm opacity-90">{item.transliteration}</div>
-              </div>
-              <div className="p-4">
-                <p className="mb-3 text-sm leading-7 text-card-foreground">{item.meaning}</p>
-                <span className="inline-flex items-center gap-2 text-xs font-semibold text-[hsl(var(--primary))]">
-                  <i className="fas fa-arrow-left-long transition-transform group-hover:-translate-x-1"></i>
-                  اقرأ الشرح
-                </span>
-              </div>
+            <button className={s.name} key={item.id} onClick={() => onSelect(item.id)}>
+              <span className={s.tag}>
+                {item.id}
+                {favs.includes(item.id) && <Heart size={14} fill="currentColor" />}
+              </span>
+              <strong>{item.name}</strong>
+              <small dir="ltr">{item.transliteration}</small>
+              <p>{item.meaning}</p>
             </button>
           ))}
         </div>
@@ -267,12 +240,16 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
       try {
         await navigator.share({ title: item.name, text: shareText })
         return
-      } catch { /* user cancelled */ }
+      } catch (error) {
+        if ((error as Error).name === "AbortError") return
+      }
     }
     try {
       await navigator.clipboard.writeText(shareText)
-    } catch { /* ignore */ }
-    setShareToastVisible(true)
+      setShareToastVisible(true)
+    } catch {
+      /* clipboard unavailable */
+    }
   }
 
   const nameInsights = buildNameInsights(item)
@@ -285,15 +262,16 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
       </Button>
 
       {/* Header card */}
-      <div
-        className="rounded-2xl overflow-hidden shadow-lg mb-4 text-white text-center"
-        style={{ background: "var(--action)" }}
-      >
-        <div className="p-8 md:p-10">
-          <div className="text-5xl md:text-6xl font-bold mb-3 leading-relaxed">{item.name}</div>
+      <div className={s.hero + " text-center"}>
+        <div className="py-4">
+          <div style={{ fontFamily: "var(--arabic)" }} className="text-5xl mb-3 leading-relaxed">
+            {item.name}
+          </div>
           <div className="text-lg opacity-90 mb-1">{item.transliteration}</div>
           <div className="w-16 h-0.5 bg-white/40 mx-auto my-4 rounded-full" />
-          <p className="text-base md:text-lg opacity-95 leading-relaxed max-w-lg mx-auto">{item.meaning}</p>
+          <p className="text-base md:text-lg opacity-95 leading-relaxed max-w-lg mx-auto">
+            {item.meaning}
+          </p>
         </div>
       </div>
 
@@ -314,16 +292,9 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
             </h3>
             <div className="space-y-3">
               {nameInsights.map((insight) => (
-                <div
-                  key={insight.title}
-                  className="rounded-xl border border-border bg-background p-4"
-                >
-                  <h4 className="mb-2 text-sm font-bold text-card-foreground">
-                    {insight.title}
-                  </h4>
-                  <p className="mb-0 text-sm leading-8 text-muted-foreground">
-                    {insight.body}
-                  </p>
+                <div key={insight.title} className="rounded-xl border border-border bg-background p-4">
+                  <h4 className="mb-2 text-sm font-bold text-card-foreground">{insight.title}</h4>
+                  <p className="mb-0 text-sm leading-8 text-muted-foreground">{insight.body}</p>
                 </div>
               ))}
             </div>
@@ -335,7 +306,7 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
                 <i className="fas fa-quote-right text-[hsl(var(--primary))]"></i>
                 شاهد من القرآن
               </h3>
-              <p className="mb-0 text-sm leading-8 text-card-foreground">{item.verse}</p>
+              <p className={s.script}>{item.verse}</p>
             </section>
           )}
 
@@ -345,7 +316,8 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
               طريقة الانتفاع
             </h3>
             <p className="mb-0 text-sm leading-8 text-muted-foreground">
-              المقصود بإحصاء أسماء الله ليس مجرد العد فقط، بل حفظها وفهم معانيها والعمل بما تقتضيه من تعظيم الله ودعائه بها.
+              المقصود بإحصاء أسماء الله ليس مجرد العد فقط، بل حفظها وفهم معانيها والعمل بما تقتضيه من
+              تعظيم الله ودعائه بها.
             </p>
           </section>
 
@@ -356,16 +328,9 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
             </h3>
             <div className="grid gap-3 md:grid-cols-3">
               {explanationPrinciples.map((principle) => (
-                <div
-                  key={principle.title}
-                  className="rounded-xl border border-border bg-background p-4"
-                >
-                  <h4 className="mb-2 text-sm font-bold text-card-foreground">
-                    {principle.title}
-                  </h4>
-                  <p className="mb-0 text-xs leading-7 text-muted-foreground">
-                    {principle.body}
-                  </p>
+                <div key={principle.title} className="rounded-xl border border-border bg-background p-4">
+                  <h4 className="mb-2 text-sm font-bold text-card-foreground">{principle.title}</h4>
+                  <p className="mb-0 text-xs leading-7 text-muted-foreground">{principle.body}</p>
                 </div>
               ))}
             </div>
@@ -435,7 +400,8 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
       </div>
 
       {/* Actions */}
-      <div className="mt-5 flex justify-center gap-3">
+      <div className="mt-5 flex flex-wrap justify-center gap-3">
+        <EditionImage title="أسماء الله الحسنى" text={item.name} source={item.meaning} />
         <button
           type="button"
           onClick={handleFav}

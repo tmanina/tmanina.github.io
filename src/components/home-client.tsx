@@ -55,8 +55,9 @@ export function HomeClient() {
   const [target, setTarget] = React.useState<"reminders" | "hadith-search" | null>(null)
   const currentTab = moreOpen ? "more" : activeTab
   const [hasTrack, setHasTrack] = React.useState(false)
+  const stories = activeTab==="media" && (sectionId==="sahaba"||sectionId==="prophets")
   const audioPage = activeTab === "media" && sectionId === "audio"
-  const compact = activeTab === "prayer-times" || hasTrack || moreOpen || activeTab === "calendar" || (activeTab === "adhkar-list" && !sectionId) || activeTab === "qibla" ||
+  const compact = (activeTab === "media" && (sectionId === "dua" || sectionId === "asmaa")) || stories || activeTab === "prayer-times" || hasTrack || moreOpen || activeTab === "calendar" || (activeTab === "adhkar-list" && !sectionId) || activeTab === "qibla" ||
     (activeTab === "media" && (sectionId === "live" || sectionId === "audio"))
   const [showLibraryBadge, setShowLibraryBadge] = React.useState(false)
   React.useEffect(() => {
@@ -355,11 +356,11 @@ export function HomeClient() {
               </div>
             )}
 
-            {(audioPage || hasTrack) && (
-              <AudioQuran visible={audioPage && !moreOpen} onTrack={setHasTrack}
-                onOpen={() => setActiveTab("media","audio")} onBack={() => setActiveTab("media")} />
+            {(audioPage || stories || hasTrack) && (
+              <AudioQuran visible={(audioPage||stories) && !moreOpen} library={stories?player=><MediaPage player={player}/>:undefined} onTrack={setHasTrack}
+                onOpen={section => setActiveTab("media",section)} onBack={() => setActiveTab("media")} />
             )}
-            {activeTab === "media" && !audioPage && (
+            {activeTab === "media" && !audioPage && !stories && (
               <div className="animate-fade-in">
                 <MediaPage />
               </div>
