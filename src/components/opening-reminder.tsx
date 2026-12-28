@@ -53,6 +53,25 @@ function pick(verse: boolean, previous?: Card) {
   const eligible = options.filter((c) => c !== previous)
   return eligible[Math.floor(Math.random() * eligible.length)] || options[0]
 }
+// A browser can reload the page automatically during PWA activation.
+// Carry the visible choice across that reload without advancing the rotation twice.
+const resumeKey = "opening-reflection-reload"
+function resumeChoice() {
+  try {
+    const ref = sessionStorage.getItem(resumeKey)
+    sessionStorage.removeItem(resumeKey)
+    if (
+      !ref ||
+      (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming)?.type !==
+        "reload"
+    )
+      return
+    return [...cards.verses, ...cards.hadiths].find((item) => item.ref === ref)
+  } catch {
+    return
+  }
+}
+
 export function OpeningReminder({ home, blocked }: { home: boolean; blocked: boolean }) {
   const [card, setCard] = React.useState<Card | null>(null)
   const started = React.useRef(false)
@@ -75,10 +94,25 @@ export function OpeningReminder({ home, blocked }: { home: boolean; blocked: boo
     started.current = true
     const next = read()
     if (next === "off") return
+    const previous = resumeChoice()
+    if (previous) {
+      setCard(previous)
+      return
+    }
     const verse = next !== "hadith"
     setCard(pick(verse))
     save(verse ? "hadith" : "verse")
   }, [home, blocked])
+  React.useEffect(() => {
+    if (!card || !navigator.serviceWorker) return
+    const remember = () => {
+      try {
+        sessionStorage.setItem(resumeKey, card.ref)
+      } catch {}
+    }
+    navigator.serviceWorker.addEventListener("controllerchange", remember)
+    return () => navigator.serviceWorker.removeEventListener("controllerchange", remember)
+  }, [card])
   React.useEffect(() => {
     const el = dialog.current
     if (!el || !card || blocked) return
