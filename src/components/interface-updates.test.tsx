@@ -8,6 +8,7 @@ const release = { ui: 1701, minimum: 17, apk: 17, size: 2048, notes: "تحديث
 
 function setup() {
   const api = {
+    restart: vi.fn().mockResolvedValue(undefined),
     openApk: vi.fn().mockResolvedValue(undefined),
     ready: vi.fn().mockResolvedValue(current),
     check: vi.fn().mockResolvedValue(release),
@@ -143,6 +144,41 @@ describe("Android TEST", () => {
     expect(localStorage.getItem("test-interface-check-v1")).toBeNull()
     fireEvent(window, new Event("online"))
     await screen.findByText("يوجد تحديث جديد")
+  })
+
+  function setup18() {
+    const api = setup()
+    const installed = { ...current, apk: 18, ui: 1800 }
+    api.ready.mockResolvedValue(installed)
+    api.check.mockResolvedValue({ ...release, apk: 18, minimum: 18, ui: 1801 })
+    api.download.mockResolvedValue({ ...installed, pending: 1801 })
+    return api
+  }
+
+  it("checks after an APK upgrade and stages by default without forcing restart", async () => {
+    localStorage.setItem("test-interface-check-v1", String(Date.now()))
+    const api = setup18()
+    render(<InterfaceUpdates><InterfaceUpdateCard /></InterfaceUpdates>)
+    fireEvent.click(await screen.findByRole("button", { name: "لاحقًا" }))
+    expect(api.download).toHaveBeenCalledWith({ ui: 1801 })
+    expect(api.restart).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByRole("button", { name: "تحديثات التطبيق" }))
+    const restart = await screen.findByRole("button", { name: "إعادة التشغيل الآن" })
+    await act(async () => { fireEvent.click(restart) })
+    expect(api.restart).toHaveBeenCalledTimes(1)
+  })
+
+  it("keeps manual mode on upgrade and gives a fallback if restart fails", async () => {
+    localStorage.setItem("test-interface-auto-v1", "off")
+    const api = setup18()
+    api.restart.mockRejectedValueOnce(new Error("unavailable"))
+    render(<InterfaceUpdates><InterfaceUpdateCard /></InterfaceUpdates>)
+    const button = await screen.findByRole("button", { name: "تحديث الآن" })
+    expect(api.download).not.toHaveBeenCalled()
+    fireEvent.click(button)
+    fireEvent.click(await screen.findByRole("button", { name: "إعادة التشغيل الآن" }))
+    await screen.findByText(/تعذّرت إعادة التشغيل/)
+    expect(api.download).toHaveBeenCalledTimes(1)
   })
 
   it("uses native feedback and respects the vibration setting", () => {

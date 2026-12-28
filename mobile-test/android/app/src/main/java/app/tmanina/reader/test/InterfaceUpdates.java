@@ -184,6 +184,23 @@ public class InterfaceUpdates extends Plugin {
         });
     }
 
+    private boolean restarting;
+
+    @PluginMethod public void restart(PluginCall call) {
+        MainActivity host = (MainActivity)getActivity();
+        host.runOnUiThread(() -> {
+            int pending = prefs(host).getInt("pending", 0);
+            if (restarting || host.isFinishing() || host.isDestroyed() ||
+                pending <= host.interfaceVersion || !new File(directory(host, pending), "index.html").isFile()) {
+                call.reject("No ready update");
+                return;
+            }
+            restarting = true;
+            call.resolve();
+            host.recreate();
+        });
+    }
+
     @PluginMethod public void openApk(PluginCall call) {
         InterfaceRelease release = latest;
         if (release == null || release.apk <= apk(getContext())) {

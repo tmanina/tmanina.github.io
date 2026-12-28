@@ -27,6 +27,7 @@ type Updater = {
   status(): Promise<Installed>
   check(): Promise<Release>
   download(input: { ui: number }): Promise<Installed>
+  restart(): Promise<void>
   openApk(): Promise<void>
 }
 
@@ -63,6 +64,11 @@ function save(key: string, value: string) {
   }
 }
 
+function autoEnabled(apk: number) {
+  const choice = read(autoKey)
+  return choice === "on" || (apk >= 18 && choice === null)
+}
+
 function formatCheck(time: number) {
   const date = new Date(time)
   return date.toDateString() === new Date().toDateString()
@@ -92,6 +98,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
   const [prompt, setPrompt] = React.useState(false)
   const [opening, setOpening] = React.useState(false)
   const [browserOpened, setBrowserOpened] = React.useState(false)
+  const panelRef = React.useRef<HTMLDivElement>(null)
   const running = React.useRef(false)
   const lastCheck = React.useRef(0)
   const [checking, setChecking] = React.useState(false)
@@ -99,7 +106,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
   const [error, setError] = React.useState("")
   const [notice, setNotice] = React.useState("")
 
-  const download = React.useCallback(async (next: Release) => {
+  const download = React.useCallback(async (next: Release, background = false) => {
     const api = bridge.current
     if (!api) return
     setError("")
@@ -116,7 +123,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
     try {
       setInstalled(await api.download({ ui: next.ui }))
       save(availableKey, "")
-      setNotice("تحديث الواجهة جاهز. سيُطبّق عند التشغيل التالي.")
+      if (background && !panelRef.current) setQueued(true)
     } catch (e) {
       setError(
         e instanceof Error && e.message === "space"
@@ -146,12 +153,13 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
         lastCheck.current = time
         setLast(time)
         save(checkKey, String(time))
+        save("test-last-checked-apk", String(current.apk))
         const kind = updateKind(current, next)
         const available = kind === "apk" || kind === "interface"
         // Only a hint for the menu. Downloads always need a new native signature check after relaunch.
         save(availableKey, available ? installedVersion(current) : "")
-        if (background && kind === "interface" && read(autoKey) === "on") await download(next)
-        else if (background && available) setQueued(true)
+        if (background && kind === "interface" && autoEnabled(current.apk)) await download(next, true)
+        else if (background && available && !panelRef.current) setQueued(true)
       } catch {
         setError("تعذّر التحقق من التحديثات. راجع الاتصال وحاول مجددًا.")
       } finally {
@@ -161,6 +169,19 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
     },
     [download],
   )
+
+  async function restart() {
+    if (!bridge.current || opening) return
+    setOpening(true)
+    setError("")
+    try {
+      await bridge.current.restart()
+    } catch {
+      setError("تعذّرت إعادة التشغيل. أغلق التطبيق بالكامل وافتحه لتفعيل التحديث.")
+    } finally {
+      setOpening(false)
+    }
+  }
 
   async function openApk() {
     if (!bridge.current || opening) return
@@ -186,11 +207,15 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
     const previous = Number(read(checkKey)) || 0
     lastCheck.current = previous
     setLast(previous)
-    setAutomatic(read(autoKey) === "on")
     void api
       .ready()
       .then((current) => {
         if (disposed) return
+        setAutomatic(autoEnabled(current.apk))
+        if (current.apk >= 18 && read("test-last-checked-apk") !== String(current.apk)) {
+          lastCheck.current = 0
+          setLast(0)
+        }
         setInstalled(current)
         if (current.failed > current.ui && Number(read("test-interface-failure-v1")) !== current.failed) {
           setNotice("تعذّر تشغيل التحديث. استعدنا النسخة السابقة.")
@@ -285,7 +310,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
   const panel = installed && (
     <Dialog.Portal>
       <Dialog.Overlay className={s.backdrop} />
-      <Dialog.Content aria-describedby={undefined} dir="rtl" className={ed.edition + " " + s.panel}>
+      <Dialog.Content ref={panelRef} aria-describedby={undefined} dir="rtl" className={ed.edition + " " + s.panel}>
         <header className={ed.hero + " " + s.banner}>
           <div className={s.top}>
             <Dialog.Title>تحديثات التطبيق</Dialog.Title>
@@ -348,7 +373,9 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
             </div>
           ) : installed.pending ? (
             <p className={s.message}>
-              الواجهة جاهزة للتشغيل التالي. أغلق التطبيق بالكامل وافتحه عندما تنتهي.
+              {installed.apk >= 18
+                ? "تم تنزيل التحديث بنجاح. أعد التشغيل لتفعيله الآن، أو اختر «لاحقًا» ليعمل عند التشغيل التالي."
+                : "الواجهة جاهزة للتشغيل التالي. أغلق التطبيق بالكامل وافتحه عندما تنتهي."}
             </p>
           ) : available && release ? (
             <div className={s.notes}>
@@ -402,7 +429,18 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
           {prompt && available && !browserOpened && progress === undefined && (
             <small className={s.tomorrow}>عند اختيار «لاحقًا» سنذكّرك غدًا عند فتح التطبيق.</small>
           )}
-          {prompt && installed.pending > 0 && <Dialog.Close className={s.primary}>حسنًا</Dialog.Close>}
+          {installed.pending > 0 && (installed.apk >= 18 ? (
+            <div className={s.choices}>
+              <button className={s.primary} disabled={busy} onClick={() => void restart()}>
+                <RefreshCw size={17} />
+                إعادة التشغيل الآن
+              </button>
+              <Dialog.Close className={s.later}>
+                <Clock size={16} />
+                لاحقًا
+              </Dialog.Close>
+            </div>
+          ) : prompt && <Dialog.Close className={s.primary}>حسنًا</Dialog.Close>)}
           {!prompt && (
             <>
               {!installed.pending && progress === undefined && (
