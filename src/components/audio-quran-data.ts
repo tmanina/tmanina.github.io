@@ -5,12 +5,14 @@ export interface Reciter {
     name: string
     moshaf: Moshaf[]
     creditUrl?: string
+    slug?: string
 }
 
 export interface Moshaf {
     id: number
     name: string
     server: string
+    source?: { path: string; style: string }
     surah_total: number
     surah_list: string
 }

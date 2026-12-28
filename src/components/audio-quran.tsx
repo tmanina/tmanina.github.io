@@ -23,7 +23,8 @@ import {
   AudioLines,
 } from "lucide-react"
 import { SURAH_INDEX, normalizeArabic } from "./quran-reader/mushaf-index"
-import { readerKey, way2Readers } from "./way2quran"
+import { FloatingToast } from "@/components/floating-toast"
+import { searchReaders, withDirectory, loadRecordings, streamUrl, readerKey, way2Readers } from "./way2quran"
 import { RecitationDock } from "./recitation-dock"
 import s from "./recitation.module.css"
 import {
@@ -68,6 +69,13 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
   const { activeIsPlaying, activeRadioId, setActiveRadio } = useRadioContext()
   const [reciters, setReciters] = React.useState<Reciter[]>([])
   const [searchQuery, setSearchQuery] = React.useState("")
+  const deferredSearch = React.useDeferredValue(searchQuery)
+  const [limit, setLimit] = React.useState(60)
+  const [opening, setOpening] = React.useState<number>()
+  const [resolving, setResolving] = React.useState(false)
+  const [message, setMessage] = React.useState("")
+  const readerRequest = React.useRef<AbortController | null>(null)
+  const trackRequest = React.useRef<AbortController | null>(null)
   const [query, setQuery] = React.useState("")
   const [filter, setFilter] = React.useState("")
   const [reader, setReader] = React.useState<Reciter | null>(null)
@@ -156,9 +164,8 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
       return response.json()
     }
     const additional = way2Readers(read)
-    const sort = (a: Reciter, b: Reciter) => a.name.localeCompare(b.name, "ar")
     void additional.then((rows) => {
-      if (active) setReciters(previous => previous.length ? previous : rows.slice().sort(sort))
+      if (active) setReciters(previous => previous.length ? previous : rows)
     })
     Promise.allSettled([
       read(RECITERS_API_URL),
@@ -183,11 +190,11 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
         : []
       setPartial(!rows.length || !Array.isArray(extra))
       const catalogue = mergeEditions(rows, extra)
-      if (catalogue.length) setReciters(previous => previous.length ? previous : catalogue.slice().sort(sort))
+      if (catalogue.length) setReciters(previous => previous.length ? previous : catalogue)
       const additions = await additional
       if (!active) return
       const names = new Set(catalogue.map(r => readerKey(r.name)))
-      setReciters([...catalogue, ...additions.filter(r => !names.has(readerKey(r.name)))].sort(sort))
+      setReciters([...catalogue, ...additions.filter(r => !names.has(readerKey(r.name)))])
       setLoading(false)
       clearTimeout(timeout)
     })
@@ -209,21 +216,48 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
     setFavoriteReciters(saved(FAVORITE_RECITERS_KEY))
     setFavoriteSurahs(saved(FAVORITE_SURAHS_KEY))
   }, [])
+  const index = React.useMemo(() => {
+    const collator = new Intl.Collator("ar")
+    return withDirectory(reciters)
+      .sort((a, b) => collator.compare(a.name, b.name))
+      .map(row => ({ row, key: readerKey(row.name) }))
+  }, [reciters])
   const filteredReciters = React.useMemo(
-    () =>
-      reciters
-        .filter(
-          (r) =>
-            (!showFavoritesOnly || favoriteReciters.includes(r.id)) &&
-            readerKey(r.name).includes(readerKey(searchQuery)) &&
-            r.moshaf.some((m) => m.name.includes(filter)),
-        )
-        .sort(
-          (a, b) => Number(favoriteReciters.includes(b.id)) - Number(favoriteReciters.includes(a.id)),
-        ),
-    [reciters, showFavoritesOnly, favoriteReciters, searchQuery, filter],
+    () => searchReaders(index, deferredSearch, filter, favoriteReciters, showFavoritesOnly),
+    [index, deferredSearch, filter, favoriteReciters, showFavoritesOnly],
   )
-  function browse(r: Reciter | null) {
+  React.useEffect(() => {
+    setLimit(60)
+    readerRequest.current?.abort()
+    setOpening(undefined)
+  }, [searchQuery, filter, showFavoritesOnly, visible, lessons])
+  React.useEffect(() => () => {
+    readerRequest.current?.abort()
+    trackRequest.current?.abort()
+  }, [])
+
+  async function browse(r: Reciter | null) {
+    readerRequest.current?.abort()
+    cancelTrack()
+    setOpening(undefined)
+    if (r?.slug) {
+      const request = new AbortController()
+      readerRequest.current = request
+      setOpening(r.id)
+      const timeout = window.setTimeout(() => request.abort("timeout"), 12000)
+      try {
+        const moshaf = await loadRecordings(r.slug, request.signal)
+        if (request.signal.aborted) return
+        r = { ...r, moshaf }
+      } catch {
+        if (!request.signal.aborted || request.signal.reason === "timeout")
+          setMessage("تعذّر تحميل سور القارئ. حاول مرة أخرى.")
+        return
+      } finally {
+        clearTimeout(timeout)
+        if (readerRequest.current === request) setOpening(undefined)
+      }
+    }
     setReader(r)
     setEdition(r?.moshaf.find((m) => m.name.includes(filter)) || r?.moshaf[0] || null)
     setQuery("")
@@ -236,6 +270,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
       togglePlayPause()
       return
     }
+    cancelTrack()
     setLesson(item)
     setSelectedSurah(null)
     setSelectedMoshaf(null)
@@ -246,13 +281,36 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
     setError(false)
     setIsPlaying(false)
   }
-  function handleSurahSelect(id: number, m = selectedMoshaf, r = selectedReciter) {
+  function cancelTrack() {
+    trackRequest.current?.abort()
+    setResolving(false)
+  }
+  async function handleSurahSelect(id: number, m = selectedMoshaf, r = selectedReciter) {
     if (!m || !r) return
+    cancelTrack()
+    let url: string
+    if (m.source) {
+      const request = new AbortController()
+      trackRequest.current = request
+      setResolving(true)
+      const timeout = window.setTimeout(() => request.abort("timeout"), 12000)
+      try {
+        url = await streamUrl(m.source, id, request.signal)
+        if (request.signal.aborted) return
+      } catch {
+        if (!request.signal.aborted || request.signal.reason === "timeout")
+          setMessage("تعذّر تحميل رابط التلاوة. اختر السورة للمحاولة مجددًا.")
+        return
+      } finally {
+        clearTimeout(timeout)
+        if (trackRequest.current === request) setResolving(false)
+      }
+    } else url = buildAudioUrl(m.server, id)
     setSelectedMoshaf(m)
     setSelectedReciter(r)
     setLesson(null)
     setSelectedSurah(id)
-    setAudioUrl(buildAudioUrl(m.server, id))
+    setAudioUrl(url)
     setDuration(0)
     setCurrentTime(0)
     setError(false)
@@ -270,6 +328,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
     setCurrentTime(t)
   }
   function togglePlayPause() {
+    cancelTrack()
     const audio = audioRef.current
     if (!audio) return
     if (isPlaying) audio.pause()
@@ -343,6 +402,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
     setShowTimerDropdown(false)
   }
   function close() {
+    cancelTrack()
     setTimer(0)
     if (native) native.src = ""
     else browserRef.current?.pause()
@@ -357,6 +417,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
     const tick = () => {
       const seconds = Math.ceil((timerEndTime - Date.now()) / 1000)
       if (seconds <= 0) {
+        cancelTrack()
         audioRef.current?.pause()
         setIsPlaying(false)
         setTimer(0)
@@ -370,6 +431,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
     }
   }, [timerEndTime, native])
   React.useEffect(() => {
+    if (activeIsPlaying && activeRadioId !== null && activeRadioId !== -2) cancelTrack()
     if (activeIsPlaying && activeRadioId === -3 && audioUrl) close()
     else if (activeIsPlaying && activeRadioId !== null && activeRadioId !== -2 && audioUrl)
       audioRef.current?.pause()
@@ -563,6 +625,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
         style={library ? { paddingBottom: 0 } : undefined}
         aria-label={library ? "مشغّل المكتبة" : "التلاوات"}
       >
+        {resolving && <p role="status">جارٍ تجهيز التلاوة…</p>}
         {visible && !library && (
           <div className={s.tabs}>
             <button aria-pressed={!lessons} onClick={() => showLessons(false)}>
@@ -754,6 +817,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                 aria-label="الرواية والمصحف"
                 value={edition?.id}
                 onChange={(e) => {
+                  cancelTrack()
                   setEdition(reader.moshaf.find((m) => m.id === Number(e.target.value))!)
                   setQuery("")
                 }}
@@ -783,13 +847,14 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                 ))}
               </div>
             )}
+            {!reader && filter && <p>لفهرس القرّاء الإضافي اختر «الكل»، ثم افتح القارئ لعرض رواياته.</p>}
             {!reader && partial && (
               <button onClick={() => setRetry(retry + 1)}>
                 تعذّر تحميل بعض القرّاء · إعادة المحاولة
               </button>
             )}
             {!loading && !(reader ? ids.length : filteredReciters.length) && <p>لا توجد نتائج مطابقة</p>}
-            <div className={s.list}>
+            <div className={s.list} aria-busy={!reader && deferredSearch !== searchQuery}>
               {reader && edition
                 ? ids.map((id) => {
                     const current =
@@ -829,7 +894,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                       </article>
                     )
                   })
-                : filteredReciters.map((r) => {
+                : filteredReciters.slice(0, limit).map((r) => {
                     const fav = favoriteReciters.includes(r.id)
                     return (
                       <article key={r.id} data-fav={fav}>
@@ -838,7 +903,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                           <div className={s.copy}>
                             <h3>{r.name}</h3>
                             <small>
-                              {r.moshaf.length > 1
+                              {opening === r.id ? "جارٍ تحميل السور…" : !r.moshaf.length ? "عرض السور والروايات" : r.moshaf.length > 1
                                 ? r.moshaf.length + " روايات ومصاحف"
                                 : r.moshaf[0].name.replace(" - مرتل", "")}
                             </small>
@@ -847,14 +912,20 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                           <ChevronLeft size={16} />
                         </button>
                         {heart(r)}
-                        {r.creditUrl && <small className={s.source}><Credit reader={r} /> · {r.moshaf[0].surah_total} سورة</small>}
+                        {r.creditUrl && <small className={s.source}><Credit reader={r} />{r.moshaf[0] && <> · {r.moshaf[0].surah_total} سورة</>}</small>}
                       </article>
                     )
                   })}
             </div>
+            {!reader && limit < filteredReciters.length && (
+              <button className={s.moreReaders} onClick={() => setLimit(old => old + 60)}>
+                عرض المزيد من القرّاء
+              </button>
+            )}
           </>
         )}
       </section>
+      <FloatingToast message={message} isVisible={!!message} onClose={() => setMessage("")} />
       {storyPage}
     </>
   )
