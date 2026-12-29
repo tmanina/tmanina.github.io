@@ -1,5 +1,6 @@
 "use client"
 
+import { useMushafWakeLock } from "./hooks/use-mushaf-wake-lock"
 import { useBackStep } from "@/components/use-back-step"
 import { useMushafTheme } from "@/components/use-appearance"
 import { isAndroidTest } from "@/lib/android-test"
@@ -279,6 +280,7 @@ export default function TextMushaf({
   initialPage?: number
   khatmaMode?: boolean
 }) {
+  useMushafWakeLock()
   const dialog = useRef<HTMLDialogElement>(null)
   const touch = useRef<{ x: number; y: number } | null>(null)
   const startPage =

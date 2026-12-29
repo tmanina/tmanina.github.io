@@ -1,5 +1,6 @@
 "use client"
 
+import { useMushafWakeLock } from "./hooks/use-mushaf-wake-lock"
 import { useMushafTheme } from "@/components/use-appearance"
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -26,6 +27,7 @@ interface QuranReaderProps {
  *  - MushafLine component for verse line rendering
  */
 export function QuranReader({ onBack }: QuranReaderProps) {
+  useMushafWakeLock()
   const router = useRouter()
   const searchParams = useSearchParams()
   const initialPage = parseInt(searchParams.get("page") || "1")
