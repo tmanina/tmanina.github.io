@@ -115,24 +115,27 @@
 .paper .folio {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
-  width: min(88%, 640px);
+  justify-content: flex-start;
+  width: min(92%, 680px);
   height: 48px;
   padding: 3px 0 7px;
 }
-.folioLine {
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold-strong) 58%, transparent), transparent);
+.folioBadge {
+  position: relative;
+  width: 116px;
+  height: 36px;
 }
 .folioBadge b {
-  display: block;
-  color: var(--accent);
-  font: 900 28px/38px var(--font-cairo), sans-serif;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.025em;
+  position: absolute;
+  inset-block: 0;
+  left: 1px;
+  width: 70px;
+  font: 400 22px/36px var(--type-amiri), serif;
+  font-synthesis: none;
 }
+.folio[data-even="true"] { justify-content: flex-end }
+.folio[data-even="true"] svg { transform: scaleX(-1) }
+.folio[data-even="true"] b { left: auto; right: 1px }
 .back {
   position: absolute;
   top: env(safe-area-inset-top);

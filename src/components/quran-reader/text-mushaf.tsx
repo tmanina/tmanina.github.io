@@ -238,6 +238,36 @@ function Sheet({
   )
 }
 
+function FolioOrnamentHalf() {
+  return (
+    <>
+      <path fill="#70a569" d="M5 18V10Q5 3 12 3H61C72 3 79 8 78 14C78 18 72 20 70 16C69 13 73 11 74 14C77 9 69 5 65 5Q71 9 67 12Q66 5 58 5H12Q8 5 9 8C14 6 13 12 10 11Q7 11 7 9V18Z" />
+      <path fill="#6ba263" d="M77 11C84 18 95 17 95 9C95 3 89 3 88 7C87 10 90 11 91 8C94 13 85 14 85 8C81 10 77 7 76 3C84 7 89 -1 96 5Q100 1 103 5C97 4 100 14 93 17Q83 21 77 11Z" />
+      <path fill="#dd8faa" d="M99 12Q98 4 104 7Q109 6 109 12Q116 13 112 18H104Z" />
+      <path fill="#c0dba0" d="M94 18Q97 16 98 14L102 16Q99 10 104 7L106 14Q111 11 113 14L107 18"/>
+    </>
+  )
+}
+
+function PageNumber({ page }: { page: number }) {
+  return (
+    <div className={styles.folio} data-even={page % 2 === 0} aria-live="polite">
+      <span className={styles.folioBadge}>
+        <svg aria-hidden="true" width="116" height="36" viewBox="0 0 116 36">
+          <g stroke="#365e42" strokeWidth=".85" strokeLinejoin="round">
+            <FolioOrnamentHalf />
+            <g transform="translate(0 36) scale(1 -1)">
+              <FolioOrnamentHalf />
+            </g>
+            <path fill="#db8aa1" d="M76 18Q80 13 84 18Q80 23 76 18Z" />
+          </g>
+        </svg>
+        <b>{toArabicNumeral(page)}</b>
+      </span>
+    </div>
+  )
+}
+
 export default function TextMushaf({
   onExit,
   initialPage,
@@ -837,13 +867,7 @@ export default function TextMushaf({
                 favoriteKeys={favoriteKeys}
                 highlightedVerse={highlightedVerse}
               />
-              <div className={styles.folio} aria-live="polite">
-                <span className={styles.folioLine} aria-hidden="true" />
-                <span className={styles.folioBadge}>
-                  <b>{toArabicNumeral(page)}</b>
-                </span>
-                <span className={styles.folioLine} aria-hidden="true" />
-              </div>
+              <PageNumber page={page} />
             </>
           ) : error ? (
             <div role="alert" className={styles.errorBox}>
