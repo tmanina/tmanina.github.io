@@ -4,6 +4,7 @@ import { useListening } from "@/components/use-listening"
 import { useRadioContext, VERSE_PLAYER_ID as owner } from "@/contexts/radio-context"
 import { advance, playlist, readers, verseUrl, type Reader, type Scope } from "./verse-playback"
 import { surahNames, toArabicNumeral } from "./utils"
+import { hasWordTimings, wordTimings } from "./word-timings"
 import s from "./text-mushaf.module.css"
 
 const preference = "mushaf-verse-reader-v1"
@@ -47,20 +48,18 @@ export function VersePlayer({ pageKeys, selected, follow, reciting, wordCount, o
   })
   const running = phase === "playing" || phase === "loading" || phase === "gap"
 
-  // Numeric pairs in ms, reduced from cpfair/quran-align (CC BY 4.0).
-  // Skip repeated, merged and out-of-order segments instead of guessing positions.
-  const [timings, setTimings] = useState<Record<string, number[]> | null>(null)
-  const timed = reader[0] === "Minshawy_Murattal_128kbps" && !!reciting
+  const [alignment, setAlignment] = useState<{reader: Reader; key: string; times: number[]}>()
+  const times = alignment && alignment.reader === reader && alignment.key === reciting ? alignment.times : undefined
   useEffect(() => {
-    if (!timed || timings) return
+    setAlignment(undefined)
+    if (!reciting || !wordCount || !onWord) return
     let active = true
-    import("./minshawy.json").then(module => {
-      if (active) setTimings(module.default)
-    }).catch(() => { /* Keep verse highlighting when the optional chunk is offline. */ })
+    wordTimings(reader, reciting).then(times => {
+      if (times && active) setAlignment({reader, key: reciting, times})
+    }).catch(() => { /* Keep whole-verse highlighting when timings are unavailable. */ })
     return () => { active = false }
-  }, [timed, timings])
+  }, [reader, reciting, wordCount, onWord])
 
-  const times = timed && reciting ? timings?.[reciting] : undefined
   useEffect(() => {
     const audio = audioRef.current
     if (!audio || !onWord || !times || !wordCount || times.length !== wordCount * 2 || phase !== "playing") return
@@ -268,7 +267,9 @@ export function VersePlayer({ pageKeys, selected, follow, reciting, wordCount, o
       <details className={s.audioInfo}>
         <summary><Info aria-hidden="true" size={14} /> يحتاج اتصالًا بالإنترنت</summary>
         <span>مصدر تلاوات الآيات · <bdi>EveryAyah</bdi></span>
-        <span>توقيت المنشاوي بتنسيق مختصر · <a href="https://github.com/cpfair/quran-align/releases/tag/release-2016-11-24" target="_blank" rel="noreferrer">cpfair/quran-align</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></span>
+        <span>توقيت الكلمات بتنسيق مختصر · <a href="https://github.com/cpfair/quran-align/releases/tag/release-2016-11-24" target="_blank" rel="noreferrer">cpfair/quran-align</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></span>
+        <span>توقيتات إضافية · <a href="https://github.com/yazanbaker94/reciters-timing-data-V2" target="_blank" rel="noreferrer">Yazan Baker</a></span>
+        {!hasWordTimings(reader) && <span>تُظلّل الآية كاملة لهذا القارئ لعدم توفّر توقيت الكلمات.</span>}
       </details>
     </div>}
   </>

@@ -130,7 +130,7 @@
   inset-block: 0;
   left: 1px;
   width: 70px;
-  font: 400 22px/36px var(--type-amiri), serif;
+  font: 400 19px/36px var(--type-amiri), serif;
   font-synthesis: none;
 }
 .folio[data-even="true"] { justify-content: flex-end }
