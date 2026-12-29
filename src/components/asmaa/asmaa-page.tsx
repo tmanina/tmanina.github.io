@@ -1,4 +1,5 @@
 "use client"
+import { useBackStep } from "@/components/use-back-step"
 import { EditionHeader, EditionImage, EditionToast } from "../library-edition"
 import ui from "../reading.module.css"
 import {
@@ -132,6 +133,7 @@ export function AsmaaPage({ onBack }: { onBack: () => void }) {
     } else window.scrollTo({ top: 0, behavior: "instant" })
   }, [selected])
 
+  useBackStep(!!selected, () => setSelected(null))
   if (selected)
     return (
       <div className={s.edition}>

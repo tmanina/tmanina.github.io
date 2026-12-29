@@ -1,5 +1,6 @@
 "use client"
 
+import { useBackStep } from "@/components/use-back-step"
 import * as React from "react"
 import "./podcast-player.css"
 
@@ -91,6 +92,11 @@ export function PodcastPlayer({ onBack }: PodcastPlayerProps) {
         setSelectedBook(null)
         setPlayingEpisode(null)
     }
+
+    useBackStep(!!selectedBook, () => {
+        if (playingEpisode) setPlayingEpisode(null)
+        else handleBackToBooks()
+    })
 
     const handleEpisodeClick = (episode: Episode) => {
         if (playingEpisode?.id === episode.id) {

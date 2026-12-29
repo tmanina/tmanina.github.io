@@ -1,5 +1,6 @@
 "use client"
 
+import { useBackStep } from "@/components/use-back-step"
 import { isAndroidTest, reminderPermission } from "@/lib/android-test"
 import * as React from "react"
 import {
@@ -51,6 +52,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
   const [showSahabaDetails, setShowSahabaDetails] = React.useState(() => loadKhatmaState().planId === "sahaba")
   const [showAllDays, setShowAllDays] = React.useState(false)
   const [confirmReset, setConfirmReset] = React.useState(false)
+  useBackStep(confirmReset, () => setConfirmReset(false), 5)
   const [permission, setPermission] = React.useState<NotificationPermission | "unsupported">("default")
   const [toast, setToast] = React.useState<{ message: string; variant: ToastVariant } | null>(null)
   const { reader, openReader } = useTextMushaf()

@@ -479,16 +479,31 @@
   background: var(--surface);
 }
 
-.credit {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.readerActions {
+  display: grid;
+  justify-items: center;
 }
-.source {
-  width: 100%;
-  text-align: center;
-  border-top: 1px solid var(--line);
-  padding: 6px 0;
+.credit {
+  color: var(--muted);
+  font: 11px/1.5 system-ui, sans-serif;
+  padding: 4px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.credit:is(:hover,:focus-visible) {
+  text-decoration: underline;
+}
+.player .credit, .dock .credit {
+  color: inherit;
+}
+.player .row {
+  flex-wrap: wrap;
+}
+.player .credit {
+  order: 1;
+  flex-basis: 100%;
+  text-align: end;
+  padding: 0;
 }
 .dock .info > button {
   display: block;

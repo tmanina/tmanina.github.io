@@ -1,3 +1,4 @@
+import { isAndroidTest } from "@/lib/android-test"
 import { drawSignature } from "@/lib/tmanina-emblem"
 import { drawIslamicDivider, downloadBlob, wrapCanvasText } from "@/lib/share-image"
 import { ar, books, source, type Edition, type Page } from "./books"
@@ -80,6 +81,22 @@ async function renderPageImage(book: Edition, page: Page) {
 }
 
 export async function copyMatnImage(book: Edition, item: Page) {
+  if (isAndroidTest()) {
+    const files = (window as Window & { Capacitor?: { Plugins?: {
+      CalendarFiles?: { copyImage?: (input: { data: string }) => Promise<void> }
+    } } }).Capacitor?.Plugins?.CalendarFiles
+    if (files?.copyImage) {
+      const blob = await renderPageImage(book, { ...item, notes: [] })
+      const data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result).split(",")[1])
+        reader.onerror = () => reject(reader.error)
+        reader.readAsDataURL(blob)
+      })
+      await files.copyImage({ data })
+      return true
+    }
+  }
   if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) return false
   // Start the clipboard write during the tap, before the fonts and PNG are ready.
   const png = renderPageImage(book, { ...item, notes: [] })

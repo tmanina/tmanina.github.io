@@ -1,5 +1,6 @@
 "use client"
 
+import { useBackStep } from "@/components/use-back-step"
 import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { FloatingToast, type ToastVariant } from "@/components/floating-toast"
@@ -152,6 +153,7 @@ export function ProphetsStories({ onBack, player }: ProphetsStoriesProps) {
         </button>
       ))
   }
+  useBackStep(!!selectedProphetId, () => setSelectedProphetId(null))
   const recordings = audioOnly && !selectedProphet ? [...tracks("prophets"), ...tracks("seerah")] : []
   return (
     <div className={s.edition + " animate-fade-in pb-12"}>

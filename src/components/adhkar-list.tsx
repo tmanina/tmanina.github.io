@@ -1,5 +1,6 @@
 "use client"
 
+import { returnToList, useBackStep } from "@/components/use-back-step"
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
@@ -186,12 +187,12 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
     adhkarAudio.stop()
     if (onBack) {
       setInternalCategory(null)
-    } else if (navigate) {
-      navigate("adhkar-list")
     } else {
-      router.push("?view=adhkar-list")
+      returnToList("adhkar-list", router)
     }
   }
+
+  useBackStep(!!internalCategory, handleBack)
 
   const toggleFavoriteCategory = (e: React.MouseEvent, id: string) => {
     e.stopPropagation()

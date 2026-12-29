@@ -1,5 +1,6 @@
 "use client"
 
+import { returnToList, useAndroidBack } from "./use-back-step"
 import { useInterfaceFont } from "@/components/use-appearance"
 import { InterfaceUpdates } from "@/components/interface-updates"
 import { isAndroidTest, listenForReminder } from "@/lib/android-test"
@@ -47,6 +48,7 @@ function L() {
 
 export function HomeClient() {
   useInterfaceFont()
+  useAndroidBack()
   const install = useInstallation()
   const [installFromMenu, setInstallFromMenu] = React.useState(false)
   const [showSplash, setShowSplash] = React.useState(true)
@@ -369,10 +371,10 @@ export function HomeClient() {
 
             {(audioPage || stories || hasTrack) && (
               <AudioQuran visible={(audioPage||stories) && !moreOpen} library={stories?player=><MediaPage player={player}/>:undefined} onTrack={setHasTrack}
-                onOpen={section => setActiveTab("media",section)} onBack={() => setActiveTab("media")} />
+                onOpen={section => setActiveTab("media",section)} onBack={() => returnToList("media", router)} />
             )}
             {(radioPage || hasRadio) && <RadioPlayer visible={radioPage && !moreOpen} onTrack={setHasRadio}
-              onOpen={()=>setActiveTab("media","radio")} onBack={()=>setActiveTab("media")} />}
+              onOpen={()=>setActiveTab("media","radio")} onBack={() => returnToList("media", router)} />}
             {activeTab === "media" && !radioPage && !audioPage && !stories && (
               <div className="animate-fade-in">
                 <MediaPage />

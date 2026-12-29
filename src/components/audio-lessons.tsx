@@ -1,3 +1,4 @@
+import { useBackStep } from "@/components/use-back-step"
 import { useState } from "react"
 import { ArrowRight, BookOpen, ChevronLeft, Heart, Pause, Play, Search } from "lucide-react"
 import { normalizeArabic } from "./quran-reader/mushaf-index"
@@ -136,6 +137,7 @@ export function AudioLessons({
     }
   })
   const course = selected === null ? null : courses[selected]
+  useBackStep(!!course, () => { choose(null); search("") })
   const matches = course?.items
     .map((item, i) => ({ ...item, i }))
     .filter((item) => normalizeArabic(item.title).includes(normalizeArabic(query)))

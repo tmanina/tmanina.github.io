@@ -1,5 +1,6 @@
 "use client"
 
+import { useBackStep } from "@/components/use-back-step"
 import { useRadioContext } from "@/contexts/radio-context"
 import { sahabaSeries } from "./sahaba-data"
 import { AudioLessons, courses, type Lesson } from "./audio-lessons"
@@ -43,7 +44,7 @@ import {
 function Credit({ reader }: { reader: Reciter | null }) {
   return reader?.creditUrl ? (
     <a href={reader.creditUrl} target="_blank" rel="noopener noreferrer" className={s.credit}>
-      {reader.name} — <bdi>Way2Quran</bdi>
+      <bdi>Way2Quran</bdi>
     </a>
   ) : null
 }
@@ -236,7 +237,12 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
     trackRequest.current?.abort()
   }, [])
 
+  const listPosition = React.useRef(0)
+  useBackStep(fetchReaders && !lessons && (!!reader || opening !== undefined), () => void browse(null))
+  useBackStep(fetchReaders && showTimerDropdown, () => setShowTimerDropdown(false), 5)
+
   async function browse(r: Reciter | null) {
+    if (r) listPosition.current = window.scrollY
     readerRequest.current?.abort()
     cancelTrack()
     setOpening(undefined)
@@ -261,7 +267,8 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
     setReader(r)
     setEdition(r?.moshaf.find((m) => m.name.includes(filter)) || r?.moshaf[0] || null)
     setQuery("")
-    window.scrollTo(0, 0)
+    if (r) window.scrollTo(0, 0)
+    else requestAnimationFrame(() => window.scrollTo({ top: listPosition.current, behavior: "instant" }))
   }
   function selectLesson(item: Lesson) {
     const track = seriesFor(item.course)?.items[item.index]
@@ -673,9 +680,10 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                 <div className={s.copy}>
                   <h2>{title}</h2>
                   <p>
-                    {selectedReciter?.creditUrl ? <Credit reader={selectedReciter} /> : artist} · {series?.name || selectedMoshaf?.name.replace(" - مرتل", "")}
+                    {artist} · {series?.name || selectedMoshaf?.name.replace(" - مرتل", "")}
                   </p>
                 </div>
+                <Credit reader={selectedReciter} />
                 <button onClick={() => setMini(true)} aria-label="تصغير المشغّل">
                   <ChevronDown />
                 </button>
@@ -793,13 +801,13 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
               <div className={s.copy}>
                 <h2>{reader?.name || "تلاوات القرآن الكريم"}</h2>
                 {reader && edition ? (
-                  <p>{edition.name}{reader.creditUrl && <> · {edition.surah_total} سورة<br /><Credit reader={reader} /></>}</p>
+                  <p>{edition.name}{reader.creditUrl && <> · {edition.surah_total} سورة</>}</p>
                 ) : (
                   <p>{loading ? "جارٍ تحميل القرّاء…" : filteredReciters.length + " قارئ"}</p>
                 )}
               </div>
               {reader ? (
-                heart(reader)
+                <div className={s.readerActions}>{heart(reader)}<Credit reader={reader} /></div>
               ) : (
                 <button
                   className={s.heart}
@@ -907,12 +915,12 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                                 ? r.moshaf.length + " روايات ومصاحف"
                                 : r.moshaf[0].name.replace(" - مرتل", "")}
                             </small>
+                            {r.creditUrl && r.moshaf[0] && <small>{r.moshaf[0].surah_total} سورة</small>}
                             {fav && <small className={s.liked}>مفضّل</small>}
                           </div>
                           <ChevronLeft size={16} />
                         </button>
-                        {heart(r)}
-                        {r.creditUrl && <small className={s.source}><Credit reader={r} />{r.moshaf[0] && <> · {r.moshaf[0].surah_total} سورة</>}</small>}
+                        <div className={s.readerActions}>{heart(r)}<Credit reader={r} /></div>
                       </article>
                     )
                   })}

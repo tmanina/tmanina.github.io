@@ -40,3 +40,24 @@ it("still shares ordinary pages", async () => {
   await waitFor(() => expect(props.notify).toHaveBeenCalledWith("تم تنزيل صورة الصفحة."))
   expect(copyMatnImage).not.toHaveBeenCalled()
 })
+
+it.each([2348, 9260] as const)("copies the matn from an original page in %i", async book => {
+  vi.mocked(copyMatnImage).mockResolvedValueOnce(true)
+  render(<Tools {...props} book={book} related={[item]} />)
+  fireEvent.click(screen.getByRole("button", { name: "مشاركة الصفحة" }))
+  fireEvent.click(screen.getByRole("button", { name: "نسخ صورة المتن" }))
+  await waitFor(() => expect(copyMatnImage).toHaveBeenCalledWith(book, item))
+  expect(sharePageImage).not.toHaveBeenCalled()
+})
+
+it("waits for the selected hadith on pages with several texts", async () => {
+  const second = { ...item, key: "11:1", body: ["متن ثان"] }
+  vi.mocked(copyMatnImage).mockResolvedValueOnce(true)
+  render(<Tools {...props} book={9260} related={[item, second]} />)
+  fireEvent.click(screen.getByRole("button", { name: "مشاركة الصفحة" }))
+  fireEvent.click(screen.getByRole("button", { name: "نسخ صورة المتن" }))
+  expect(copyMatnImage).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole("button", { name: /متن ثان/ }))
+  await waitFor(() => expect(copyMatnImage).toHaveBeenCalledWith(9260, second))
+  expect(sharePageImage).not.toHaveBeenCalled()
+})

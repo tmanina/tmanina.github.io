@@ -124,10 +124,10 @@ export function RecitationDock({
         <div className={s.info}>
           <button onClick={expand} aria-label="عرض المشغّل الكامل">
             <b>{title}</b>
-            {time && <small>{time}</small>}
+            <small>{time || artist}</small>
           </button>
           <a href={creditUrl} className={s.credit} target="_blank" rel="noopener noreferrer">
-            {artist} — <bdi>Way2Quran</bdi>
+            <bdi>Way2Quran</bdi>
           </a>
         </div>
       ) : (

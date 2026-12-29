@@ -1,6 +1,9 @@
 package app.tmanina.reader.test;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.util.Base64;
@@ -13,6 +16,32 @@ import java.io.*;
 
 @CapacitorPlugin(name = "CalendarFiles")
 public class CalendarFiles extends Plugin {
+    @PluginMethod public void copyImage(PluginCall call) {
+        Context context = getContext();
+        File image = null;
+        try {
+            File folder = new File(context.getCacheDir(), "matn");
+            if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException();
+            File[] previous = folder.listFiles();
+            if (previous != null) for (File old : previous) {
+                if (old.lastModified() < System.currentTimeMillis() - 86400000L) old.delete();
+            }
+            image = File.createTempFile("matn-", ".png", folder);
+            copy(call, new FileOutputStream(image));
+            try (DataInputStream in = new DataInputStream(new FileInputStream(image))) {
+                if (in.readLong() != 0x89504e470d0a1a0aL) throw new IOException();
+            }
+            Uri uri = FileProvider.getUriForFile(context, context.getPackageName()+".fileprovider", image);
+            ClipData clip = ClipData.newUri(context.getContentResolver(), "طمأنينة · متن الحديث", uri);
+            ClipboardManager clipboard = (ClipboardManager)context.getSystemService(Context.CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(clip);
+            call.resolve();
+        } catch (Exception e) {
+            if (image != null) image.delete();
+            call.reject("Clipboard unavailable");
+        }
+    }
+
     @PluginMethod public void write(PluginCall call) {
         boolean pdf = call.getBoolean("pdf", false);
         String mime = pdf ? "application/pdf" : "image/jpeg";

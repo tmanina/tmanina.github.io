@@ -1,5 +1,6 @@
 "use client"
 
+import { useBackStep } from "@/components/use-back-step"
 import * as React from "react"
 import { emblemPath, emblemSize } from "@/lib/tmanina-emblem"
 import { Sun, Moon, Bell } from "lucide-react"
@@ -26,6 +27,7 @@ export function Header({ activeTab, sectionId, navigate }: HeaderProps) {
   const [adhkarNotification, setAdhkarNotification] = React.useState<AdhkarPeriod>(null)
   const [showNotification, setShowNotification] = React.useState(false)
   const [notificationDropdownOpen, setNotificationDropdownOpen] = React.useState(false)
+  useBackStep(notificationDropdownOpen, () => setNotificationDropdownOpen(false), 5)
   const dropdownRef = React.useRef<HTMLDivElement>(null)
   const buttonRef = React.useRef<HTMLButtonElement>(null)
 

@@ -1,6 +1,7 @@
 "use client"
 
 import { optionalAsset } from "@/lib/android-test"
+import { useBackStep } from "@/components/use-back-step"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowRight, Bookmark, BookOpen, ChevronLeft, ChevronRight, Download, ExternalLink, Heart, List, Search, Settings2, Trash2, X } from "lucide-react"
 import { FloatingToast, type ToastVariant } from "@/components/floating-toast"
@@ -92,6 +93,12 @@ export default function Reader({ book, close, initialPanel }: { book: Edition; c
   const index = prefs.item ?? nearest
   const item = items[index]?.id === current ? items[index] : undefined
   const page = item || pages[current - 1]
+  const related = useMemo(() => {
+    if (item) return [item]
+    const matches = items.filter(h => h.id <= current && h.end >= current)
+    const groups = new Set(matches.filter(h => h.group.length > 1).map(h => h.explanation))
+    return groups.size ? items.filter(h => matches.includes(h) || groups.has(h.explanation)) : matches
+  }, [item, items, current])
   const step = item ? index + 1 : current
   const total = item ? items.length : meta.count
   const resolvedFavKeys = useMemo(
@@ -232,6 +239,13 @@ export default function Reader({ book, close, initialPanel }: { book: Edition; c
     setLimit(40)
   }
 
+  function back() {
+    if (confirm) setConfirm(false)
+    else if (panel) show()
+    else close()
+  }
+  useBackStep(true, back, 20)
+
   function bookmark(id = current, selected = -1) {
     if (selected >= 0 && items[selected]) {
       const targetKey = items[selected].key
@@ -251,7 +265,7 @@ export default function Reader({ book, close, initialPanel }: { book: Edition; c
 
   return (
     <dialog ref={dialog} dir="rtl" aria-label={meta.title} className={s.reader} data-tone={prefs.color}
-      onCancel={e => { e.preventDefault(); if (panel) show(); else close() }}
+      onCancel={e => { e.preventDefault(); back() }}
       onKeyDown={e => {
         if (panel || !page || e.target instanceof HTMLInputElement) return
         if (e.key === "ArrowLeft") turn(1)
@@ -271,7 +285,7 @@ export default function Reader({ book, close, initialPanel }: { book: Edition; c
           {!page ? <div className="p-8 text-center" role="status">
             {failed ? <>تعذّر فتح الكتاب. <button onClick={() => setAttempt(v => v + 1)}>إعادة المحاولة</button></> : "جارٍ تجهيز الكتاب…"}
           </div> : <article className={s.page}>
-            <Tools item={item} book={book} page={page} size={prefs.size} resize={size => update({ size })}
+            <Tools item={item} related={related} chooseHadith={() => { show("chapters"); setBrowseHadith(true) }} book={book} page={page} size={prefs.size} resize={size => update({ size })}
               marked={marked} bookmark={() => bookmark(current, item ? index : -1)} notify={notify} />
             <div className={s.kicker}>
               <span>{item ? hadithLabel(item) : meta.subtitle}</span>

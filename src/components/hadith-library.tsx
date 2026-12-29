@@ -1,5 +1,6 @@
 "use client"
 
+import { useBackStep } from "@/components/use-back-step"
 import * as React from "react"
 import { Layers, Bookmark, ChevronLeft, Heart, BookOpen, Search } from "lucide-react"
 import styles from "@/components/hadith/reading.module.css"
@@ -465,6 +466,15 @@ export function HadithLibrary({ onBack, startWithTopics }: HadithLibraryProps) {
     setSelBook(b); setScreen("hadiths")
   }
 
+  const closeReader = () => {
+    setReading(null)
+    window.requestAnimationFrame(() => window.scrollTo({ top: listScroll.current, behavior: "instant" }))
+  }
+  useBackStep(screen !== "collections", () => {
+    if (reading) closeReader()
+    else if (screen === "hadiths") backToBooks()
+    else backToCols()
+  })
   const backToCols = () => { setSelCol(null); setScreen("collections") }
 
   const backToBooks = () => {
@@ -630,10 +640,6 @@ export function HadithLibrary({ onBack, startWithTopics }: HadithLibraryProps) {
   }
   if (reading) {
     const index = hadiths.indexOf(reading)
-    const closeReader = () => {
-      setReading(null)
-      window.requestAnimationFrame(() => window.scrollTo({ top: listScroll.current, behavior: "instant" }))
-    }
     const next = async () => {
       if (hadiths[index + 1]) setReading(hadiths[index + 1])
       else if (hasMore && !loadingMore) {

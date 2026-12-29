@@ -167,7 +167,9 @@
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
-  width: 185px;
+  width: min(225px, 75vw);
+  max-height: 42dvh;
+  overflow-y: auto;
   padding: 6px;
   box-shadow: 0 12px 32px #201b1326;
   z-index: 1;

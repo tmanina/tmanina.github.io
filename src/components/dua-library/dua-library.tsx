@@ -1,5 +1,6 @@
 "use client"
 
+import { useBackStep } from "@/components/use-back-step"
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
@@ -129,6 +130,8 @@ export function DuaLibrary({ onBack }: DuaLibraryProps) {
       router.push("?view=dua-library")
     }
   }
+
+  useBackStep(!!internalCategory, handleBack)
 
   const handlePlayCategory = (cat: DuaCategory) => {
     const urls = getDuaCategoryPlaylist(cat)

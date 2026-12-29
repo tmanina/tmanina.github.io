@@ -1,3 +1,4 @@
+import { useBackStep } from "@/components/use-back-step"
 import { useEffect, useRef, useState } from "react"
 import { Loader2, Copy, FileText, Heart, Image as Picture, Minus, Plus, Share2 } from "lucide-react"
 import type { ToastVariant } from "@/components/floating-toast"
@@ -10,6 +11,8 @@ interface ToolsProps {
   book: Edition
   page: Page
   item?: Hadith
+  related?: Hadith[]
+  chooseHadith?: () => void
   size: number
   resize: (size: number) => void
   marked: boolean
@@ -17,11 +20,17 @@ interface ToolsProps {
   notify: (message: string, variant?: ToastVariant) => void
 }
 
-export function Tools({ book, page, item, size, resize, marked, bookmark, notify }: ToolsProps) {
+export function Tools({ book, page, item, related = [], chooseHadith, size, resize, marked, bookmark, notify }: ToolsProps) {
   const [textOptions, setTextOptions] = useState(false)
   const [open, setOpen] = useState(false)
+  const [choosing, setChoosing] = useState(false)
   const [busy, setBusy] = useState(false)
   const menu = useRef<HTMLDivElement>(null)
+  useBackStep(open, () => {
+    if (choosing) setChoosing(false)
+    else if (textOptions) setTextOptions(false)
+    else setOpen(false)
+  }, 30)
   useEffect(() => {
     if (!open) return
     const outside = (event: Event) => {
@@ -40,7 +49,7 @@ export function Tools({ book, page, item, size, resize, marked, bookmark, notify
     }
   }, [open])
 
-  async function share(mode: "image" | "text" | "copy", includeExplanation = false) {
+  async function share(mode: "image" | "text" | "copy", includeExplanation = false, matn = item) {
     setOpen(false)
     setBusy(true)
     const content = includeExplanation && item
@@ -48,8 +57,8 @@ export function Tools({ book, page, item, size, resize, marked, bookmark, notify
       : page
     try {
       if (mode === "image") {
-        if (item) {
-          if (await copyMatnImage(book, item)) notify("تم نسخ صورة المتن.", "success")
+        if (matn) {
+          if (await copyMatnImage(book, matn)) notify("تم نسخ صورة المتن.", "success")
           else notify("نسخ الصور غير متاح على هذا الجهاز.", "warning")
         } else if (await sharePageImage(book, page) === "downloaded") notify("تم تنزيل صورة الصفحة.")
       } else if (mode === "text" && navigator.share) {
@@ -59,8 +68,8 @@ export function Tools({ book, page, item, size, resize, marked, bookmark, notify
         notify("نُسخ النص مع رابط المصدر.")
       }
     } catch (error) {
-      if (mode === "image" && item)
-        notify("تعذّر نسخ صورة المتن. تحقّق من إذن الحافظة وحاول مجددًا.", "warning")
+      if (mode === "image" && matn)
+        notify("تعذّر نسخ صورة المتن. حاول مجددًا أو انسخ النص.", "warning")
       else if (!(error instanceof DOMException && error.name === "AbortError"))
         notify("تعذّرت المشاركة. يمكنك تحديد النص ونسخه يدويًا.", "warning")
     } finally { setBusy(false) }
@@ -85,15 +94,28 @@ export function Tools({ book, page, item, size, resize, marked, bookmark, notify
       </button>
       <button aria-label={item ? "نسخ المتن" : "نسخ الصفحة"} disabled={busy} onClick={() => share("copy")}><Copy /></button>
       <div ref={menu}>
-        <button aria-label={item ? "مشاركة الحديث" : "مشاركة الصفحة"} disabled={busy} aria-expanded={open} onClick={() => { setTextOptions(false); setOpen(!open) }}>
+        <button aria-label={item ? "مشاركة الحديث" : "مشاركة الصفحة"} disabled={busy} aria-expanded={open} onClick={() => { setChoosing(false); setTextOptions(false); setOpen(!open) }}>
           {busy ? <Loader2 className="animate-spin" /> : <Share2 />}
         </button>
         {open && <div className={s.shareMenu}>
-          {textOptions ? <>
+          {choosing ? <>
+            <strong>اختر متن الحديث لنسخه</strong>
+            {related.map(h => <button key={h.key} onClick={() => share("image", false, h)}>
+              {h.body[0]?.slice(0, 45)}…
+            </button>)}
+          </> : textOptions ? <>
             <button onClick={() => share("text")}><FileText /> المتن فقط</button>
             <button onClick={() => share("text", true)}><FileText /> المتن والشرح</button>
           </> : <>
-            <button onClick={() => share("image")}><Picture /> {item ? "نسخ صورة المتن" : "مشاركة كصورة"}</button>
+            {(item || related.length > 0) ? (
+              <button onClick={() => {
+                if (item || related.length === 1) void share("image", false, item ?? related[0])
+                else setChoosing(true)
+              }}><Picture /> نسخ صورة المتن</button>
+            ) : chooseHadith && (
+              <button onClick={() => { setOpen(false); chooseHadith() }}><Picture /> اختر حديثًا لنسخ صورته</button>
+            )}
+            {!item && <button onClick={() => share("image")}><Picture /> مشاركة كصورة</button>}
             <button onClick={() => item?.explanation.length ? setTextOptions(true) : share("text")}><FileText /> مشاركة كنص</button>
           </>}
         </div>}

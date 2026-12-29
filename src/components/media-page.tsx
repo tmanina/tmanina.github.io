@@ -1,5 +1,7 @@
 "use client"
 
+import { returnToList } from "./use-back-step"
+
 import { optionalAsset } from "@/lib/android-test"
 import * as React from "react"
 import {
@@ -227,7 +229,7 @@ export function MediaPage({player}:{player?:import("./audio-quran").StoryControl
         if (section) {
             router.push(`?view=media&id=${section}`)
         } else {
-            router.push('?view=media')
+            returnToList("media", router)
         }
     }
 

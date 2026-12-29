@@ -1,5 +1,6 @@
 "use client"
 
+import { useBackStep } from "@/components/use-back-step"
 import { useEffect, useRef, useState } from "react"
 import { BookOpen, Check, Moon, Settings2, Sun, Type, Vibrate, Volume2, X } from "lucide-react"
 import { useTheme } from "@/components/theme-provider"
@@ -11,6 +12,7 @@ import ed from "./library-edition.module.css"
 import s from "./app-settings.module.css"
 
 export function AppSettings({ close }: { close: () => void }) {
+  useBackStep(true, close, 20)
   const dialog = useRef<HTMLDialogElement>(null)
   const [font = "amiri", setFont] = useInterfaceFont()
   const { theme, setTheme } = useTheme()

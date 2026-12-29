@@ -1,3 +1,4 @@
+import { useBackStep } from "@/components/use-back-step"
 import * as React from "react"
 import { ArrowRight, BookOpen, BookMarked, ChevronLeft, Heart, Layers, Library, MoonStar, ScrollText, Search, Sparkles, Users } from "lucide-react"
 import { HadithCard, HadithReader } from "./hadith-card"
@@ -117,6 +118,8 @@ export function HadithTopics({ onBack, favs, copied, onFavorite, onCopy }: Props
       scrollTop()
     } else onBack()
   }
+
+  useBackStep(!!current || !!results || !!trail.length || pending, back, 2)
 
   function load(selection: Selection | string, page = 1, edge?: "first" | "last") {
     run(async signal => {

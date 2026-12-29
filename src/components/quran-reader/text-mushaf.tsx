@@ -1,5 +1,6 @@
 "use client"
 
+import { useBackStep } from "@/components/use-back-step"
 import { useMushafTheme } from "@/components/use-appearance"
 import { isAndroidTest } from "@/lib/android-test"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
@@ -696,6 +697,7 @@ export default function TextMushaf({
     } else onExit()
   }
 
+  useBackStep(true, back, 20)
   const tafsirTitle = useMemo(() => {
     if (!verse) return ""
     const [s, a] = verse.split(":").map(Number)

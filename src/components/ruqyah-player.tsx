@@ -1,5 +1,6 @@
 "use client"
 
+import { useBackStep } from "@/components/use-back-step"
 import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { RuqyahReader } from "@/components/ruqyah/ruqyah-reader"
@@ -32,6 +33,10 @@ export function RuqyahPlayer({ onBack }: RuqyahPlayerProps) {
         setActiveTrackIndex(null)
         setActiveTab(tab)
     }
+    useBackStep(activeTab !== "reader", () => {
+        if (activeTrackIndex !== null) setActiveTrackIndex(null)
+        else switchTab("reader")
+    })
     const tracks: RuqyahTrack[] = [
         {
             title: "رقية شرعية - تحصين",

@@ -1,5 +1,7 @@
 "use client"
 
+import { useBackStep } from "./use-back-step"
+
 import { getLocalDateKey } from "@/lib/local-date"
 import ed from "./library-edition.module.css"
 import ui from "./daily.module.css"
@@ -196,6 +198,7 @@ export function Dashboard({ compact = false }: DashboardProps) {
   // ========== النسخة الكاملة المطوّرة ==========
   const [enabledWidgets, setEnabledWidgets] = React.useState<Set<WidgetId>>(new Set(DEFAULT_WIDGETS))
   const [showSettings, setShowSettings] = React.useState(false)
+  useBackStep(showSettings, () => setShowSettings(false))
 
   React.useEffect(() => {
     setEnabledWidgets(loadWidgetPrefs())

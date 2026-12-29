@@ -1,5 +1,7 @@
 "use client"
 
+import { useBackStep } from "./use-back-step"
+
 import React, { useState, useEffect, useCallback, useRef } from "react"
 
 const QURAN_COM_API = "https://api.quran.com/api/v4"
@@ -112,7 +114,15 @@ function cleanHtml(html: string): string {
 }
 
 export function MushafWithTafsir({ onBack, initialVerse }: { onBack: () => void; initialVerse?: string }) {
+  function returnToIndex() {
+    if (initialVerse) return onBack()
+    setSelectedSurah(null)
+    setSurahInfo(null)
+    setVerses([])
+    setTafsirData({})
+  }
   const [selectedSurah, setSelectedSurah] = useState<number | null>(null)
+  useBackStep(selectedSurah !== null && !initialVerse, returnToIndex)
   const [surahInfo, setSurahInfo] = useState<SurahInfo | null>(null)
   const [verses, setVerses] = useState<Verse[]>([])
   const [selectedTafsirs, setSelectedTafsirs] = useState<number[]>([14])
@@ -543,16 +553,7 @@ export function MushafWithTafsir({ onBack, initialVerse }: { onBack: () => void;
               {surahInfo.revelation_place === "makkah" ? "مكية" : "مدنية"} — {surahInfo.verses_count} آية — الصفحة {surahInfo.pages[0]}
             </div>
           </div>
-          <button className="back-btn" onClick={() => {
-            if (initialVerse) {
-              onBack()
-              return
-            }
-            setSelectedSurah(null)
-            setSurahInfo(null)
-            setVerses([])
-            setTafsirData({})
-          }}>
+          <button className="back-btn" onClick={returnToIndex}>
             <i className="fas fa-arrow-right me-1"></i> {initialVerse ? "العودة للمصحف" : "العودة"}
           </button>
         </div>

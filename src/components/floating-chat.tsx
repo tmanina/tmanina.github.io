@@ -1,5 +1,6 @@
 "use client"
 
+import { useBackStep } from "@/components/use-back-step"
 import ed from "./library-edition.module.css"
 import ui from "./daily.module.css"
 import * as React from "react"
@@ -77,6 +78,7 @@ type ChatMessage = {
 export function FloatingChat({ compact = false, navigate }: { compact?: boolean; navigate: Navigate }) {
   const panel = React.useRef<HTMLDivElement>(null)
   const [isOpen, setIsOpen] = React.useState(false)
+  useBackStep(isOpen, () => setIsOpen(false), 10)
   const [messages, setMessages] = React.useState<ChatMessage[]>([
     {
       sender: "bot",
