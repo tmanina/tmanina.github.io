@@ -708,7 +708,6 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                     {artist} · {series?.name || selectedMoshaf?.name.replace(" - مرتل", "")}
                   </p>
                 </div>
-                <Credit reader={selectedReciter} />
                 <button onClick={() => setMini(true)} aria-label="تصغير المشغّل">
                   <ChevronDown />
                 </button>
@@ -789,6 +788,9 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                 </form>
               )}
             </div>
+            {!mini && selectedReciter?.creditUrl && (
+              <div className={s.playerSource}><Credit reader={selectedReciter} /></div>
+            )}
             <RecitationDock
               anchor={anchor}
               mini={mini || !visible}
@@ -798,7 +800,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
               }}
               title={title}
               artist={artist}
-              creditUrl={selectedReciter?.creditUrl}
+              sourceLink={selectedReciter?.creditUrl && <Credit reader={selectedReciter} />}
               time={remaining ? formatTime(remaining) : ""}
               close={close}
               play={play}

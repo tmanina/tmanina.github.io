@@ -10,7 +10,7 @@ type Props = {
   close: () => void
   title: string
   artist: string
-  creditUrl?: string
+  sourceLink?: ReactNode
   play: ReactNode
   controls: ReactNode
   time: string
@@ -23,7 +23,7 @@ export function RecitationDock({
   close,
   title,
   artist,
-  creditUrl,
+  sourceLink,
   play,
   controls,
   time,
@@ -87,70 +87,64 @@ export function RecitationDock({
     <div
       ref={bar}
       dir="rtl"
-      aria-label={radio?"شريط الإذاعة":"شريط التلاوة"}
-      role="region"
-      className={s.dock}
+      className={s.dockFrame}
       data-mini={mini}
       style={mini && pos ? {...pos, right: "auto"} : { bottom }}
     >
-      {mini && (
-        <button
-          aria-label="تحريك المشغّل"
-          className={s.handle}
-          onPointerDown={(e) => {
-            const r = bar.current!.getBoundingClientRect()
-            drag.current = { x: e.clientX - r.left, y: e.clientY - r.top }
-            e.currentTarget.setPointerCapture(e.pointerId)
-          }}
-          onPointerMove={(e) => {
-            if (drag.current) move(e.clientX - drag.current.x, e.clientY - drag.current.y)
-          }}
-          onLostPointerCapture={() => (drag.current = undefined)}
-          onKeyDown={(e) => {
-            if (e.key.startsWith("Arrow")) {
-              e.preventDefault()
+      <div
+        aria-label={radio?"شريط الإذاعة":"شريط التلاوة"}
+        role="region"
+        className={s.dock}
+        data-mini={mini}
+      >
+        {mini && (
+          <button
+            aria-label="تحريك المشغّل"
+            className={s.handle}
+            onPointerDown={(e) => {
               const r = bar.current!.getBoundingClientRect()
-              move(
-                r.left + (e.key === "ArrowLeft" ? -20 : e.key === "ArrowRight" ? 20 : 0),
-                r.top + (e.key === "ArrowUp" ? -20 : e.key === "ArrowDown" ? 20 : 0),
-              )
-            }
-          }}
-        >
-          <GripVertical size={19} />
-        </button>
-      )}
-      {creditUrl ? (
-        <div className={s.info}>
-          <button onClick={expand} aria-label="عرض المشغّل الكامل">
-            <b>{title}</b>
-            <small>{time || artist}</small>
+              drag.current = { x: e.clientX - r.left, y: e.clientY - r.top }
+              e.currentTarget.setPointerCapture(e.pointerId)
+            }}
+            onPointerMove={(e) => {
+              if (drag.current) move(e.clientX - drag.current.x, e.clientY - drag.current.y)
+            }}
+            onLostPointerCapture={() => (drag.current = undefined)}
+            onKeyDown={(e) => {
+              if (e.key.startsWith("Arrow")) {
+                e.preventDefault()
+                const r = bar.current!.getBoundingClientRect()
+                move(
+                  r.left + (e.key === "ArrowLeft" ? -20 : e.key === "ArrowRight" ? 20 : 0),
+                  r.top + (e.key === "ArrowUp" ? -20 : e.key === "ArrowDown" ? 20 : 0),
+                )
+              }
+            }}
+          >
+            <GripVertical size={19} />
           </button>
-          <a href={creditUrl} className={s.credit} target="_blank" rel="noopener noreferrer">
-            <bdi>Way2Quran</bdi>
-          </a>
-        </div>
-      ) : (
+        )}
         <button className={s.info} onClick={expand} aria-label="عرض المشغّل الكامل">
           <b>{title}</b>
           <small>{time || artist}</small>
         </button>
-      )}
-      {mini ? play : controls}
-      {mini ? (
-        <>
-          <button onClick={expand} aria-label="تكبير المشغّل">
-            <ChevronUp />
+        {mini ? play : controls}
+        {mini ? (
+          <>
+            <button onClick={expand} aria-label="تكبير المشغّل">
+              <ChevronUp />
+            </button>
+            <button className={s.close} onClick={close} aria-label={radio?"إغلاق الإذاعة":"إغلاق التلاوة"}>
+              <X />
+            </button>
+          </>
+        ) : (
+          <button onClick={() => minimize(true)} aria-label="تصغير الشريط">
+            <ChevronDown />
           </button>
-          <button className={s.close} onClick={close} aria-label={radio?"إغلاق الإذاعة":"إغلاق التلاوة"}>
-            <X />
-          </button>
-        </>
-      ) : (
-        <button onClick={() => minimize(true)} aria-label="تصغير الشريط">
-          <ChevronDown />
-        </button>
-      )}
+        )}
+      </div>
+      {sourceLink && <div className={s.dockSource}>{sourceLink}</div>}
     </div>,
     document.body,
   )
