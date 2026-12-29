@@ -1,3 +1,5 @@
+import { isAndroidTest } from "@/lib/android-test"
+import { copyPng } from "@/lib/copy-image"
 import { drawSignature } from "@/lib/tmanina-emblem"
 import { downloadBlob, drawCornerFlourish, drawIslamicDivider } from "@/lib/share-image"
 import { surahNames, toArabicNumeral } from "./utils"
@@ -116,28 +118,15 @@ export async function copyVerseImage(
   family: string,
   page: number
 ): Promise<"copied" | "downloaded"> {
-  const blobPromise = renderVerseImageBlob(rows, family, page)
-
-  if (
-    typeof window !== "undefined" &&
-    typeof ClipboardItem !== "undefined" &&
-    typeof navigator !== "undefined" &&
-    navigator.clipboard &&
-    typeof navigator.clipboard.write === "function"
-  ) {
-    try {
-      // Passing Promise<Blob> directly inside ClipboardItem preserves user gesture on Safari/mobile
-      const item = new ClipboardItem({
-        "image/png": blobPromise.then(result => result.blob),
-      })
-      await navigator.clipboard.write([item])
-      return "copied"
-    } catch {
-      // Fall through to download fallback
-    }
+  const image = renderVerseImageBlob(rows, family, page)
+  try {
+    if (await copyPng(async () => (await image).blob)) return "copied"
+    if (isAndroidTest()) throw new Error("Image clipboard unavailable")
+  } catch (error) {
+    // Only browsers have a reliable fallback download. Surface Android write failures.
+    if (isAndroidTest()) throw error
   }
-
-  const { blob, filename } = await blobPromise
+  const { blob, filename } = await image
   downloadBlob(blob, filename)
   return "downloaded"
 }

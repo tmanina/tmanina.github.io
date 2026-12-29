@@ -574,8 +574,8 @@ export default function TextMushaf({
         const outcome = await copyVerseImage(rows, data.family, page)
         notify(
           outcome === "copied"
-            ? "تم نسخ الصورة — الصقها مباشرة في واتساب أو فيسبوك"
-            : "تم تنزيل الصورة (المتصفح لا يدعم نسخ الصور مباشرة)"
+            ? "تم نسخ الصورة. الصقها في تطبيق يدعم الصور."
+            : "تعذّر النسخ، فتم تنزيل الصورة."
         )
       } else if (mode === "download-image") {
         const { saveVerseImage } = await import("./verse-image")
@@ -588,7 +588,8 @@ export default function TextMushaf({
       }
     } catch {
       notify(
-        mode === "text" ? "تعذّر النسخ، تحقّق من إذن الحافظة" : "تعذّر تجهيز صورة الآية",
+        mode === "text" ? "تعذّر النسخ، تحقّق من إذن الحافظة" :
+          mode === "copy-image" ? "تعذّر نسخ الصورة. حاول مجددًا أو اختر تنزيل الصورة كملف." : "تعذّر تجهيز صورة الآية",
         true
       )
     }
