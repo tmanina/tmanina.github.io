@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { ChevronDown, Info, LoaderCircle, Pause, Play, Repeat, X } from "lucide-react"
+import { ArrowDownToLine, ArrowUpToLine, ChevronDown, Info, LoaderCircle, Pause, Play, Repeat, X } from "lucide-react"
 import { useListening } from "@/components/use-listening"
 import { useRadioContext, VERSE_PLAYER_ID as owner } from "@/contexts/radio-context"
 import { advance, playlist, readers, verseUrl, type Reader, type Scope } from "./verse-playback"
@@ -24,10 +24,12 @@ type Props = {
   onWord?: (position: number | null) => void
   highlight: (key: string) => void
   notify: (message: string, error?: boolean) => void
+  moveSheet?: () => void
+  sheetAtTop?: boolean
   close: () => void
 }
 
-export function VersePlayer({ pageKeys, selected, follow, reciting, wordCount, onWord, highlight, notify, close }: Props) {
+export function VersePlayer({ pageKeys, selected, follow, reciting, wordCount, onWord, highlight, notify, close, moveSheet, sheetAtTop }: Props) {
   const [reader, setReader] = useState(savedReader)
   const [options, setOptions] = useState(false)
   const [scope, setScope] = useState<Scope>("selection")
@@ -247,6 +249,12 @@ export function VersePlayer({ pageKeys, selected, follow, reciting, wordCount, o
         <Repeat />
         {repeat !== 1 && <small>{repeat === Infinity ? "∞" : repeat}</small>}
       </button>
+      {moveSheet && !reciting && (
+        <button type="button" onClick={moveSheet}
+          aria-label={sheetAtTop ? "نقل أدوات التحديد لأسفل" : "نقل أدوات التحديد لأعلى"}>
+          {sheetAtTop ? <ArrowDownToLine /> : <ArrowUpToLine />}
+        </button>
+      )}
       <button type="button" onClick={close} aria-label="إلغاء التحديد"><X /></button>
     </div>
     {title && <div className={s.verseStatus}>

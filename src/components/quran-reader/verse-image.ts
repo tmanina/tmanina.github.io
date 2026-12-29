@@ -7,14 +7,14 @@ import type { Word } from "./types"
 
 export type PageWord = Word & { verseKey: string }
 
-export function renderVerseImageBlob(
+export function renderVerseCanvas(
   rows: PageWord[][],
   family: string,
   page: number
-): Promise<{ blob: Blob; filename: string }> {
+) {
   const canvas = document.createElement("canvas")
   const ctx = canvas.getContext("2d")
-  if (!ctx || !rows.length) return Promise.reject(new Error("Cannot render verse image"))
+  if (!ctx || !rows.length) throw new Error("Cannot render verse image")
   const width = 1440
   const ink = "#152820"
   const jade = "#155345"
@@ -95,6 +95,11 @@ export function renderVerseImageBlob(
   drawSignature(ctx, width / 2, height - 140, 104)
 
   const filename = `tmanina-${page}-${groups[0].chapter}-${groups[0].first}.png`
+  return { canvas, filename }
+}
+
+export async function renderVerseImageBlob(rows: PageWord[][], family: string, page: number) {
+  const { canvas, filename } = renderVerseCanvas(rows, family, page)
   return new Promise<{ blob: Blob; filename: string }>((resolve, reject) => {
     canvas.toBlob(blob => {
       if (!blob) return reject(new Error("Failed to encode PNG"))

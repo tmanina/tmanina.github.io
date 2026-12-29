@@ -638,13 +638,16 @@ export default function TextMushaf({
     }
   }
 
+  function selectedRows() {
+    return data?.rows.map(row => row.words.filter(word => selected.includes(word.verseKey))).filter(row => row.length) ?? []
+  }
+
   async function exportSelection(mode: "text" | "copy-image") {
     if (!data || !selected.length) return
-    const rows = data.rows.map(row => row.words.filter(word => selected.includes(word.verseKey))).filter(row => row.length)
     try {
       if (mode === "copy-image") {
         const { copyVerseImage } = await import("./verse-image")
-        const outcome = await copyVerseImage(rows, data.family, page)
+        const outcome = await copyVerseImage(selectedRows(), data.family, page)
         notify(
           outcome === "copied"
             ? "تم نسخ الصورة. الصقها في تطبيق يدعم الصور."
@@ -967,6 +970,7 @@ export default function TextMushaf({
         <div className={`${styles.bar} ${styles.selectionSheet}`} hidden={focusedReading} data-top={selectionAtTop} role="group" aria-label="إجراءات الآيات المحددة">
           <VersePlayer key={selectionVersion} pageKeys={pageKeys} selected={selected}
             reciting={reciting} wordCount={wordCount} onWord={setSpoken}
+            sheetAtTop={selectionAtTop} moveSheet={() => setSelectionAtTop(top => !top)}
             follow={followVerse} highlight={highlightVerse} notify={notify} close={() => setSelected([])} />
           <div className={styles.selectionActions}>
             <button type="button" onClick={() => openTafsirForVerse(selected[0])}>
@@ -983,13 +987,12 @@ export default function TextMushaf({
             </button>
             <button type="button" onClick={() => {
               if (!data) return
-              const words = data.rows.flatMap(row => row.words).filter(w => selected.includes(w.verseKey))
               const text = Array.from(getSelectedVerseTexts().values()).join("\n")
               const [surah, ayah] = selected[0].split(":").map(Number)
               openShare({
                 title: selected.length === 1 ? "سورة " + surahNames[surah] + " · الآية " + toArabicNumeral(ayah) : "القرآن الكريم · صفحة " + toArabicNumeral(page),
                 text: "", quote: text,
-                printed: data.family === "HafsPreview" ? undefined : { family: data.family, glyphs: words.map(w => w.code_v2).join(" ") },
+                mushaf: { rows: selectedRows(), family: data.family, page },
               })
             }}>
               <Share2 /><span>مشاركة</span>

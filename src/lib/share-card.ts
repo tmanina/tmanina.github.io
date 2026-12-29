@@ -1,5 +1,6 @@
 import { drawIslamicDivider, wrapCanvasText, downloadBlob } from "@/lib/share-image"
 import { drawSignature } from "@/lib/tmanina-emblem"
+import type { PageWord } from "@/components/quran-reader/verse-image"
 import { isAndroidTest } from "@/lib/android-test"
 
 export type ShareContent = {
@@ -8,6 +9,7 @@ export type ShareContent = {
   source?: string
   quote?: string
   copyText?: string
+  mushaf?: { rows: PageWord[][]; family: string; page: number }
   // Use the actual Mushaf page font for printed glyphs, never for the clipboard.
   printed?: { family: string; glyphs: string }
 }
@@ -42,6 +44,11 @@ export function paginate(lines: Line[], limit: number) {
 }
 
 export async function prepareCard(item: ShareContent) {
+  if (item.mushaf) {
+    const { rows, family, page } = item.mushaf
+    const { renderVerseCanvas } = await import("@/components/quran-reader/verse-image")
+    return { count: 1, render: () => renderVerseCanvas(rows, family, page).canvas }
+  }
   const canvas = document.createElement("canvas")
   const context = canvas.getContext("2d")
   if (!context) throw Error()
