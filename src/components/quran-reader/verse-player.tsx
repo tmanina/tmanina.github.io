@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { ChevronDown, LoaderCircle, Pause, Play, Repeat, X } from "lucide-react"
+import { ChevronDown, Info, LoaderCircle, Pause, Play, Repeat, X } from "lucide-react"
 import { useListening } from "@/components/use-listening"
 import { useRadioContext, VERSE_PLAYER_ID as owner } from "@/contexts/radio-context"
 import { advance, playlist, readers, verseUrl, type Reader, type Scope } from "./verse-playback"
@@ -201,17 +201,22 @@ export function VersePlayer({ pageKeys, selected, follow, highlight, notify, clo
       <span>{phase === "gap" ? "ردّد الآن" : title}</span>
       {repeat !== 1 && <bdi>{pass} / {repeat === Infinity ? "∞" : repeat}</bdi>}
     </div>}
+    {running && !options && <p className={s.scopeHint}>المس الصفحة لإخفاء الأدوات أو إظهارها</p>}
     {options && <div className={s.verseOptions}>
       <div><span>تكرار الآية</span>{[1,3,5,10,Infinity].map(n =>
         <button type="button" key={n} aria-pressed={repeat === n} aria-label={n === Infinity ? "تكرار مستمر" : undefined}
           onClick={() => { reset(); setRepeat(n) }}>{n === Infinity ? "∞" : n}</button>)}</div>
       {repeat > 1 && <div><span>فاصل للحفظ</span>{[0,3,5,10].map(n =>
         <button type="button" key={n} aria-pressed={gap === n} onClick={() => { reset(); setGap(n) }}>{n ? n + " ث" : "بلا"}</button>)}</div>}
-      <div>{(["selection","page","surah"] as const).map(mode =>
+      <div className={s.verseScopes}>{(["selection","page","surah","continuous"] as const).map(mode =>
         <button type="button" key={mode} aria-pressed={scope === mode} onClick={() => { reset(); setScope(mode) }}>
-          {mode === "page" ? "لنهاية الصفحة" : mode === "surah" ? "لنهاية السورة" : selected.length > 1 ? "المحدّد" : "الآية فقط"}
+          {mode === "page" ? "لنهاية الصفحة" : mode === "surah" ? "لنهاية السورة" : mode === "continuous" ? "تلاوة متصلة" : selected.length > 1 ? "المحدّد" : "الآية فقط"}
         </button>)}</div>
-      <small>الصوت من EveryAyah · يحتاج اتصالًا بالإنترنت</small>
+      {scope === "continuous" && <p className={s.scopeHint}>تقليب تلقائي ومتابعة من سورة لأخرى حتى آخر المصحف</p>}
+      <details className={s.audioInfo}>
+        <summary><Info aria-hidden="true" size={14} /> يحتاج اتصالًا بالإنترنت</summary>
+        <span>مصدر تلاوات الآيات · <bdi>EveryAyah</bdi></span>
+      </details>
     </div>}
   </>
 }

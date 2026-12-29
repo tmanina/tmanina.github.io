@@ -1,10 +1,10 @@
 import { SURAH_INDEX } from "./mushaf-index"
 
 export const readers = [
+  ["Minshawy_Murattal_128kbps", "محمد صديق المنشاوي"],
   ["Yasser_Ad-Dussary_128kbps", "ياسر الدوسري"],
   ["ahmed_ibn_ali_al_ajamy_128kbps", "أحمد العجمي"],
   ["Husary_128kbps", "محمود خليل الحصري"],
-  ["Minshawy_Murattal_128kbps", "محمد صديق المنشاوي"],
   ["Alafasy_128kbps", "مشاري العفاسي"],
   ["Abdul_Basit_Murattal_64kbps", "عبد الباسط عبد الصمد"],
   ["Abdurrahmaan_As-Sudais_64kbps", "عبد الرحمن السديس"],
@@ -38,7 +38,7 @@ export const readers = [
   ["Yaser_Salamah_128kbps", "ياسر سلامة"],
 ] as const
 export type Reader = typeof readers[number]
-export type Scope = "selection" | "page" | "surah"
+export type Scope = "selection" | "page" | "surah" | "continuous"
 
 export function verseUrl(reader: Reader, key: string) {
   const file = key.split(":").map(n => n.padStart(3, "0")).join("")
@@ -53,7 +53,14 @@ export function playlist(page: string[], selected: string[], scope: Scope) {
   const [chapter, first] = chosen[0].split(":").map(Number)
   const last = SURAH_INDEX.find(item => item.id === chapter)?.versesCount
   if (!last || first < 1 || first > last) return []
-  return Array.from({ length: last - first + 1 }, (_, i) => chapter + ":" + (first + i))
+  const keys = Array.from({ length: last - first + 1 }, (_, i) => chapter + ":" + (first + i))
+  if (scope === "continuous") {
+    for (const { id, versesCount } of SURAH_INDEX) {
+      if (id <= chapter) continue
+      for (let n = 1; n <= versesCount; n++) keys.push(id + ":" + n)
+    }
+  }
+  return keys
 }
 
 export function advance(keys: string[], index: number, pass: number, repeat: number, gap: number) {

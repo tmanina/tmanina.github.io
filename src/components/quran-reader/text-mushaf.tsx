@@ -301,6 +301,12 @@ export default function TextMushaf({
   )
 
   const [reciting, setReciting] = useState("")
+  const [focusedReading, setFocusedReading] = useState(false)
+
+  function highlightVerse(key: string) {
+    setReciting(key)
+    if (!key) setFocusedReading(false)
+  }
   const [selectionVersion, setSelectionVersion] = useState(0)
   const pageKeys = useMemo(() => Array.from(new Set(data?.rows.flatMap(row => row.words.map(w => w.verseKey)))), [data])
 
@@ -673,6 +679,7 @@ export default function TextMushaf({
 
   function back() {
     if (verse) setVerse("")
+    else if (focusedReading) setFocusedReading(false)
     else if (selected.length) setSelected([])
     else if (drawerTab) setDrawerTab(null)
     else if (tools) {
@@ -698,6 +705,11 @@ export default function TextMushaf({
       onKeyDown={e => {
         if (selected.length) {
           if ((e.target as HTMLElement).matches("select")) return
+          if (reciting && e.key === "Enter" && (e.target as HTMLElement).matches("[tabindex]")) {
+            e.preventDefault()
+            setFocusedReading(value => !value)
+            return
+          }
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
             e.preventDefault()
             void exportSelection("text")
@@ -739,10 +751,11 @@ export default function TextMushaf({
           key={page}
           className={styles.paper}
           tabIndex={0}
-          aria-label="اضغط الوسط لإظهار أدوات القراءة أو إخفائها، أو اضغط مطوّلاً على أي آية للتفسير والنسخ"
+          aria-label={reciting ? "المس الصفحة لإظهار أدوات التلاوة أو إخفائها" : "اضغط الوسط لإظهار أدوات القراءة أو إخفائها، أو اضغط مطوّلاً على أي آية للتفسير والنسخ"}
           onPointerDown={e => {
             cancelHold()
             held.current = false
+            if (reciting) return
             const key = (e.target as HTMLElement).closest<HTMLElement>("[data-ayah]")?.dataset.ayah
             if (!key || e.button !== 0 || !e.isPrimary) return
             const x = e.clientX
@@ -780,6 +793,10 @@ export default function TextMushaf({
           }}
           onClick={e => {
             if (held.current || !window.getSelection()?.isCollapsed || (e.target as HTMLElement).closest("button")) return
+            if (reciting) {
+              setFocusedReading(value => !value)
+              return
+            }
             if (selected.length) {
               const key = (e.target as HTMLElement).closest<HTMLElement>("[data-ayah]")?.dataset.ayah
               if (key) toggleAyah(key, e.clientY)
@@ -793,7 +810,7 @@ export default function TextMushaf({
             }
           }}
         >
-          {isCurrentPageBookmarked && (
+          {isCurrentPageBookmarked && !reciting && (
             <button
               type="button"
               className={styles.pageRibbon}
@@ -823,9 +840,7 @@ export default function TextMushaf({
               <div className={styles.folio} aria-live="polite">
                 <span className={styles.folioLine} aria-hidden="true" />
                 <span className={styles.folioBadge}>
-                  <i className={styles.folioDot} aria-hidden="true">۞</i>
                   <b>{toArabicNumeral(page)}</b>
-                  <i className={styles.folioDot} aria-hidden="true">۞</i>
                 </span>
                 <span className={styles.folioLine} aria-hidden="true" />
               </div>
@@ -866,9 +881,9 @@ export default function TextMushaf({
 
       {/* PREMIUM VERSE SELECTION ACTION SHEET */}
       {!!selected.length && !verse && (
-        <div className={`${styles.bar} ${styles.selectionSheet}`} data-top={selectionAtTop} role="group" aria-label="إجراءات الآيات المحددة">
+        <div className={`${styles.bar} ${styles.selectionSheet}`} hidden={focusedReading} data-top={selectionAtTop} role="group" aria-label="إجراءات الآيات المحددة">
           <VersePlayer key={selectionVersion} pageKeys={pageKeys} selected={selected}
-            follow={followVerse} highlight={setReciting} notify={notify} close={() => setSelected([])} />
+            follow={followVerse} highlight={highlightVerse} notify={notify} close={() => setSelected([])} />
           <div className={styles.selectionActions}>
             <button type="button" onClick={() => openTafsirForVerse(selected[0])}>
               <BookOpenText />

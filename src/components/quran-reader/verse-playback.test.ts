@@ -25,3 +25,12 @@ it("builds a separate padded audio filename for each reader", () => {
   expect(new Set(readers.map(r => r[1])).size).toBe(readers.length)
   for (const url of urls) expect(url).toMatch(/^https:\/\/everyayah\.com\/data\/[^/]+\/002043\.mp3$/)
 })
+
+it("continues across chapter boundaries and stops at the end of the Quran", () => {
+  const keys = playlist(["1:1"], ["1:1"], "continuous")
+  expect(keys).toHaveLength(6236)
+  expect(keys.slice(6, 8)).toEqual(["1:7", "2:1"])
+  expect(keys.at(-1)).toBe("114:6")
+  expect(playlist(["114:6"], ["114:6"], "continuous")).toEqual(["114:6"])
+  expect(advance(keys, keys.length - 1, 1, 1, 0)).toBeNull()
+})

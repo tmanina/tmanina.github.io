@@ -118,37 +118,20 @@
   justify-content: center;
   gap: 12px;
   width: min(88%, 640px);
-  height: 44px;
-  padding: 2px 0 6px;
+  height: 48px;
+  padding: 3px 0 7px;
 }
 .folioLine {
   flex: 1;
   height: 1px;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold-strong) 58%, transparent), transparent);
 }
-.folioBadge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-width: 104px;
-  padding: 4px 18px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--gold-strong) 15%, var(--paper)) 0%, color-mix(in srgb, var(--gold-strong) 7%, var(--paper)) 100%);
-  border: 1.25px solid color-mix(in srgb, var(--gold-strong) 60%, var(--trim));
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--paper) 85%, transparent), 0 2px 6px rgba(0, 0, 0, 0.08);
-  font: 700 20px/26px HafsPreview, serif;
-  color: var(--ink);
-}
 .folioBadge b {
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
-.folioDot {
-  font-style: normal;
-  font-size: 13px;
-  color: var(--gold-strong);
-  opacity: 0.92;
+  display: block;
+  color: var(--accent);
+  font: 900 28px/38px var(--font-cairo), sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.025em;
 }
 .back {
   position: absolute;
@@ -470,7 +453,13 @@
 .verseOptions { background: var(--surface); border-radius: 14px; padding: 8px; font-size: 12px; font-weight: 600; margin-bottom: 8px }
 .verseOptions > div { gap: 4px; margin-bottom: 6px }
 .verseOptions button { background: var(--panel); flex: 1; min-width: 0; min-height: 36px; border-radius: 10px }
-.verseOptions small { text-align: center; display: block; color: var(--muted); font-size: 11px }
+.bar.selectionSheet[hidden] { display: none }
+.verseOptions > .verseScopes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px }
+.scopeHint { margin: 3px 0 6px; color: var(--muted); font-size: 12px; line-height: 1.6; text-align: center }
+.audioInfo { text-align: center; color: var(--muted); font-size: 12px }
+.audioInfo summary { display: flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer; min-height: 30px; list-style: none }
+.audioInfo summary::-webkit-details-marker { display: none }
+.audioInfo[open] summary { color: var(--accent) }
 .verseStatus { justify-content: center; margin-bottom: 6px; color: var(--accent); font-size: 12px; font-weight: 700 }
 .selectionActions {
   display: grid;

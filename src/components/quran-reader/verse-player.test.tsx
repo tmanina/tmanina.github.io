@@ -98,3 +98,19 @@ it("sends verse metadata to Android and ignores a stale ended event", () => {
     else document.documentElement.dataset.pushEnv = previous
   }
 })
+
+it("defaults to Minshawy while respecting an explicit reader preference", () => {
+  mount()
+  expect(screen.getByLabelText("قارئ الآيات")).toHaveValue("Minshawy_Murattal_128kbps")
+  click("التكرار واستمرار التلاوة")
+  expect(screen.getByText("يحتاج اتصالًا بالإنترنت")).toBeVisible()
+  expect(screen.getByText("EveryAyah")).not.toBeVisible()
+  click("تلاوة متصلة")
+  expect(screen.getByRole("button", {name:"تلاوة متصلة"})).toHaveAttribute("aria-pressed","true")
+})
+
+it("loads a saved choice instead of replacing it with the new default", () => {
+  localStorage.setItem("mushaf-verse-reader-v1", "Yasser_Ad-Dussary_128kbps")
+  mount()
+  expect(screen.getByLabelText("قارئ الآيات")).toHaveValue("Yasser_Ad-Dussary_128kbps")
+})
