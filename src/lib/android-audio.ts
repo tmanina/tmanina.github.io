@@ -5,7 +5,7 @@ export type ListeningState = {
   owner: string; playing: boolean; loading: boolean; ended: boolean; error: boolean
   position: number; duration: number
 }
-type Metadata = { title: string; artist: string; live?: boolean }
+type Metadata = { title: string; artist: string; live?: boolean; way2Quran?: boolean }
 type Listening = {
   control(options: Record<string, unknown>): Promise<void>
   addListener(event: "state", listener: (state: ListeningState) => void): { remove(): void }
@@ -76,6 +76,7 @@ export class AndroidAudio extends EventTarget {
     }
   }
   private started = false
+  owns(owner: string) { return !!owner && this.owner === owner }
   get src() { return this.source }
   set src(value: string) {
     if (!value) this.command("stop")
@@ -106,9 +107,10 @@ export class AndroidAudio extends EventTarget {
     const api = listeningBridge()
     if (!api || !this.source) throw new Error("No audio source")
     this.handle ??= api.addListener("state", this.update)
-    if (!this.owner) this.owner = Date.now() + "-" + (++counter)
+    const { way2Quran, ...metadata } = this.metadata(this.source)
+    if (!this.owner) this.owner = (way2Quran ? "way2:" : "") + Date.now() + "-" + (++counter)
     this.error = this.ended = this.started = false
-    await api.control({ action: "play", owner: this.owner, url: this.source, ...this.metadata(this.source),
+    await api.control({ action: "play", owner: this.owner, url: this.source, ...metadata,
       volume: this.level, rate: this.rate, ...(this.deadline ? { sleepAt: this.deadline } : {}) })
   }
   detach() { this.handle?.remove(); this.handle = undefined }

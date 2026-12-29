@@ -1,15 +1,23 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { Headphones, Pause, Play, Square } from "lucide-react"
-import { listeningBridge, type ListeningState } from "@/lib/android-audio"
+import { useEffect, useRef, useState, type ReactNode } from "react"
+import { AudioLines, ChevronDown, Pause, Play, Radio, RotateCcw, RotateCw, X } from "lucide-react"
+import { listeningBridge, type AndroidAudio, type ListeningState } from "@/lib/android-audio"
+import { RecitationDock } from "./recitation-dock"
+import s from "./recitation.module.css"
 
-export function NowListening() {
+// Android can keep the session alive while the WebView is recreated during a call.
+export function useRecoveredSession(native: AndroidAudio | null, dedicatedPlayer: boolean) {
   const [track, setTrack] = useState<ListeningState>()
   useEffect(() => {
     const plugin = listeningBridge()
-    if (!plugin) return
-    const handle = plugin.addListener("state", setTrack)
+    if (!plugin || dedicatedPlayer) {
+      setTrack(undefined)
+      return
+    }
+    const handle = plugin.addListener("state", state => {
+      setTrack(state.owner && !state.ended && !native?.owns(state.owner) ? state : undefined)
+    })
     const refresh = () => { void plugin.control({ action: "status" }).catch(() => {}) }
     refresh()
     document.addEventListener("visibilitychange", refresh)
@@ -17,33 +25,85 @@ export function NowListening() {
       document.removeEventListener("visibilitychange", refresh)
       void handle.remove()
     }
-  }, [])
-  if (!track?.owner || track.ended) return null
-  const active = track.playing || track.loading
-  const command = (action: string) => {
-    void listeningBridge()?.control({ action, owner: track.owner }).catch(() => setTrack({ ...track, error: true }))
+  }, [native, dedicatedPlayer])
+  return dedicatedPlayer ? undefined : track
+}
+
+function clock(ms: number) {
+  const seconds = Math.floor(ms / 1000)
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0")
+}
+
+export function NowListening({ track, onError }: { track: ListeningState; onError: () => void }) {
+  const command = (action: string, position?: number) => {
+    void listeningBridge()?.control({ action, owner: track.owner, position }).catch(onError)
   }
+  const seekable = !track.live && track.duration > 0
+  const active = track.playing || track.loading
   return (
-    <section aria-label="المشغّل الحالي" dir="rtl"
-      className="relative mb-4 flex items-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-l from-[#143654] to-[#0b2139] p-3 text-white shadow-md dark:ring-1 dark:ring-white/15">
-      <img src="/testing/icon-192.png" className="size-11 shrink-0 rounded-xl" alt="" />
-      <div className="min-w-0 flex-1">
-        <div className="mb-1 flex items-center gap-1 text-xs font-semibold text-[#fada96]">
-          <Headphones size={14} />
-          {track.error ? "تعذّر التشغيل" : track.loading ? "جارٍ التحميل…" : track.playing ? track.live ? "بث مباشر" : "تستمع الآن" : "متوقف مؤقتًا"}
-        </div>
-        <p className="m-0 line-clamp-2 text-sm font-bold leading-6">{track.title}</p>
-        {!track.live && <p className="m-0 truncate text-xs text-white/80">{track.artist}</p>}
-      </div>
-      <button type="button" aria-label={active ? "إيقاف مؤقت" : "استئناف الصوت"} onClick={() => command(active ? "pause" : "resume")}
-        className="grid size-11 shrink-0 place-items-center rounded-full bg-[#fada96] text-[#102b45]">
-        {active ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}
-      </button>
-      <button type="button" aria-label="إيقاف وإغلاق المشغل" onClick={() => command("stop")}
-        className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10"><Square size={15} fill="currentColor" /></button>
-      {!track.live && track.duration > 0 && <div className="absolute inset-x-0 bottom-0 h-1 bg-white/15">
-        <div className="h-full bg-[#fada96]" style={{width: Math.min(100, track.position * 100 / track.duration) + "%"}} />
+    <CompactPlayer title={track.title || "طمأنينة"} artist={track.artist} live={track.live}
+      playing={active} engaged
+      status={track.error ? "تعذّر التشغيل" : track.loading ? "جارٍ التحميل…" : active ? track.live ? "بث مباشر" : "تستمع الآن" : "متوقف مؤقتًا"}
+      toggle={() => command(active ? "pause" : "resume")} close={() => command("stop")}
+      source={track.owner.startsWith("way2:") && <a href="https://way2quran.com/ar" target="_blank" rel="noopener noreferrer" className={s.credit}>Way2Quran</a>}
+      seek={seekable ? delta => command("seek", Math.max(0, Math.min(track.duration, track.position + delta))) : undefined}>
+      {seekable && <div className={s.timeline} dir="ltr">
+        <span>{clock(track.position)}</span>
+        <input type="range" aria-label="موضع التشغيل" min={0} max={track.duration} value={track.position}
+          onChange={e => command("seek", e.currentTarget.valueAsNumber)} />
+        <span>{clock(track.duration)}</span>
       </div>}
-    </section>
+    </CompactPlayer>
   )
+}
+
+type CompactProps = {
+  title: string
+  artist?: string
+  time?: string
+  status: string
+  live?: boolean
+  playing: boolean
+  engaged: boolean
+  toggle: () => void
+  close: () => void
+  seek?: (delta: number) => void
+  source?: ReactNode
+  children?: ReactNode
+}
+
+export function CompactPlayer({ title, artist, time = "", status, live, playing, engaged, toggle, close, seek, source, children }: CompactProps) {
+  const anchor = useRef<HTMLDivElement>(null)
+  const [mini, minimize] = useState(false)
+  const play = <button type="button" className={s.play} onClick={toggle}
+    aria-label={live ? playing ? "إيقاف الراديو" : "تشغيل الراديو" : playing ? "إيقاف مؤقت" : "استئناف الصوت"}>
+    {playing ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}
+  </button>
+  const controls = <div className={s.controls} dir="ltr">
+    {seek && <button type="button" aria-label="رجوع عشر ثوانٍ" onClick={() => seek(-10000)}><RotateCcw /><i>10</i></button>}
+    {play}
+    {seek && <button type="button" aria-label="تقديم عشر ثوانٍ" onClick={() => seek(10000)}><RotateCw /><i>10</i></button>}
+  </div>
+  return <>
+    <div ref={anchor} hidden={engaged && mini}>
+      <section aria-label="المشغّل الحالي" dir="rtl" className={s.dock + " " + s.compactPlayer}>
+        <div className={s.compactHeading}>
+          {live ? <Radio size={19} /> : <AudioLines size={19} />}
+          <span role="status">{status}</span>
+          {engaged && <>
+            <button type="button" onClick={() => minimize(true)} aria-label="تصغير المشغّل"><ChevronDown /></button>
+            <button type="button" onClick={close} aria-label="إيقاف وإغلاق المشغل"><X /></button>
+          </>}
+        </div>
+        <div className={s.compactBody}>
+          <div className={s.info}><b>{title}</b>{artist && <small>{artist}</small>}</div>
+          {controls}
+        </div>
+        {children}
+      </section>
+      {source && <div className={s.playerSource}>{source}</div>}
+    </div>
+    {engaged && <RecitationDock anchor={anchor} mini={mini} minimize={minimize} close={close}
+      title={title} artist={artist || status} time={time} radio={live} play={play} controls={controls} sourceLink={source} />}
+  </>
 }

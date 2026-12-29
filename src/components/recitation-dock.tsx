@@ -50,20 +50,21 @@ export function RecitationDock({
       const base = nav?.getBoundingClientRect()
       const floor = base?.height ? Math.max(10, innerHeight - base.top + 10) : 12
       setBottom(floor)
-      setVisible((anchor.current?.getBoundingClientRect().bottom ?? Infinity) < edge + 32)
+      const rect = anchor.current?.getBoundingClientRect()
+      setVisible(!!rect?.height && rect.bottom < edge + 32)
     }
     function resize() {
       sync()
       setPos(undefined)
     }
-    const observer = new ResizeObserver(resize)
-    if (nav) observer.observe(nav)
-    if (anchor.current) observer.observe(anchor.current)
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null
+    if (nav) observer?.observe(nav)
+    if (anchor.current) observer?.observe(anchor.current)
     sync()
     window.addEventListener("scroll", sync, true)
     window.addEventListener("resize", resize)
     return () => {
-      observer.disconnect()
+      observer?.disconnect()
       window.removeEventListener("scroll", sync, true)
       window.removeEventListener("resize", resize)
     }

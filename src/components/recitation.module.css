@@ -512,12 +512,12 @@
 }
 .dockSource .credit {
   pointer-events: auto;
-  background: #18212e;
-  color: #f7e6c6;
-  border: 1px solid #ffffff36;
-  border-radius: 20px;
-  padding: 3px 12px;
-  box-shadow: 0 1px 5px #0002;
+  color: #536779;
+  padding-inline: 12px;
+  backdrop-filter: blur(6px);
+}
+:global(.dark) .dockSource .credit {
+  color: #b0bbc7;
 }
 .dockFrame[data-mini="true"]:has(.dockSource) {
   width: min(290px, 94vw);
@@ -631,3 +631,98 @@
 .page .find input:focus-visible, .page .edition select:focus-visible {outline:none}
 .find .search:focus-within, .edition:focus-within {border-color:var(--gold);box-shadow:0 0 0 2px var(--cream)}
 .list[data-directory] article[data-fav=true] .symbol {background:var(--cream);color:var(--gold)}
+
+.dock.compactPlayer {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  background: radial-gradient(ellipse at 100% 0, #245578, transparent 78%), #102840;
+  box-shadow: 0 6px 18px #0c29451c;
+}
+:global(.dark) .dock.compactPlayer {
+  background: radial-gradient(ellipse at 100% 0, #574431, transparent 75%), #25201a;
+}
+.compactHeading, .compactBody, .radioFooter, .radioFooter label, .timeline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.compactHeading, .radioFooter, .timeline {
+  color: #ffe2a8;
+  font: 600 13px/1.6 var(--font-cairo), sans-serif;
+}
+.compactHeading span { margin-inline-end: auto }
+.compactHeading button { border-radius: 50%; min-width: 40px; min-height: 40px }
+.compactBody { flex-wrap: wrap }
+.compactBody .info { min-width: 108px; padding: 0; font-size: 21px }
+.compactBody .info b { white-space: normal; line-height: 1.45 }
+.compactBody .info small { font-size: 17px; white-space: normal }
+.compactBody .controls { margin-inline: auto; flex: none }
+.compactPlayer .controls button:not(.play) { width: 40px; height: 40px }
+.compactBody .play { width: 46px; height: 46px }
+.stations {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: #0002;
+}
+.stations button { background: transparent; font-weight: bold; font-size: 17px }
+.stations button[aria-pressed="true"] { background: #ffedc8; color: #142e45 }
+.radioFooter { flex-wrap: wrap; justify-content: space-between }
+.radioFooter label { margin-inline: auto }
+.radioFooter input, .timeline input { height: 26px; accent-color: #ffdda2; cursor: pointer }
+.radioFooter input { width: 110px; direction: ltr }
+.timeline { font-variant-numeric: tabular-nums }
+.timeline input { flex: 1; min-width: 0 }
+
+@media (min-width: 760px) {
+  .dock.compactPlayer:has(.stations) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    column-gap: 24px;
+    padding: 16px 22px;
+  }
+  .compactPlayer .compactHeading { grid-area: 1 / 1 }
+  .compactPlayer .compactBody { grid-area: 2 / 1 }
+  .compactPlayer .stations { grid-area: 1 / 2 }
+  .compactPlayer .radioFooter { grid-area: 2 / 2; justify-content: center }
+}
+
+.compactPlayer:has(.stations) { gap: 5px; padding: 9px 12px }
+.compactPlayer:has(.stations) .info { font-size: 18px }
+.compactPlayer:has(.stations) .play { width: 42px; height: 42px }
+.stations { padding: 2px }
+.stations button { min-height: 36px; font-size: 16px }
+.radioFooter label { margin: 0 }
+.radioFooter button, .quickTimer button {
+  font: 600 12px var(--font-cairo), sans-serif;
+  padding: 0 9px;
+  border-radius: 12px;
+}
+.radioFooter button[data-counting="true"], .quickTimer button[type="submit"] {
+  color: #132f4c;
+  background: #ffedc8;
+}
+.quickTimer, .compactPlayer:has(.stations) > :last-child:not(.radioFooter) { grid-column: 1 / -1 }
+.quickTimer {
+  display: grid;
+  gap: 6px;
+  padding-block: 6px;
+  border-top: 1px solid #ffffff25;
+}
+.quickTimer > div { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px }
+.quickTimer span { font-size: 15px }
+.quickTimer input {
+  width: 80px;
+  min-height: 38px;
+  background: #fff;
+  border-radius: 12px;
+  color: #132f4c;
+  font: 16px var(--font-cairo), sans-serif;
+  text-align: center;
+}

@@ -147,3 +147,101 @@ describe("MiniRadioPlayer reconnects live streams", () => {
         expect(screen.getByRole("button", { name: "تشغيل الراديو" })).toBeInTheDocument()
     })
 })
+
+describe("Android session recovery", () => {
+    afterEach(() => {
+        delete document.documentElement.dataset.pushEnv
+        vi.unstubAllGlobals()
+    })
+
+    function bridge() {
+        document.documentElement.dataset.pushEnv = "testing"
+        type State = import("@/lib/android-audio").ListeningState
+        const listeners = new Set<(state: State) => void>()
+        const control = vi.fn(async (_options: Record<string, unknown>) => {})
+        const addListener = (_event: string, cb: (state: State) => void) => {
+            listeners.add(cb)
+            return { remove: () => listeners.delete(cb) }
+        }
+        vi.stubGlobal("Capacitor", {getPlatform: () => "android", Plugins: {Listening: {control, addListener}}})
+        const report = (state: Partial<State>) => act(() => listeners.forEach(cb => cb({
+            owner: "way2:123", title: "سورة النبأ", artist: "عبد الرحمن مسعد",
+            playing: false, loading: false, ended: false, error: false,
+            duration: 80000, position: 3000, ...state,
+        })))
+        return { report, control }
+    }
+
+    it("reconnects after a call without starting another player and controls the same session", () => {
+        const { report, control } = bridge()
+        render(<RadioProvider><MiniRadioPlayer hideWhenIdle /></RadioProvider>)
+        fireEvent(document, new Event("visibilitychange"))
+        expect(control).toHaveBeenLastCalledWith({action: "status"})
+        report({})
+        expect(screen.getByText("متوقف مؤقتًا")).toBeVisible()
+        expect(screen.getByText("Way2Quran")).toBeVisible()
+        fireEvent.click(screen.getByLabelText("استئناف الصوت"))
+        expect(control).toHaveBeenLastCalledWith({action: "resume", owner: "way2:123"})
+        report({playing:true})
+        fireEvent.click(screen.getByLabelText("رجوع عشر ثوانٍ"))
+        expect(control).toHaveBeenLastCalledWith({action:"seek", owner:"way2:123", position:0})
+        fireEvent.click(screen.getByLabelText("تصغير المشغّل"))
+        fireEvent.click(screen.getByLabelText("إغلاق التلاوة"))
+        expect(control).toHaveBeenLastCalledWith({action:"stop", owner:"way2:123"})
+        report({owner:""})
+        expect(screen.queryByText("سورة النبأ")).toBeNull()
+    })
+
+    it("keeps the quick station controls for its own live session and suppresses duplicate controls", async () => {
+        const { report, control } = bridge()
+        render(<RadioProvider><MiniRadioPlayer /></RadioProvider>)
+        await startRadio()
+        const owner = String(control.mock.calls.find(([c]) => c.action === "play")![0].owner)
+        report({ owner, playing:true, live:true })
+        expect(screen.getByText("المنشاوي")).toBeVisible()
+        expect(screen.getAllByLabelText("المشغّل الحالي")).toHaveLength(1)
+        report({owner:"old-live", live:true, title:"إذاعة"})
+        expect(screen.queryByText("المنشاوي")).toBeNull()
+        expect(screen.queryByLabelText("موضع التشغيل")).toBeNull()
+        expect(screen.queryByText("Way2Quran")).toBeNull()
+    })
+
+})
+
+describe("quick radio sleep timer", () => {
+    beforeEach(() => {
+        vi.useFakeTimers()
+        vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined)
+        vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {})
+        vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {})
+    })
+    afterEach(() => { vi.useRealTimers() })
+
+    it("keeps a custom deadline across stations and cancels pending reconnects", async () => {
+        const audio = renderPlayer()
+        await startRadio()
+        fireEvent.click(screen.getByLabelText("مؤقت الإذاعة السريعة"))
+        fireEvent.change(screen.getByLabelText("مدة المؤقت بالدقائق"), { target: { value: "1" } })
+        fireEvent.click(screen.getByText("تأكيد"))
+        await act(async () => { await vi.advanceTimersByTimeAsync(59000) })
+        fireEvent.click(screen.getByText("المنشاوي"))
+        await act(async () => { await Promise.resolve() })
+        fireEvent.ended(audio)
+        await act(async () => { await vi.advanceTimersByTimeAsync(4000) })
+        expect(audio.play).toHaveBeenCalledTimes(2)
+        expect(screen.getByLabelText("تشغيل الراديو")).toBeVisible()
+        expect(screen.getByText("توقّف البث لانتهاء المؤقّت")).toBeVisible()
+    })
+
+    it("can cancel without pausing playback", async () => {
+        const audio = renderPlayer()
+        await startRadio()
+        fireEvent.click(screen.getByLabelText("مؤقت الإذاعة السريعة"))
+        fireEvent.click(screen.getByLabelText("5 دقيقة"))
+        expect(screen.getByText("5:00")).toBeVisible()
+        fireEvent.click(screen.getByLabelText("مؤقت الإذاعة السريعة"))
+        fireEvent.click(screen.getByText("إلغاء المؤقّت"))
+        await act(async () => { await vi.advanceTimersByTimeAsync(301000) })
+        expect(audio.pause).not.toHaveBeenCalled()
+    })
+})

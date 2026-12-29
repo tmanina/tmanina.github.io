@@ -2,7 +2,9 @@
 
 import { useListening } from "@/components/use-listening"
 import * as React from "react"
-import { Pause, Play, Radio, Volume2 } from "lucide-react"
+import { Timer, Volume2 } from "lucide-react"
+import { CompactPlayer, NowListening, useRecoveredSession } from "./now-listening"
+import s from "./recitation.module.css"
 import { useRadioContext } from "@/contexts/radio-context"
 import { FloatingToast } from "@/components/floating-toast"
 import { Today } from "@/components/today"
@@ -29,7 +31,7 @@ const RADIOS = [
     },
 ]
 
-export function MiniRadioPlayer({ hideWhenIdle = false }: { hideWhenIdle?: boolean }) {
+export function MiniRadioPlayer({ hideWhenIdle = false, dedicatedPlayer = false }: { hideWhenIdle?: boolean; dedicatedPlayer?: boolean }) {
     const [isPlaying, setIsPlaying] = React.useState(false)
     const [volume, setVolume] = React.useState(0.7)
     const [audioError, setAudioError] = React.useState(false)
@@ -133,12 +135,42 @@ export function MiniRadioPlayer({ hideWhenIdle = false }: { hideWhenIdle?: boole
         }, delay)
     }
 
+    const [timerOpen, setTimerOpen] = React.useState(false)
+    const [deadline, setDeadline] = React.useState(0)
+    const [remaining, setRemaining] = React.useState(0)
+    const setTimer = React.useCallback((minutes: number) => {
+        const until = minutes ? Date.now() + minutes * 60000 : 0
+        native?.setSleepDeadline(until)
+        setDeadline(until)
+        setRemaining(minutes * 60)
+        setTimerOpen(false)
+    }, [native])
+
+    React.useEffect(() => {
+        if (!deadline) return
+        const tick = () => {
+            const left = Math.ceil((deadline - Date.now()) / 1000)
+            if (left > 0) return setRemaining(left)
+            setTimer(0)
+            stopPlayback(true)
+            setToast({ message: "توقّف البث لانتهاء المؤقّت", variant: "info" })
+        }
+        const id = window.setInterval(tick, 1000)
+        document.addEventListener("visibilitychange", tick)
+        return () => {
+            window.clearInterval(id)
+            document.removeEventListener("visibilitychange", tick)
+        }
+    }, [deadline, setTimer, stopPlayback])
+    const countdown = remaining ? Math.floor(remaining / 60) + ":" + String(remaining % 60).padStart(2, "0") : ""
+
     // Sync with RadioContext: pause if another component starts playing a different radio
     React.useEffect(() => {
         if (activeRadioId !== null && activeRadioId !== currentRadio.id && activeIsPlaying) {
+            setTimer(0)
             if (wantsPlaybackRef.current) stopPlayback(false)
         }
-    }, [activeRadioId, activeIsPlaying, currentRadio.id, stopPlayback])
+    }, [activeRadioId, activeIsPlaying, currentRadio.id, stopPlayback, setTimer])
 
     const togglePlay = () => {
         if (!audioRef.current) return
@@ -231,7 +263,6 @@ export function MiniRadioPlayer({ hideWhenIdle = false }: { hideWhenIdle?: boole
                 key={radio.id}
                 type="button"
                 aria-pressed={currentRadioIndex === index}
-                className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold whitespace-nowrap max-[360px]:text-[0.68rem] ${currentRadioIndex === index ? 'bg-[var(--action)] text-white' : 'text-muted-foreground hover:text-foreground'}`}
                 onClick={() => selectRadio(index)}
             >
                 {radio.shortName}
@@ -365,15 +396,19 @@ export function MiniRadioPlayer({ hideWhenIdle = false }: { hideWhenIdle?: boole
         clearRecoveryTimers()
     }, [clearRecoveryTimers])
 
+    const recovered = useRecoveredSession(native, dedicatedPlayer)
+    const active = isPlaying || isBuffering
+    const engaged = active || audioError || activeRadioId === currentRadio.id
+    const close = () => {
+        setTimer(0)
+        stopPlayback(false)
+        setActiveRadio(null, false)
+        setAudioError(false)
+        if (native) native.src = ""
+    }
+
     return (
         <>
-            <style>{`
-                @keyframes wave {
-                    0%, 100% { height: 30%; }
-                    50% { height: 85%; }
-                }
-            `}</style>
-
             {!native && <audio
                 ref={browserRef}
                 onError={handleAudioError}
@@ -386,66 +421,48 @@ export function MiniRadioPlayer({ hideWhenIdle = false }: { hideWhenIdle?: boole
                 preload="metadata"
             />}
 
-            <div className={`${hideWhenIdle && !isPlaying && !isBuffering && !audioError ? "hidden" : "flex"} mini-radio mb-4 flex-wrap items-center gap-2.5 rounded-2xl border border-border bg-card p-3 md:gap-3 lg:px-4`}>
-                <div className="flex w-full gap-1 rounded-xl bg-background p-1 [direction:ltr] md:order-2 md:w-auto">
-                    {renderRadioButtons()}
-                </div>
-                <Radio className="hidden size-6 text-[hsl(var(--primary))] md:block" aria-hidden="true" />
-                <div className="min-w-0 flex-1">
-                    <h4 className="text-sm font-bold lg:text-base">{currentRadio.name}</h4>
-                    <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <span className={`size-1.5 rounded-full ${audioError ? 'bg-red-500' : isBuffering || isPlaying ? 'bg-[hsl(var(--primary))] animate-pulse' : 'bg-current'}`} />
-                        {audioError
-                            ? 'تعذر الاتصال - اضغط لإعادة المحاولة'
-                            : isBuffering
-                                ? 'جاري التحميل...'
-                                : isPlaying
-                                    ? 'يتم البث الآن'
-                                    : 'اضغط للتشغيل'
-                        }
+            {recovered ? (
+                <NowListening key={recovered.owner} track={recovered} onError={() => setToast({ message: "تعذّر التحكم في الصوت", variant: "warning" })} />
+            ) : !dedicatedPlayer && (!hideWhenIdle || engaged) && (
+                <CompactPlayer title={currentRadio.name} live engaged={engaged} playing={active} time={countdown}
+                    status={audioError ? "تعذّر الاتصال، حاول مجددًا" : isBuffering ? "جارٍ الاتصال…" : isPlaying ? "بث مباشر" : engaged ? "متوقف مؤقتًا" : "إذاعات طمأنينة"}
+                    toggle={togglePlay} close={close}>
+                    <div className={s.stations}>{renderRadioButtons()}</div>
+                    <div className={s.radioFooter}>
+                        <button type="button" aria-label="مؤقت الإذاعة السريعة" aria-expanded={timerOpen}
+                            onClick={() => setTimerOpen(!timerOpen)} data-counting={!!countdown}>
+                            <Timer size={16} /><bdi>{countdown || "المؤقّت"}</bdi>
+                        </button>
+                        <label>
+                            <Volume2 size={16} aria-hidden="true" />
+                            <input type="range" min="0" max="1" step="0.05" value={volume}
+                                onChange={e => setVolume(e.currentTarget.valueAsNumber)} aria-label="مستوى الصوت" />
+                        </label>
                     </div>
-                </div>
-                {/* Compact pages already show today's date in the header. */}
-                {!hideWhenIdle && (
-                    <Today className="order-6 w-full border-t border-border pt-2.5 text-[hsl(var(--primary))] lg:order-1 lg:w-auto lg:max-w-64 lg:border-s lg:border-t-0 lg:ps-3 lg:pt-0" />
-                )}
-                <div className="order-3 hidden items-center gap-2 text-muted-foreground md:flex">
-                    <Volume2 size={17} aria-hidden="true" />
-                    <input
-                        type="range"
-                        className="w-[70px] cursor-pointer accent-[var(--action)]"
-                        min="0"
-                        max="1"
-                        step="0.05"
-                        value={volume}
-                        onChange={(e) => setVolume(parseFloat(e.target.value))}
-                        title="مستوى الصوت"
-                    />
-                </div>
-                <div className="order-4 hidden h-7 items-center gap-1 md:flex" aria-hidden="true">
-                    {[30, 65, 90, 55, 30].map((height, i) => (
-                        <span
-                            key={i}
-                            className="w-0.5 rounded-full bg-[hsl(var(--primary))]"
-                            style={{
-                                height: height + '%',
-                                animation: isPlaying ? `wave 1.2s ease-in-out ${i * 0.2}s infinite` : 'none',
-                            }}
-                        />
-                    ))}
-                </div>
-                <button
-                    className="order-5 flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--ink)] text-white shadow-md shadow-[hsl(var(--primary)/0.16)] hover:bg-[var(--action)] dark:bg-[var(--action)]"
-                    onClick={togglePlay}
-                    type="button"
-                    title={isPlaying || isBuffering ? 'إيقاف' : 'تشغيل'}
-                    aria-label={isPlaying || isBuffering ? 'إيقاف الراديو' : 'تشغيل الراديو'}
-                >
-                    {isPlaying || isBuffering
-                        ? <Pause size={18} fill="currentColor" aria-hidden="true" />
-                        : <Play className="ml-0.5" size={18} fill="currentColor" aria-hidden="true" />}
-                </button>
-            </div>
+                    {timerOpen && (
+                        <form className={s.quickTimer} onSubmit={e => {
+                            e.preventDefault()
+                            const minutes = Number(new FormData(e.currentTarget).get("minutes"))
+                            if (Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440) setTimer(minutes)
+                        }}>
+                            <div>
+                                <span>إيقاف بعد</span>
+                                {[5, 15, 30, 60].map(n => (
+                                    <button type="button" key={n} aria-label={n + " دقيقة"} onClick={() => setTimer(n)}>{n}</button>
+                                ))}
+                                <span>دقيقة</span>
+                            </div>
+                            <div>
+                                <input name="minutes" type="number" inputMode="numeric" min={1} max={1440} required
+                                    placeholder="دقائق" aria-label="مدة المؤقت بالدقائق" />
+                                <button type="submit">تأكيد</button>
+                                {deadline > 0 && <button type="button" onClick={() => setTimer(0)}>إلغاء المؤقّت</button>}
+                            </div>
+                        </form>
+                    )}
+                    {!hideWhenIdle && <Today className="text-white/85" />}
+                </CompactPlayer>
+            )}
 
             <FloatingToast
                 message={toast?.message || ''}

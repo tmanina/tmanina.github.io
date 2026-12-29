@@ -139,6 +139,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
     metadata: () => ({
       title,
       artist,
+      way2Quran: !lesson && !!selectedReciter?.creditUrl,
     }),
     playing: () => {
       setActiveRadio(-2, true)
