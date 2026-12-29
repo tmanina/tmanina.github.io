@@ -116,26 +116,35 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  width: min(92%, 680px);
-  height: 48px;
-  padding: 3px 0 7px;
+  width: min(91%, 680px, max(500px, 61dvh));
+  padding-bottom: min(2.1%, 16px);
 }
 .folioBadge {
   position: relative;
-  width: 116px;
-  height: 36px;
+  /* The painted ornament spans 109 of the 116 viewBox units. */
+  width: 23.9%;
+  aspect-ratio: 116 / 36;
+  container-type: inline-size;
+}
+.folioBadge svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .folioBadge b {
   position: absolute;
   inset-block: 0;
-  left: 1px;
-  width: 70px;
-  font: 400 19px/36px var(--type-amiri), serif;
+  left: 3%;
+  width: 60%;
+  display: grid;
+  place-items: center;
+  font: 400 16.4cqw/1 var(--type-amiri), serif;
+  transform: scaleX(.8);
   font-synthesis: none;
 }
 .folio[data-even="true"] { justify-content: flex-end }
 .folio[data-even="true"] svg { transform: scaleX(-1) }
-.folio[data-even="true"] b { left: auto; right: 1px }
+.folio[data-even="true"] b { left: auto; right: 3% }
 .back {
   position: absolute;
   top: env(safe-area-inset-top);
