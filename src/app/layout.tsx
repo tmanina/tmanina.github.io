@@ -1,3 +1,4 @@
+import { ContentShare } from "@/components/content-share"
 import type { Metadata } from "next"
 import "./globals.css"
 import { fontScript } from "@/lib/appearance"
@@ -149,6 +150,7 @@ export default function RootLayout({
               });
             `}
           </Script>
+          <ContentShare />
         </ThemeProvider>
       </body>
     </html>

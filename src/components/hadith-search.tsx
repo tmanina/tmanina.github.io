@@ -1,5 +1,6 @@
 "use client"
 
+import { openShare } from "@/lib/share-card"
 import { BookOpenText, Search, X } from "lucide-react"
 import React, { useState, useCallback } from "react"
 
@@ -287,7 +288,14 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
               )}
               {expanded !== idx && <div className="result-preview">{item.hadith}</div>}
               {expanded === idx && (
-                <div className="result-hadith">{item.hadith}</div>
+                <div className="result-hadith">{item.hadith}
+                  <button type="button" className="block min-h-11 font-bold" onKeyDown={e => e.stopPropagation()}
+                    onClick={event => {
+                      event.stopPropagation()
+                      openShare({ title: "الموسوعة الحديثية", text: item.hadith,
+                        source: [item.rawi, item.mohdith, item.source, item.ref, item.grade, "الدرر السنية"].filter(Boolean).join(" · ") })
+                    }}>مشاركة الحديث</button>
+                </div>
               )}
             </div>
           ))}

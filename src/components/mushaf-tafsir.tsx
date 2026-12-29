@@ -1,5 +1,7 @@
 "use client"
 
+import { openShare } from "@/lib/share-card"
+import { Share2 } from "lucide-react"
 import { useBackStep } from "./use-back-step"
 
 import React, { useState, useEffect, useCallback, useRef } from "react"
@@ -636,7 +638,17 @@ export function MushafWithTafsir({ onBack, initialVerse }: { onBack: () => void;
                             const entry = entries.find(e => e.verse_key === verse.verse_key)
                             if (!entry) return <div className="tafsir-loading">لا يوجد تفسير لهذه الآية</div>
                             return (
-                              <div dangerouslySetInnerHTML={{ __html: cleanHtml(entry.text) }} />
+                              <>
+                                <div dangerouslySetInnerHTML={{ __html: cleanHtml(entry.text) }} />
+                                <button type="button" className="inline-flex min-h-11 items-center gap-2 font-bold" onClick={event => {
+                                  const text = (event.currentTarget.previousElementSibling as HTMLElement)?.innerText
+                                  if (text) openShare({
+                                    title: "سورة " + surahInfo.name_arabic + " · الآية " + verse.verse_number,
+                                    quote: verse.text_imlaei || verse.text_uthmani, text,
+                                    source: TAFSIR_SOURCES.find(src => src.id === rId)?.name,
+                                  })
+                                }}><Share2 size={18} /> مشاركة الآية والتفسير</button>
+                              </>
                             )
                           })()
                         )}

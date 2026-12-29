@@ -1,5 +1,7 @@
 "use client"
 
+import { openShare } from "@/lib/share-card"
+
 import { dhikrFeedback } from "@/lib/dhikr-feedback"
 import * as React from "react"
 import { type AdhkarConfig, type RemainingMap } from "./types"
@@ -11,7 +13,7 @@ import {
     Check,
     Copy,
     Heart,
-    ImageDown,
+    Share2,
     Loader2,
     Pause,
     Play,
@@ -21,10 +23,9 @@ import {
     Volume2,
 } from "lucide-react"
 import { landscape } from "./landscape"
-import { shareDhikr } from "./share-dhikr"
 import { FloatingAudioPlayer } from "./floating-audio-player"
 import { adhkarAudio, type AdhkarAudioState } from "@/lib/adhkar-audio"
-import { getCategoryAudioPlaylist, getHisnTopics, getRecordingTitle } from "./registry"
+import { getCategoryAudioPlaylist, getHisnTopics } from "./registry"
 import { useRadioContext } from "@/contexts/radio-context"
 
 interface AdhkarDisplayProps {
@@ -131,7 +132,7 @@ export function AdhkarDisplay({ config, prefix, onBack }: AdhkarDisplayProps) {
         setActiveRadio(null, false)
         adhkarAudio.playPlaylist({
             id: playlistId,
-            title: topic || getRecordingTitle(config),
+            title: topic || config.title,
             urls: categoryPlaylist,
             onError: (msg) => dispatchAdhkarToast(msg, "error"),
         })
@@ -156,18 +157,11 @@ export function AdhkarDisplay({ config, prefix, onBack }: AdhkarDisplayProps) {
         config.icon === "moon-star" ||
         config.icon === "shield"
     const { shapes } = landscape(night)
-    const handleShareImage = async (item: AdhkarConfig["data"][number]) => {
-        try {
-            const result = await shareDhikr(config.title, item, night, prefix)
-            if (result === "unavailable") throw new Error("Image unavailable")
-            dispatchAdhkarToast(
-                result === "shared" ? "تم فتح نافذة المشاركة." : "تم حفظ صورة الذكر.",
-                "success"
-            )
-        } catch {
-            dispatchAdhkarToast("تعذّرت مشاركة الذكر كصورة.", "error")
-        }
-    }
+    const handleShareImage = (item: AdhkarConfig["data"][number]) => openShare({
+        title: config.title,
+        text: item.zekr,
+        source: [item.bless, "عدد التكرارات · " + item.repeat.toLocaleString("ar-EG")].filter(Boolean).join("\n"),
+    })
 
     const completed = config.data.filter((_, i) => remaining[`${prefix}-${i}`] === 0).length
     const ar = (n: number) => n.toLocaleString("ar-EG")
@@ -234,7 +228,7 @@ export function AdhkarDisplay({ config, prefix, onBack }: AdhkarDisplayProps) {
                                 <Play size={16} className="fill-current" />
                             )}
                             <span>
-                                {isFullCatActive && audioState.isPlaying ? "إيقاف مؤقت" : topic ? "استماع للباب" : getRecordingTitle(config) !== config.title ? "سماع الصباح والمساء" : "استماع للكل"}
+                                {isFullCatActive && audioState.isPlaying ? "إيقاف مؤقت" : topic ? "استماع للباب" : config.id === "morning" || config.id === "evening" ? `سماع ${config.title}` : "استماع للكل"}
                             </span>
                         </button>
                     )}
@@ -347,8 +341,8 @@ export function AdhkarDisplay({ config, prefix, onBack }: AdhkarDisplayProps) {
                                         className={`${tool} aria-pressed:text-rose-600 dark:aria-pressed:text-rose-400`} onClick={() => toggleFavorite(key)}>
                                         <Heart size={21} fill={favorite ? "currentColor" : "none"} />
                                     </button>
-                                    <button type="button" className={tool} title="حفظ أو مشاركة صورة" aria-label="حفظ أو مشاركة صورة"
-                                        onClick={() => handleShareImage(dhikr)}><ImageDown size={22} /></button>
+                                    <button type="button" className={tool} title="مشاركة الذكر" aria-label="مشاركة الذكر"
+                                        onClick={() => handleShareImage(dhikr)}><Share2 size={22} /></button>
                                     <button type="button" className={tool} title="نسخ الذكر" aria-label="نسخ الذكر"
                                         onClick={() => copyDhikr(dhikr.zekr)}><Copy size={20} /></button>
                                 </div>

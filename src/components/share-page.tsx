@@ -1,9 +1,10 @@
 "use client"
 
+import { openShare } from "@/lib/share-card"
+
 import * as React from "react"
 import { FloatingToast } from "@/components/floating-toast"
 import type { ToastVariant } from "@/components/floating-toast"
-import { shareTextAsImage } from "@/lib/share-image"
 
 const sharePresets = [
     {
@@ -34,7 +35,6 @@ export function SharePage() {
     const [toastVariant, setToastVariant] = React.useState<ToastVariant>("success")
     const [toastVisible, setToastVisible] = React.useState(false)
     const [selectedPresetId, setSelectedPresetId] = React.useState(sharePresets[0].id)
-    const [isCreatingImage, setIsCreatingImage] = React.useState(false)
     const shareUrl = "https://tmanina.github.io"
     const shareText = "تطبيق طمأنينة - رفيقك في رحلة التقرب إلى الله"
     const selectedPreset = sharePresets.find((preset) => preset.id === selectedPresetId) || sharePresets[0]
@@ -55,22 +55,7 @@ export function SharePage() {
         window.open(url, "_blank")
     }
 
-    const handleShareImage = async () => {
-        try {
-            setIsCreatingImage(true)
-            const result = await shareTextAsImage({
-                title: selectedPreset.title,
-                text: selectedPreset.text,
-                source: selectedPreset.source,
-                filename: `${selectedPreset.id}.png`,
-            })
-            showToast(result === "shared" ? "تم فتح نافذة المشاركة." : "تم حفظ الصورة.", "success")
-        } catch {
-            showToast("تعذّر إنشاء الصورة الآن.", "error")
-        } finally {
-            setIsCreatingImage(false)
-        }
-    }
+    const handleShareImage = () => openShare(selectedPreset)
 
     const handleFacebookShare = () => {
         const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`
@@ -122,11 +107,10 @@ export function SharePage() {
                                 <button
                                     type="button"
                                     onClick={handleShareImage}
-                                    disabled={isCreatingImage}
                                     className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full border-0 bg-[var(--action)] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-70"
                                 >
-                                    <i className={`fas ${isCreatingImage ? "fa-spinner fa-spin" : "fa-image"}`} />
-                                    <span>{isCreatingImage ? "جاري إنشاء الصورة..." : "إنشاء ومشاركة الصورة"}</span>
+                                    <i className="fas fa-image" />
+                                    <span>إنشاء ومشاركة الصورة</span>
                                 </button>
                             </div>
 

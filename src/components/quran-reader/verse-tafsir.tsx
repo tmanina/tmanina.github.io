@@ -1,5 +1,7 @@
 "use client"
 
+import { openShare } from "@/lib/share-card"
+
 import { useEffect, useRef, useState } from "react"
 import { BookOpen, BookOpenText, ChevronLeft, ChevronRight, Copy, Heart, Maximize2, Minimize2, Share2, Type, X } from "lucide-react"
 import { SURAH_INDEX } from "./mushaf-index"
@@ -30,7 +32,6 @@ type Props = {
   favorite: boolean
   toggle: (text: string) => void
   copy: (text: string) => void
-  error: (message: string) => void
 }
 
 async function explanation(key: string, id: number, signal: AbortSignal) {
@@ -57,7 +58,7 @@ async function explanation(key: string, id: number, signal: AbortSignal) {
   return doc.body.textContent?.trim() || ""
 }
 
-export function VerseTafsir({ night, verse, move, close, openChapter, read, load, favorite, toggle, copy, error }: Props) {
+export function VerseTafsir({ night, verse, move, close, openChapter, read, load, favorite, toggle, copy }: Props) {
   const [source, setSource] = useState(preferredSource)
   const [expanded, setExpanded] = useState(false)
   const [size, setSize] = useState(0)
@@ -92,10 +93,12 @@ export function VerseTafsir({ night, verse, move, close, openChapter, read, load
     return () => controller.abort()
   }, [key, source, verse, retry])
 
-  async function share() {
-    if (!navigator.share) return copy(content)
-    try { await navigator.share({ title: reference, text: content }) }
-    catch (e) { if ((e as Error).name !== "AbortError") error("تعذّرت المشاركة، يمكنك نسخ النص") }
+  function share() {
+    if (!current || !text) return
+    openShare({
+      title: reference, quote: current.text, text, source: source[2], copyText: content,
+      printed: current.glyphs ? { glyphs: current.glyphs, family: current.family } : undefined,
+    })
   }
   const failed = (passage?.key === verse && !current) || (result?.key === key && !text)
   return (
@@ -135,7 +138,7 @@ export function VerseTafsir({ night, verse, move, close, openChapter, read, load
             <strong>{source[2]}</strong>
             <button aria-label="تفضيل الآية" aria-pressed={favorite} disabled={!current} onClick={() => current && toggle(current.text)}><Heart fill={favorite ? "currentColor" : "none"} /></button>
             <button aria-label="نسخ الآية والتفسير" disabled={!content} onClick={() => copy(content)}><Copy /></button>
-            <button aria-label={typeof navigator.share === "function" ? "مشاركة الآية والتفسير" : "نسخ للمشاركة"} disabled={!content} onClick={share}><Share2 /></button>
+            <button aria-label="مشاركة الآية والتفسير" disabled={!content} onClick={share}><Share2 /></button>
           </div>
           {failed ? <div role="status">{text === "" ? "لا يتوفر نص لهذا التفسير." : "تعذّر التحميل. تحقّق من الاتصال."}
             <button onClick={() => setRetry(n => n + 1)}>إعادة المحاولة</button></div>

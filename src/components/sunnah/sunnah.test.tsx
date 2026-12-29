@@ -142,21 +142,16 @@ describe("SunnahPage", () => {
         expect(copied).toContain(item.source)
     })
 
-    it("falls back to clipboard when navigator.share is unavailable", async () => {
-        const writeText = vi.fn().mockResolvedValue(undefined)
-        Object.assign(navigator, { clipboard: { writeText } })
-        if (typeof navigator.share === "function") {
-            vi.spyOn(navigator, "share").mockRejectedValue(new Error("cancelled"))
-        }
-
+    it("offers the card and full text before copying or sharing", () => {
+        const receive = vi.fn()
+        window.addEventListener("tmanina:content-share", receive, { once: true })
         render(<SunnahPage />)
         const item = sunnahItems.find((entry) => entry.id === "sunnah-daily-salam")!
-        await act(async () => {
-            fireEvent.click(within(cardById(item.id)).getByTestId("sunnah-share-btn"))
+        fireEvent.click(within(cardById(item.id)).getByTestId("sunnah-share-btn"))
+        expect(receive).toHaveBeenCalledOnce()
+        expect(receive.mock.calls[0][0].detail).toMatchObject({
+            title: item.title, text: item.hadith, source: item.source, copyText: expect.stringContaining(item.title),
         })
-
-        await vi.waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
-        expect(writeText.mock.calls[0][0]).toContain(item.title)
     })
 
     it("calls onBack when the back button is pressed", () => {

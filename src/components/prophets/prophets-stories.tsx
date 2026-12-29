@@ -1,5 +1,7 @@
 "use client"
 
+import { openShare } from "@/lib/share-card"
+
 import { useBackStep } from "@/components/use-back-step"
 import * as React from "react"
 import { Button } from "@/components/ui/button"
@@ -99,24 +101,9 @@ export function ProphetsStories({ onBack, player }: ProphetsStoriesProps) {
     }
   }
 
-  const handleShare = async (prophet: ProphetStory) => {
-    if (typeof navigator !== "undefined" && navigator.share) {
-      try {
-        await navigator.share({
-          title: `قصة ${prophet.name} - طمأنينة`,
-          text: `${prophet.name} (${prophet.title}):\n${prophet.brief}\nمن العبر: ${prophet.lessons[0] || ""}`,
-          url: window.location.href,
-        })
-      } catch {
-        // user cancelled or share failed
-      }
-    } else {
-      handleCopyText(
-        `${prophet.name} (${prophet.title})\n${prophet.brief}\nمن العبر: ${prophet.lessons.join("\n- ")}`,
-        "ملخص القصة والعِبر",
-      )
-    }
-  }
+  const handleShare = (prophet: ProphetStory) => openShare({
+    title: "قصة " + prophet.name, text: [prophet.title, prophet.brief, ...prophet.lessons].join("\n"),
+  })
 
   const navigateAdjacent = (direction: "next" | "prev") => {
     if (!selectedProphet) return

@@ -1,5 +1,7 @@
 "use client"
 
+import { openShare } from "@/lib/share-card"
+
 import { useBackStep } from "@/components/use-back-step"
 import * as React from "react"
 import { Layers, Bookmark, ChevronLeft, Heart, BookOpen, Search } from "lucide-react"
@@ -281,6 +283,10 @@ export function DorarHadithSearch() {
                   className="dorar-result-content"
                   dangerouslySetInnerHTML={{ __html: result.html }}
                 />
+                <button type="button" className="min-h-11 font-bold text-[var(--accent-ink)]" onClick={event => {
+                  const text = (event.currentTarget.previousElementSibling as HTMLElement)?.innerText
+                  if (text) openShare({ title: "الموسوعة الحديثية", text, source: "الدرر السنية" })
+                }}>مشاركة الحديث</button>
               </article>
             ))}
           </div>
@@ -733,7 +739,7 @@ export function HadithLibrary({ onBack, startWithTopics }: HadithLibraryProps) {
             )}
             <div className="space-y-3">
               {paged.map(item => (
-                <HadithCard key={hKey(item)} {...toolsFor(item)} last={hKey(item) === lastKey} onRead={() => openReader(item)} />
+                <HadithCard book={bookName} key={hKey(item)} {...toolsFor(item)} last={hKey(item) === lastKey} onRead={() => openReader(item)} />
               ))}
             </div>
 

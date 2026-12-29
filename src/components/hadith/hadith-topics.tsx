@@ -209,7 +209,7 @@ export function HadithTopics({ onBack, favs, copied, onFavorite, onCopy }: Props
           <>
             <h2 className="text-xl font-bold leading-9 [overflow-wrap:anywhere]">{title} · {ar(results.total)}</h2>
             {results.rows.map((row, i) => (
-              <HadithCard key={row.item.hadithNumber} {...tools(row)} last={last === row.item.hadithNumber}
+              <HadithCard book={title || "الموسوعة"} key={row.item.hadithNumber} {...tools(row)} last={last === row.item.hadithNumber}
                 onRead={() => { request.current?.abort(); setPending(false); setRetry(null); listPosition.current = window.scrollY; read(i) }} />
             ))}
             {!results.rows.length && <p className="py-8 text-center">لا توجد أحاديث لعرضها هنا.</p>}

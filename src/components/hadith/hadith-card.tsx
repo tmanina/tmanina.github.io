@@ -1,4 +1,5 @@
-import { ArrowRight, Bookmark, BookOpen, Check, ChevronLeft, ChevronRight, Copy, Globe, Heart } from "lucide-react"
+import { openShare } from "@/lib/share-card"
+import { Share2, ArrowRight, Bookmark, BookOpen, Check, ChevronLeft, ChevronRight, Copy, Globe, Heart } from "lucide-react"
 import {
   gradeAr, gradeBadgeCls, isApiHadithTextEntry,
   type HadithItem, type ReviewedSharhEntry, type SharhEntry,
@@ -59,9 +60,12 @@ const paper = "rounded-2xl border border-[var(--edge)] bg-[hsl(var(--card))] sha
 const chip = "inline-flex items-center gap-1 rounded-full bg-[var(--sand)] px-2.5 py-1 text-sm font-bold text-[var(--accent-ink)]"
 const nav = "inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[var(--edge)] bg-[var(--sand)] px-1 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-50 sm:text-base"
 
-function Tools({ favorite, copied, onFavorite, onCopy }: Pick<CardProps, "favorite" | "copied" | "onFavorite" | "onCopy">) {
+function Tools({ item, book, favorite, copied, onFavorite, onCopy }: Pick<CardProps, "favorite" | "copied" | "onFavorite" | "onCopy" | "item"> & { book: string }) {
   return (
     <>
+      <button type="button" aria-label="مشاركة الحديث" className={tool} onClick={() => openShare({
+        title: book, text: item.ar?.text || item.en?.text || "", source: "حديث " + item.hadithNumber,
+      })}><Share2 size={18} /></button>
       <button type="button" onClick={onFavorite} aria-pressed={favorite} aria-label="المفضلة" className={`${tool} aria-pressed:text-rose-600 dark:aria-pressed:text-rose-400`}>
         <Heart size={20} fill={favorite ? "currentColor" : "none"} />
       </button>
@@ -79,7 +83,7 @@ function Grades({ item }: { item: HadithItem }) {
   ))
 }
 
-export function HadithCard({ item, entry, last, onRead, ...actions }: CardProps & { last: boolean; onRead: () => void }) {
+export function HadithCard({ book, item, entry, last, onRead, ...actions }: CardProps & { book: string; last: boolean; onRead: () => void }) {
   const hasExplanation = entry && !("match" in entry && isApiHadithTextEntry(entry))
   return (
     <article className={`${paper} relative flex items-start gap-2 py-3 pe-1 ps-3 transition hover:shadow-md sm:gap-4 sm:p-5 ${last ? "ring-2 ring-[#d4a646]/75" : ""}`}>
@@ -99,7 +103,7 @@ export function HadithCard({ item, entry, last, onRead, ...actions }: CardProps 
           </div>
         ) : null}
       </div>
-      <div className="relative flex flex-col text-[var(--accent-ink)]"><Tools {...actions} /></div>
+      <div className="relative flex flex-col text-[var(--accent-ink)]"><Tools item={item} book={book} {...actions} /></div>
     </article>
   )
 }
@@ -123,7 +127,7 @@ export function HadithReader({ item, entry, book, position, total, translated, t
     <div className="space-y-4 [overflow-wrap:anywhere]">
       <div className="flex items-center justify-between gap-2 text-[var(--accent-ink)]">
         <button type="button" className="flex min-h-11 items-center gap-2 font-bold" onClick={onBack}><ArrowRight size={20} />قائمة الأحاديث</button>
-        <div className="flex"><Tools {...actions} /></div>
+        <div className="flex"><Tools item={item} book={book} {...actions} /></div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-lg font-extrabold">{book} · حديث {item.hadithNumber}</h2>

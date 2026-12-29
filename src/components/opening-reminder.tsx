@@ -1,5 +1,7 @@
 "use client"
 
+import { openShare } from "@/lib/share-card"
+
 import React from "react"
 import { BookOpen, ChevronDown, Copy, EyeOff, RefreshCw, Share2, X } from "lucide-react"
 import cards from "./opening-cards.json"
@@ -141,10 +143,7 @@ export function OpeningReminder({ home, blocked }: { home: boolean; blocked: boo
   const content = card.text + "\n" + ref + "\nطمأنينة"
   async function send(share: boolean) {
     try {
-      if (share && navigator.share) {
-        await navigator.share({ text: content })
-        return
-      }
+      if (share && card) return openShare({ title: verse ? "آية اليوم" : "حديث اليوم", text: card.text, source: ref, copyText: content })
       await navigator.clipboard.writeText(content)
       setNotice("تم نسخ النص مع المصدر")
     } catch (e) {

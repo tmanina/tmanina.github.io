@@ -36,7 +36,6 @@ import {
   EXTRA_HISN_CATEGORIES,
   getAdhkarCategoryById,
   getCategoryAudioPlaylist,
-  getRecordingTitle,
   getHisnTopics,
   type AdhkarCategoryEntry,
 } from "./adhkar/registry"
@@ -219,7 +218,7 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
     setActiveRadio(null, false)
     adhkarAudio.playPlaylist({
       id: playbackId,
-      title: getRecordingTitle(entry.config),
+      title: entry.config.title,
       urls,
       onError: (msg) => setToast({ message: msg, variant: "error" }),
     })
@@ -313,7 +312,7 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
           <button
             type="button"
             onClick={(e) => handlePlayCategory(e, entry)}
-            title={isThisPlaying ? "إيقاف مؤقت" : `استماع إلى ${getRecordingTitle(entry.config)}`}
+            title={isThisPlaying ? "إيقاف مؤقت" : `استماع إلى ${entry.config.title}`}
             aria-label={isThisPlaying ? `إيقاف ${entry.config.title}` : `تشغيل ${entry.config.title} صوتياً`}
             className={`col-span-2 row-start-1 grid size-11 place-items-center rounded-full transition-all active:scale-95 ${
               isThisActive

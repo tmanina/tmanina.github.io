@@ -1,6 +1,8 @@
 "use client"
+
+import { openShare } from "@/lib/share-card"
 import { useBackStep } from "@/components/use-back-step"
-import { EditionHeader, EditionImage, EditionToast } from "../library-edition"
+import { EditionHeader } from "../library-edition"
 import ui from "../reading.module.css"
 import {
   Search,
@@ -222,7 +224,6 @@ export function AsmaaPage({ onBack }: { onBack: () => void }) {
 function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) {
   const [count, setCount] = React.useState(0)
   const [favs, setFavs] = React.useState<number[]>([])
-  const [notice, setNotice] = React.useState<"copied" | "failed" | null>(null)
 
   React.useEffect(() => {
     const counts = getCounts()
@@ -249,22 +250,9 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
 
   const shareText = `﷽\n${item.name} (${item.transliteration})\n${item.meaning}\n${item.verse || ""}\n\nمن أسماء الله الحسنى - تطبيق طمأنينة`
 
-  const handleShare = async () => {
-    if (typeof navigator !== "undefined" && navigator.share) {
-      try {
-        await navigator.share({ title: item.name, text: shareText })
-        return
-      } catch (error) {
-        if ((error as Error).name === "AbortError") return
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(shareText)
-      setNotice("copied")
-    } catch {
-      setNotice("failed")
-    }
-  }
+  const handleShare = () => openShare({
+    title: "أسماء الله الحسنى", quote: item.name, text: item.meaning, source: item.verse, copyText: shareText,
+  })
 
   const nameInsights = buildNameInsights(item)
 
@@ -284,7 +272,6 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
           >
             <Heart size={19} fill={isFav ? "currentColor" : "none"} />
           </button>
-          <EditionImage title="أسماء الله الحسنى" text={item.name} source={item.meaning} />
           <button className={s.heart} onClick={handleShare} aria-label="مشاركة">
             <Share2 size={18} />
           </button>
@@ -379,12 +366,6 @@ function AsmaaDetail({ item, onBack }: { item: AsmaaItem; onBack: () => void }) 
           </section>
         </aside>
       </div>
-      <EditionToast
-        message={notice === "failed" ? "تعذرت المشاركة والنسخ" : "تم نسخ النص، يمكنك لصقه الآن"}
-        variant={notice === "failed" ? "error" : "success"}
-        isVisible={notice !== null}
-        onClose={() => setNotice(null)}
-      />
     </div>
   )
 }

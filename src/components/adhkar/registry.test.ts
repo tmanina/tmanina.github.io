@@ -5,7 +5,6 @@ import {
   EXTRA_HISN_CATEGORIES,
   getAdhkarCategoryById,
   getHisnTopics,
-  getRecordingTitle,
   getCategoryAudioPlaylist,
 } from "./registry"
 import { computeNearestMiniSlot } from "./floating-audio-player"
@@ -67,9 +66,22 @@ describe("Adhkar Registry & Audio Mapping", () => {
     }
   })
 
-  it("labels the combined recording in both daily sections", () => {
-    for (const id of ["morning", "evening"]) {
-      expect(getRecordingTitle(getAdhkarCategoryById(id)!.config)).toBe("أذكار الصباح والمساء")
+  it("keeps separate Alafasy recordings and avoids generic clips on time-specific dhikr", () => {
+    for (const [id, suffix] of [["morning", "AlSba7"], ["evening", "AlMsa"]]) {
+      const config = getAdhkarCategoryById(id)!.config
+      const playlist = getCategoryAudioPlaylist(config)
+      expect(playlist).toHaveLength(1)
+      expect(new URL(playlist[0]).hostname).toBe("d1.islamhouse.com")
+      expect(playlist[0].endsWith("Azkar_" + suffix + ".mp3")).toBe(true)
+      const items = config.data.map(item => ({ ...item, plain: item.zekr.replace(/[ً-ٰٟـ]/g, "") }))
+      const variants = items.filter(item => /أصبح|أمسي|أمسى/.test(item.plain))
+      expect(variants).toHaveLength(6)
+      for (const item of variants) expect(item.audioUrl).toBeUndefined()
+      expect(items[0].audioUrl).toBeTruthy()
+      const formula = variants.find(item => item.plain.startsWith("اللهم بك"))!
+      expect(formula.plain).toContain(id === "morning" ? "وإليك النشور" : "وإليك المصير")
+      expect(variants.find(item => item.plain.includes("من نعمة"))?.bless)
+        .toContain(id === "morning" ? "شكر يومه" : "شكر ليلته")
     }
   })
 

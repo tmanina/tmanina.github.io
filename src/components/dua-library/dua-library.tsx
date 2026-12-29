@@ -1,5 +1,7 @@
 "use client"
 
+import { openShare } from "@/lib/share-card"
+
 import { useBackStep } from "@/components/use-back-step"
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -40,7 +42,7 @@ import { duaCategories, getDuaCategoryPlaylist } from "./dua-data"
 import type { DuaCategory } from "./types"
 import s from "../library-edition.module.css"
 import {normalizeArabic} from "../quran-reader/mushaf-index"
-import {EditionHeader,exportEditionImage} from "../library-edition"
+import {EditionHeader} from "../library-edition"
 
 const FAV_KEY = "dua-favorites"
 const ar = (n: number) => n.toLocaleString("ar-EG")
@@ -419,15 +421,7 @@ function DuaDetail({
     }
   }
 
-  const handleShareImage = async (text: string, source: string) => {
-    try {
-      const message = await exportEditionImage({title:category.title,text,source})
-      setToast({ message, variant:"success" })
-    } catch (error) {
-      if ((error as Error).name==="AbortError") return
-      setToast({ message: "تعذّرت مشاركة الدعاء كصورة.", variant: "error" })
-    }
-  }
+  const handleShareImage = (text: string, source: string) => openShare({ title: category.title, text, source })
 
   const handlePlaySingleDua = (itemId: string, idx: number, url: string) => {
     setActiveRadio(null, false)
@@ -587,8 +581,8 @@ function DuaDetail({
                     type="button"
                     onClick={() => handleShareImage(item.text, item.source)}
                     className="grid size-10 place-items-center rounded-full transition hover:bg-[var(--tint)] hover:text-[hsl(var(--primary))]"
-                    title="حفظ ومشاركة كصورة فاخرة"
-                    aria-label="مشاركة الدعاء كصورة فاخرة"
+                    title="مشاركة الدعاء"
+                    aria-label="مشاركة الدعاء"
                   >
                     <ImageDown className="size-5" />
                   </button>

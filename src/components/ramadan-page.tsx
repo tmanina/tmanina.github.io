@@ -1,5 +1,7 @@
 "use client"
 
+import { openShare } from "@/lib/share-card"
+
 import * as React from "react"
 import {
   ArrowRight,
@@ -347,6 +349,7 @@ export function RamadanPage({ onBack, onNavigate }: RamadanPageProps) {
                 className={`${accent} mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[hsl(var(--card))] px-4 text-[15px] font-bold`}>
                 <Copy size={16} aria-hidden="true" /> نسخ الدعاء
               </button>
+              <button className={`${accent} mx-2 min-h-11 px-3 font-bold`} type="button" onClick={() => openShare({ title: "أدعية رمضان", text: dua })}>مشاركة</button>
             </div>
           ))}
         </div>

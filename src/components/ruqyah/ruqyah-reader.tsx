@@ -1,5 +1,7 @@
 "use client"
 
+import { openShare } from "@/lib/share-card"
+
 import * as React from "react"
 import { EditionToast } from "../library-edition"
 import { type ToastVariant } from "@/components/floating-toast"
@@ -158,19 +160,9 @@ export function RuqyahReader() {
     }
   }
 
-  const shareItem = async (item: RuqyahItem) => {
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share({ title: item.title, text: buildShareText(item) })
-        showToast("تمت المشاركة بنجاح", "success")
-        return
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return
-        // في حال فشل المشاركة ن fallback إلى النسخ
-      }
-    }
-    await copyItem(item)
-  }
+  const shareItem = (item: RuqyahItem) => openShare({
+    title: item.title, text: item.text, source: item.source, copyText: buildShareText(item),
+  })
 
   const filterTabs: Array<{ id: CategoryFilter; label: string; badge: number }> = [
     { id: "all", label: "الكل", badge: RUQYAH_TOTAL_COUNT },

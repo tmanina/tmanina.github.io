@@ -1,5 +1,7 @@
 "use client"
 
+import { openShare } from "@/lib/share-card"
+
 import { useRouter, useSearchParams } from "next/navigation"
 
 import * as React from "react"
@@ -197,7 +199,7 @@ export function HadithBook({ onBack }: HadithBookProps) {
                                         >
                                             <i className="fas fa-copy"></i>
                                         </button>
-                                        <button className="text-gray-400 bg-transparent border-0 p-2 transition-colors duration-200 hover:text-amber-600 dark:hover:text-amber-400" title="مشاركة">
+                                        <button className="text-gray-400 bg-transparent border-0 p-2 transition-colors duration-200 hover:text-amber-600 dark:hover:text-amber-400" title="مشاركة" onClick={() => openShare({ title: "صحيح البخاري", text: hadith.text, source: "حديث " + hadith.hadith_number })}>
                                             <i className="fas fa-share-alt"></i>
                                         </button>
                                     </div>

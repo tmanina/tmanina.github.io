@@ -1,6 +1,8 @@
+import { png, sendCard } from "@/lib/share-card"
+import { isAndroidTest } from "@/lib/android-test"
 import { copyPng } from "@/lib/copy-image"
 import { drawSignature } from "@/lib/tmanina-emblem"
-import { drawIslamicDivider, downloadBlob, wrapCanvasText } from "@/lib/share-image"
+import { drawIslamicDivider, wrapCanvasText } from "@/lib/share-image"
 import { ar, books, source, type Edition, type Page } from "./books"
 
 export function reference(page: Page) {
@@ -75,22 +77,17 @@ async function renderPageImage(book: Edition, page: Page) {
   ctx.fillStyle = "#264761"
   ctx.font = `bold 32px ${sans}`
   drawSignature(ctx, 540, canvas.height - 95, 70, `طمأنينة   ·   المكتبة الشاملة   ·   الموضع ${ar(page.id)}`)
-  const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"))
-  if (!blob) throw new Error()
-  return blob
+  return canvas
 }
 
 export async function copyMatnImage(book: Edition, item: Page) {
-  return copyPng(() => renderPageImage(book, { ...item, notes: [] }))
+  return copyPng(async () => png(await renderPageImage(book, { ...item, notes: [] })))
 }
 
 export async function sharePageImage(book: Edition, page: Page) {
-  const blob = await renderPageImage(book, page)
-  const file = new File([blob], `tmanina-${book}-${page.id}.png`, { type: "image/png" })
-  if (navigator.share && navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title: books[book].title })
-    return "shared"
-  }
-  downloadBlob(blob, file.name)
-  return "downloaded"
+  const canvas = await renderPageImage(book, page)
+  const file = new File([await png(canvas)], `tmanina-${book}-${page.id}.png`, { type: "image/png" })
+  const supported = isAndroidTest() || (typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare({ files: [file] })))
+  await sendCard(canvas, file, true)
+  return supported ? "shared" : "downloaded"
 }

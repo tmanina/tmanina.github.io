@@ -1,5 +1,7 @@
 "use client"
 
+import { openShare } from "@/lib/share-card"
+
 import {
   Bookmark,
   Search,
@@ -123,26 +125,9 @@ export function SunnahPage({ onBack }: { onBack?: () => void }) {
     [showToast],
   )
 
-  const handleShare = React.useCallback(
-    async (item: SunnahItem) => {
-      const text = buildShareText(item)
-      if (typeof navigator !== "undefined" && navigator.share) {
-        try {
-          await navigator.share({ title: item.title, text })
-          return
-        } catch (error) {
-          if ((error as Error)?.name === "AbortError") return
-        }
-      }
-      try {
-        await navigator.clipboard.writeText(text)
-        showToast("تعذرت المشاركة، تم نسخ النص بدلاً منها")
-      } catch {
-        showToast("تعذرت المشاركة والنسخ", "error")
-      }
-    },
-    [showToast],
-  )
+  const handleShare = (item: SunnahItem) => openShare({
+    title: item.title, text: item.hadith, source: item.source, copyText: buildShareText(item),
+  })
 
   return (
     <div className={ed.edition} data-testid="sunnah-page">

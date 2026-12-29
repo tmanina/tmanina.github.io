@@ -1,5 +1,6 @@
 "use client"
 
+import { openShare } from "@/lib/share-card"
 import { useMushafWakeLock } from "./hooks/use-mushaf-wake-lock"
 import { useBackStep } from "@/components/use-back-step"
 import { useMushafTheme } from "@/components/use-appearance"
@@ -14,6 +15,7 @@ import {
   Copy,
   Heart,
   Images,
+  Share2,
   List,
   Moon,
   Search,
@@ -934,7 +936,7 @@ export default function TextMushaf({
             setFavorites(next)
             notify("تمت الإضافة إلى المفضلة")
           }}
-          copy={copyPlainText} error={message => notify(message, true)} />
+          copy={copyPlainText} />
       )}
 
       <FloatingToast
@@ -978,6 +980,19 @@ export default function TextMushaf({
             <button type="button" onClick={() => exportSelection("copy-image")}>
               <Images />
               <span>نسخ كصورة</span>
+            </button>
+            <button type="button" onClick={() => {
+              if (!data) return
+              const words = data.rows.flatMap(row => row.words).filter(w => selected.includes(w.verseKey))
+              const text = Array.from(getSelectedVerseTexts().values()).join("\n")
+              const [surah, ayah] = selected[0].split(":").map(Number)
+              openShare({
+                title: selected.length === 1 ? "سورة " + surahNames[surah] + " · الآية " + toArabicNumeral(ayah) : "القرآن الكريم · صفحة " + toArabicNumeral(page),
+                text: "", quote: text,
+                printed: data.family === "HafsPreview" ? undefined : { family: data.family, glyphs: words.map(w => w.code_v2).join(" ") },
+              })
+            }}>
+              <Share2 /><span>مشاركة</span>
             </button>
             <button
               type="button"

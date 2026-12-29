@@ -1,11 +1,9 @@
 "use client"
-import { drawSignature } from "@/lib/tmanina-emblem"
+
+import { openShare } from "@/lib/share-card"
 import { createPortal } from "react-dom"
-import { useState } from "react"
-import { Image as Picture, Sparkles, Loader2 } from "lucide-react"
+import { Share2, Sparkles } from "lucide-react"
 import { FloatingToast } from "@/components/floating-toast"
-import { isAndroidTest } from "@/lib/android-test"
-import { drawCornerFlourish, drawIslamicDivider, wrapCanvasText, downloadBlob } from "@/lib/share-image"
 import s from "./library-edition.module.css"
 
 // Keep reading notifications above the sticky header and animated media panels.
@@ -41,116 +39,10 @@ export function EditionHeader({
 }
 
 type ImageData = { title: string; text: string; source: string }
-export async function exportEditionImage({ title, text, source }: ImageData) {
-  const canvas = document.createElement("canvas")
-  const ctx = canvas.getContext("2d")
-  if (!ctx) throw Error()
-  const font =
-    "LibraryHafs, " +
-    getComputedStyle(document.body).getPropertyValue("--font-amiri").trim().replace(/^$/, "serif") +
-    ", serif"
-  await document.fonts.load("58px LibraryHafs", text)
-  const measure = (value: string, size: number) => {
-    ctx.font = size + "px " + font
-    return wrapCanvasText(ctx, value, 1140)
-  }
-  const mainSize = text.length < 95 ? 76 : text.length < 380 ? 60 : 48
-  const groups = [
-    { lines: measure(title, 53), size: 53, color: "#155345" },
-    { lines: measure(text, mainSize), size: mainSize, color: "#152820" },
-    { lines: measure(source, 44), size: 44, color: "#735523" },
-  ]
-  const content = groups.reduce((n, g) => n + g.lines.length * g.size * 1.85, 0)
-  canvas.width = 1440
-  canvas.height = Math.ceil(Math.max(1080, content + 505))
-  if (canvas.height > 8192) throw Error()
-  const h = canvas.height,
-    gold = "#b38d48"
-  ctx.fillStyle = "#fffaf0"
-  ctx.fillRect(0, 0, 1440, h)
-  ctx.strokeStyle = gold
-  ctx.lineWidth = 2
-  ctx.strokeRect(38, 38, 1364, h - 76)
-  for (const x of [1, -1] as const)
-    for (const y of [1, -1] as const)
-      drawCornerFlourish(ctx, x === 1 ? 51 : 1389, y === 1 ? 51 : h - 51, 102, x, y, gold)
-  ctx.direction = "rtl"
-  ctx.textBaseline = "middle"
-  ctx.textAlign = "center"
-  let y = (h - content - 290) / 2
-  for (const [i, g] of groups.entries()) {
-    ctx.font = g.size + "px " + font
-    ctx.fillStyle = g.color
-    for (const line of g.lines) {
-      ctx.fillText(line, 720, y + g.size * 0.925, 1160)
-      y += g.size * 1.85
-    }
-    if (i < 2) {
-      drawIslamicDivider(ctx, 720, y + 38, 460, gold)
-      y += 76
-    }
-  }
-  ctx.fillStyle = "#13537a"
-  ctx.font = "bold 54px sans-serif"
-  ctx.textAlign = "right"
-  drawSignature(ctx, 720, h - 141, 104)
-  if (isAndroidTest()) {
-    const native = window as unknown as {
-      Capacitor: { Plugins: { CalendarFiles: { write: (o: object) => Promise<void> } } }
-    }
-    await native.Capacitor.Plugins.CalendarFiles.write({
-      data: canvas.toDataURL("image/jpeg", 0.95).split(",")[1],
-      pdf: false,
-      share: true,
-      library: true,
-    })
-    return "تم فتح المشاركة"
-  }
-  const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(Error())), "image/png"),
-  )
-  const files = [new File([blob], "Tmanina.png", { type: blob.type })]
-  if (navigator.share && navigator.canShare?.({ files })) {
-    await navigator.share({ files, title })
-    return "تمت المشاركة"
-  }
-  downloadBlob(blob, "Tmanina.png")
-  return "تم حفظ الصورة"
-}
 export function EditionImage(props: ImageData) {
-  const [toast, setToast] = useState("")
-  const [busy, setBusy] = useState(false)
-  async function share() {
-    setBusy(true)
-    try {
-      setToast(await exportEditionImage(props))
-    } catch (e) {
-      if ((e as Error).name !== "AbortError") setToast("تعذّر إنشاء الصورة")
-    } finally {
-      setBusy(false)
-    }
-  }
   return (
-    <>
-      <button
-        type="button"
-        aria-label={"مشاركة كصورة · " + props.title}
-        disabled={busy}
-        className={s.heart}
-        onClick={() => void share()}
-      >
-        {busy ? <Loader2 className="animate-spin" size={19} /> : <Picture size={19} />}
-      </button>
-      {toast &&
-        createPortal(
-          <FloatingToast
-            variant={toast.startsWith("تعذّر") ? "error" : "success"}
-            message={toast}
-            isVisible
-            onClose={() => setToast("")}
-          />,
-          document.body,
-        )}
-    </>
+    <button type="button" aria-label={"مشاركة · " + props.title} className={s.heart} onClick={() => openShare(props)}>
+      <Share2 size={19} />
+    </button>
   )
 }

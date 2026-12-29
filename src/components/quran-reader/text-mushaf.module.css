@@ -475,7 +475,7 @@
 .verseStatus { justify-content: center; margin-bottom: 6px; color: var(--accent); font-size: 12px; font-weight: 700 }
 .selectionActions {
   display: grid;
-  grid-template-columns: repeat(4,minmax(0,1fr));
+  grid-template-columns: repeat(5,minmax(0,1fr));
   gap: 4px;
   padding-top: 8px;
   border-top: 1px solid var(--border);
@@ -497,6 +497,7 @@
   background: color-mix(in srgb, var(--tone) 11%, var(--panel));
 }
 .selectionActions button:first-child { --tone: #146957 }
+.selectionActions button:nth-child(4) { --tone: var(--accent) }
 .selectionActions button:nth-child(2) { --tone: #315e91 }
 .selectionActions button:nth-child(3) { --tone: #935a15 }
 .selectionActions button:last-child { --tone: #ac3856 }

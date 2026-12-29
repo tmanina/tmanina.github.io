@@ -1,3 +1,4 @@
+import { openShare } from "@/lib/share-card"
 import { useBackStep } from "@/components/use-back-step"
 import { useEffect, useRef, useState } from "react"
 import { Loader2, Copy, FileText, Heart, Image as Picture, Minus, Plus, Share2 } from "lucide-react"
@@ -61,8 +62,10 @@ export function Tools({ book, page, item, related = [], chooseHadith, size, resi
           if (await copyMatnImage(book, matn)) notify("تم نسخ صورة المتن.", "success")
           else notify("نسخ الصور غير متاح على هذا الجهاز.", "warning")
         } else if (await sharePageImage(book, page) === "downloaded") notify("تم تنزيل صورة الصفحة.")
-      } else if (mode === "text" && navigator.share) {
-        await navigator.share({ title: books[book].title, text: pageText(book, content) })
+      } else if (mode === "text") {
+        const text = pageText(book, content)
+        if (navigator.share) await navigator.share({ title: books[book].title, text })
+        else openShare({ title: books[book].title, text: text.split("\n").slice(1).join("\n"), copyText: text })
       } else {
         await navigator.clipboard.writeText(pageText(book, content))
         notify("نُسخ النص مع رابط المصدر.")
@@ -115,6 +118,12 @@ export function Tools({ book, page, item, related = [], chooseHadith, size, resi
             ) : chooseHadith && (
               <button onClick={() => { setOpen(false); chooseHadith() }}><Picture /> اختر حديثًا لنسخ صورته</button>
             )}
+            <button onClick={() => {
+              setOpen(false)
+              const content = item ?? page
+              openShare({ title: books[book].title, text: pageText(book, content).split("\n").slice(1).join("\n"),
+                copyText: pageText(book, content) })
+            }}><Picture /> معاينة ومشاركة</button>
             {!item && <button onClick={() => share("image")}><Picture /> مشاركة كصورة</button>}
             <button onClick={() => item?.explanation.length ? setTextOptions(true) : share("text")}><FileText /> مشاركة كنص</button>
           </>}

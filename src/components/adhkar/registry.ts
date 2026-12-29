@@ -15,6 +15,8 @@ import {
 } from "./day-night-adhkar-data"
 import { EXTRA_HISN_ADHKAR_CONFIGS } from "./hisn-extra-adhkar-data"
 
+// IslamHouse recordings by Mishary Alafasy, items 92368 and 327603.
+const DAILY_AUDIO = "https://d1.islamhouse.com/data/ar/ih_sounds/chain_01/Mishari_Raashid/Azkar_AlSba7_w_AlMsa/ar_1434_Azkar_"
 const HISN_AUDIO = (id: number) => `https://www.hisnmuslim.com/audio/ar/${id}.mp3`
 const QURAN_AFASY = (surah: number) =>
   `https://cdn.mp3quran.net/audio/mishary-alafasy/r1/${surah}.mp3`
@@ -23,9 +25,13 @@ const QURAN_AFASY = (surah: number) =>
  * Matches an existing dhikr text to its verified Hisn al-Muslim / MP3Quran audio URL
  * without mutating any religious text in the source data files.
  */
-function resolveDhikrAudioUrl(zekr: string, existing?: string): string | undefined {
+function resolveDhikrAudioUrl(category: string, zekr: string, existing?: string): string | undefined {
   if (existing) return existing
   const clean = zekr.replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+
+  // The generic Hisn files for these formulas are not period-specific.
+  // Do this before matching partial phrases such as the generic tahlil.
+  if ((category === "morning" || category === "evening") && /أصبح|أمسي|أمسى/.test(clean)) return undefined
 
   if (clean.includes("آية الكرسي") || clean.includes("الحي القيوم لا تأخذه سنة")) return HISN_AUDIO(75)
   if (clean.includes("آمن الرسول بما") || clean.includes("امن الرسول بما")) return HISN_AUDIO(101)
@@ -82,7 +88,7 @@ function enrichConfig(
 ): Omit<AdhkarCategoryEntry, "group"> {
   const data: AdhkarItem[] = base.data.map((item) => ({
     ...item,
-    audioUrl: resolveDhikrAudioUrl(item.zekr, item.audioUrl),
+    audioUrl: resolveDhikrAudioUrl(id, item.zekr, item.audioUrl),
   }))
 
   return {
@@ -111,11 +117,11 @@ export interface AdhkarCategoryEntry {
 export const DAY_NIGHT_CATEGORIES: AdhkarCategoryEntry[] = [
   { ...enrichConfig("morning", morningAdhkarConfig, {
     subtitle: "من الفجر حتى الشروق",
-    audioUrl: "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_028.mp3",
+    audioUrl: DAILY_AUDIO + "AlSba7.mp3",
   }), group: "day-night" },
   { ...enrichConfig("evening", eveningAdhkarConfig, {
     subtitle: "من العصر حتى الغروب",
-    audioUrl: "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_028.mp3",
+    audioUrl: DAILY_AUDIO + "AlMsa.mp3",
   }), group: "day-night" },
   { ...enrichConfig("sleep", sleepAdhkarConfig, {
     title: "أذكار النوم",
@@ -172,8 +178,4 @@ export function getCategoryAudioPlaylist(config: AdhkarConfig): string[] {
 export function getHisnTopics(config: AdhkarConfig): string[] {
   if (!EXTRA_HISN_CATEGORIES.some(entry => entry.id === config.id)) return []
   return Array.from(new Set(config.data.map(item => item.bless).filter(Boolean)))
-}
-
-export function getRecordingTitle(config: AdhkarConfig) {
-  return config.id === "morning" || config.id === "evening" ? "أذكار الصباح والمساء" : config.title
 }
