@@ -529,3 +529,104 @@
   min-height: 48px;
   font-weight: bold;
 }
+
+.titleRow, .find, .sectionTitle, .summary, .edition, .sheetBody header, .wave {
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.titleRow, .find, .sectionTitle { margin-bottom:12px }
+.titleRow h2 {font-size:26px}
+.titleRow > button:first-child {background:var(--tint)}
+.wave {margin-inline-start:auto;color:var(--gold)}
+.wave::before,.wave::after {content:""; width:22px;height:1px;background:currentColor}
+.find .search {margin:0;min-width:0;flex:1;border-radius:15px}
+.find input[type="search"] {background:transparent;border:none;box-shadow:none;padding:0;color:var(--ink);font-size:17px}
+.find > button, .sheetBody .apply, .choices button[aria-pressed="true"] {
+  background:linear-gradient(120deg,#e7c27a,#ffe5a9);
+  color:#271c0c;font-weight:bold;
+}
+.find > button {width:50px;height:50px}
+.sections, .choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.sections {border-bottom:1px solid var(--line)}
+.sections button {padding:6px 1px 10px;border-radius:0;border-bottom:3px solid transparent;font-weight:700;color:var(--muted)}
+.sections button[aria-pressed="true"] {color:var(--gold);border-color:currentColor}
+.summary,.sectionTitle {justify-content:space-between;color:var(--muted);font-size:16px}
+.sectionTitle h2 {color:var(--ink)}
+.summary {min-height:42px;flex-wrap:wrap;gap:4px;margin:3px 0}
+.summary button {background:var(--cream);color:var(--gold);padding:3px 10px;min-height:34px;max-width:100%}
+.summary svg,.edition svg {flex:none}
+.sections + .list {margin-top:14px}
+.profile {
+  text-align:center;
+  border:1px solid var(--line);border-radius:23px;
+  padding:14px 12px;margin-bottom:14px;
+  background:radial-gradient(ellipse at 0 10%,color-mix(in srgb,var(--gold) 13%, transparent),transparent 55%),var(--surface);
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+}
+.profile::before {
+  content:"";position:absolute;left:-38px;top:-24px;width:155px;height:190px;z-index:-1;opacity:.23;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cpath fill='none' stroke='%23c39648' d='M0 18H18V0L30 12 42 0V18H60L48 30 60 42H42V60L30 48 18 60V42H0L12 30Z'/%3E%3C/svg%3E");
+  mask-image:linear-gradient(110deg,black,transparent 85%);
+}
+.profile .copy {text-align:center}
+.profile h2 {font-size:clamp(20px,5.6vw,27px)}
+.profile .credit {display:inline-block;margin-top:6px}
+.edition {background:var(--surface);border:1px solid var(--gold);border-radius:14px;padding:0 12px;color:var(--gold);gap:6px}
+.edition span {padding-inline-end:10px;border-inline-end:1px solid var(--line)}
+.edition select {appearance:none;flex:1;min-width:0;margin:0;box-shadow:none;border:0;color:var(--ink);padding:9px 2px;text-overflow:ellipsis;text-align:center;border-radius:8px;font-weight:bold;opacity:1}
+.list[data-directory] .symbol {border-radius:50%;background:var(--cream);color:var(--gold)}
+.list[data-directory] article {border-radius:19px;padding:5px 12px}
+.list[data-directory] .item {gap:12px}
+.list[data-directory] .heart[aria-pressed=true], .profile .heart[aria-pressed=true]{color:var(--gold);background:transparent}
+.list[data-directory] article[data-fav=true] {border-color:var(--line)}
+.list[data-directory] .icon {color:var(--gold);background:transparent;border:1px solid currentColor;border-radius:50%;min-width:35px;min-height:35px}
+.list[data-directory] article[data-current=true] .icon {background:var(--gold);color:var(--surface);border:none}
+.list[data-directory] article[data-current=true] {background:var(--surface);border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.medallion {flex:none;width:42px;height:42px;display:grid;place-items:center;color:var(--gold);position:relative;font:bold 18px var(--font-amiri)}
+.medallion::before,.medallion::after {content:"";position:absolute;inset:6px;border:1px solid currentColor;border-radius:3px}
+.medallion::after {transform:rotate(45deg)}
+.playing {color:var(--gold)}
+.sheet {
+  position:fixed;inset:auto 0 0;width:min(100%,520px);max-width:none;max-height:none;
+  margin:0 auto;background:var(--surface);color:var(--ink);padding:0;
+  border:1px solid var(--line);border-radius:26px 26px 0 0;
+  box-shadow:0 -12px 55px #0002;
+}
+.sheet::backdrop {background:#030609a6;backdrop-filter:blur(5px)}
+.sheetBody {display:flex;flex-direction:column;max-height:89vh;max-height:89dvh;padding:12px 18px max(18px,env(safe-area-inset-bottom));gap:12px}
+.sheetBody::before {content:"";align-self:center;flex:none;width:42px;height:4px;border-radius:4px;background:var(--muted);opacity:.6}
+.sheetBody header {border-bottom:1px solid var(--line);padding-bottom:8px}
+.sheetBody header button:last-child {margin-inline-start:auto;color:var(--gold)}
+.sheetBody .apply {min-height:50px;font-size:20px}
+.sheetScroll {overflow:auto;overscroll-behavior:contain;text-align:start;padding:0 2px 4px}
+.sheetScroll fieldset {padding:0;border:0;margin:0;min-width:0}
+.sheetScroll fieldset+fieldset {margin-top:14px}
+.sheetScroll legend {font-weight:bold;font-size:19px;margin-bottom:7px}
+.radioList {border-radius:15px;border:1px solid var(--line);overflow:hidden}
+.radioList label {display:flex;gap:12px;align-items:center;cursor:pointer;padding:8px 14px;min-height:44px}
+.radioList label+label {border-top:1px solid var(--line)}
+.radioList input {width:19px;height:19px;flex:none;accent-color:var(--gold);margin:0}
+.radioList label:has(:checked) {background:var(--cream);color:var(--gold);font-weight:bold}
+.sheet .expand {color:var(--gold);margin-top:4px}
+.choices {gap:6px}
+.choices button {font-size:16px;border:1px solid var(--line);padding:5px 2px}
+@media (min-width:680px) {
+  .sheet {margin:auto;inset:0;border-radius:24px}
+}
+@media (max-width:370px) {
+  .list[data-directory] .item,.titleRow {gap:7px}
+  .list[data-directory] article {padding:5px 7px}
+  .list[data-directory] h3 {font-size:19px}
+  .sheetBody {padding-inline:12px}
+}
+/* Keep the app-wide dark form fill inside the field container. */
+.page .find input[type="search"], .page .edition select, .sheet .radioList input {
+  background-color:transparent !important;
+  box-shadow:none !important;
+}
+.page .find input:focus-visible, .page .edition select:focus-visible {outline:none}
+.find .search:focus-within, .edition:focus-within {border-color:var(--gold);box-shadow:0 0 0 2px var(--cream)}
+.list[data-directory] article[data-fav=true] .symbol {background:var(--cream);color:var(--gold)}

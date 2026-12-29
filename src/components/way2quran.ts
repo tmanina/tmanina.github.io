@@ -107,7 +107,7 @@ export function withDirectory(existing: Reciter[]) {
   return rows
 }
 
-const styles: Record<string, string> = { murattal: "مرتل", mujawwad: "مجود", muallim: "معلم", hadr: "حدر" }
+const styles: Record<string, string> = { murattal: "مرتل", mujawwad: "مجود", muallim: "معلم", hadr: "حدر", newkhatma: "ختمة جديدة" }
 const safeSlug = /^[a-zA-Z0-9_'-]+$/
 export function recordings(slug: string, value: unknown): Moshaf[] {
   const data = (value as { data?: { slug: string; recitations: unknown[] } })?.data
@@ -175,7 +175,7 @@ export async function streamUrl(source: NonNullable<Moshaf["source"]>, id: numbe
 }
 
 export function searchReaders(
-  index: { row: Reciter; key: string }[],
+  index: { row: Reciter; key: string; recordings?: string[] }[],
   input: string,
   filter: string,
   favorites: number[],
@@ -185,7 +185,7 @@ export function searchReaders(
   const query = terms.join("")
   const liked = new Set(favorites)
   const result: { reader: Reciter; rank: number }[] = []
-  for (const { row, key } of index) {
+  for (const { row, key, recordings } of index) {
     const favorite = liked.has(row.id)
     if (onlyFavorites && !favorite) continue
     if (filter && !row.moshaf.some((m) => m.name.includes(filter))) continue
@@ -196,7 +196,7 @@ export function searchReaders(
           ? 1
           : key.includes(query)
             ? 2
-            : terms.every((t) => key.includes(t))
+            : terms.every((t) => key.includes(t)) || recordings?.some(name => name.includes(query))
               ? 3
               : 4
     if (rank < 4) result.push({ reader: row, rank: query ? rank * 2 + (favorite ? 0 : 1) : favorite ? 0 : 1 })
