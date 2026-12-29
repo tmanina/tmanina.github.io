@@ -171,12 +171,14 @@ function Sheet({
   data,
   page,
   selected,
+  spoken,
   favoriteKeys,
   highlightedVerse,
 }: {
   data: Page
   page: number
   selected: string[]
+  spoken: number | null
   favoriteKeys: Set<string>
   highlightedVerse: string
 }) {
@@ -220,7 +222,8 @@ function Sheet({
                   <span
                     key={word.id}
                     data-ayah={word.verseKey}
-                    data-selected={selected.includes(word.verseKey)}
+                    data-selected={selected.includes(word.verseKey) && (spoken === null || word.position === spoken)}
+                    data-speaking={spoken === word.position && selected.includes(word.verseKey) || undefined}
                     data-fav={favoriteKeys.has(word.verseKey) || undefined}
                     data-flash={highlightedVerse === word.verseKey || undefined}
                     data-glyph={qcf ? word.code_v2.replace(/ /g, "") : undefined}
@@ -331,9 +334,24 @@ export default function TextMushaf({
   )
 
   const [reciting, setReciting] = useState("")
+  const [spoken, setSpoken] = useState<number | null>(null)
+  const wordCount = useMemo(() => {
+    if (!reciting || !data) return 0
+    const words = data.rows.flatMap(row => row.words).filter(w => w.verseKey === reciting && w.char_type_name === "word")
+    return words.every((w, i) => w.position === i + 1) ? words.length : 0
+  }, [data, reciting])
+
+  useLayoutEffect(() => {
+    if (!spoken || !reciting) return
+    const word = dialog.current?.querySelector<HTMLElement>('[data-speaking="true"]')
+    if (!word) return
+    const rect = word.getBoundingClientRect()
+    if (rect.top < 0 || rect.bottom > window.innerHeight) word.scrollIntoView({ block: "center" })
+  }, [spoken, reciting])
   const [focusedReading, setFocusedReading] = useState(false)
 
   function highlightVerse(key: string) {
+    setSpoken(null)
     setReciting(key)
     if (!key) setFocusedReading(false)
   }
@@ -863,6 +881,7 @@ export default function TextMushaf({
               <Sheet
                 data={data}
                 page={page}
+                spoken={reciting ? spoken : null}
                 selected={reciting ? [reciting] : selected}
                 favoriteKeys={favoriteKeys}
                 highlightedVerse={highlightedVerse}
@@ -907,6 +926,7 @@ export default function TextMushaf({
       {!!selected.length && !verse && (
         <div className={`${styles.bar} ${styles.selectionSheet}`} hidden={focusedReading} data-top={selectionAtTop} role="group" aria-label="إجراءات الآيات المحددة">
           <VersePlayer key={selectionVersion} pageKeys={pageKeys} selected={selected}
+            reciting={reciting} wordCount={wordCount} onWord={setSpoken}
             follow={followVerse} highlight={highlightVerse} notify={notify} close={() => setSelected([])} />
           <div className={styles.selectionActions}>
             <button type="button" onClick={() => openTafsirForVerse(selected[0])}>

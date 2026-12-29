@@ -18,12 +18,15 @@ type Props = {
   pageKeys: string[]
   selected: string[]
   follow: (key: string, signal: AbortSignal) => Promise<void>
+  reciting?: string
+  wordCount?: number
+  onWord?: (position: number | null) => void
   highlight: (key: string) => void
   notify: (message: string, error?: boolean) => void
   close: () => void
 }
 
-export function VersePlayer({ pageKeys, selected, follow, highlight, notify, close }: Props) {
+export function VersePlayer({ pageKeys, selected, follow, reciting, wordCount, onWord, highlight, notify, close }: Props) {
   const [reader, setReader] = useState(savedReader)
   const [options, setOptions] = useState(false)
   const [scope, setScope] = useState<Scope>("selection")
@@ -36,11 +39,60 @@ export function VersePlayer({ pageKeys, selected, follow, highlight, notify, clo
   const pending = useRef<AbortController | undefined>(undefined)
   const delay = useRef<number | undefined>(undefined)
   const { activeRadioId, activeIsPlaying, setActiveRadio } = useRadioContext()
+  const sampledAt = useRef(0)
   const { audioRef, browserRef, native } = useListening({
     metadata: () => ({ title: session.current?.title || "القرآن الكريم", artist: reader[1] }),
+    time: () => { sampledAt.current = performance.now() },
     playing, pause: paused, ended, error: fail,
   })
   const running = phase === "playing" || phase === "loading" || phase === "gap"
+
+  // Numeric pairs in ms, reduced from cpfair/quran-align (CC BY 4.0).
+  // Skip repeated, merged and out-of-order segments instead of guessing positions.
+  const [timings, setTimings] = useState<Record<string, number[]> | null>(null)
+  const timed = reader[0] === "Minshawy_Murattal_128kbps" && !!reciting
+  useEffect(() => {
+    if (!timed || timings) return
+    let active = true
+    import("./minshawy.json").then(module => {
+      if (active) setTimings(module.default)
+    }).catch(() => { /* Keep verse highlighting when the optional chunk is offline. */ })
+    return () => { active = false }
+  }, [timed, timings])
+
+  const times = timed && reciting ? timings?.[reciting] : undefined
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio || !onWord || !times || !wordCount || times.length !== wordCount * 2 || phase !== "playing") return
+    let previous: number | null = null
+    function tick() {
+      if (!audio || !times || !onWord) return
+      // Android reports the position about once per second. Never extrapolate
+      // through buffering, a pause or a stale sample after backgrounding.
+      const age = native ? performance.now() - sampledAt.current : 0
+      const duration = audio.duration * 1000
+      let position: number | null = null
+      if (!audio.paused && audio.readyState >= 3 && age < 1250 && Number.isFinite(duration)
+        && times[times.length - 1] <= duration + 150) {
+        const ms = audio.currentTime * 1000 + age
+        position = 0
+        for (let i = 0; i < times.length; i += 2) {
+          if (ms < times[i]) break
+          if (ms < times[i + 1]) { position = i / 2 + 1; break }
+        }
+      }
+      if (previous !== position) {
+        previous = position
+        onWord(position)
+      }
+    }
+    tick()
+    const timer = window.setInterval(tick, 40)
+    return () => {
+      window.clearInterval(timer)
+      onWord(null)
+    }
+  }, [audioRef, native, times, wordCount, phase, onWord])
 
   function cancelPending() {
     pending.current?.abort()
@@ -216,6 +268,7 @@ export function VersePlayer({ pageKeys, selected, follow, highlight, notify, clo
       <details className={s.audioInfo}>
         <summary><Info aria-hidden="true" size={14} /> يحتاج اتصالًا بالإنترنت</summary>
         <span>مصدر تلاوات الآيات · <bdi>EveryAyah</bdi></span>
+        <span>توقيت المنشاوي بتنسيق مختصر · <a href="https://github.com/cpfair/quran-align/releases/tag/release-2016-11-24" target="_blank" rel="noreferrer">cpfair/quran-align</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></span>
       </details>
     </div>}
   </>
