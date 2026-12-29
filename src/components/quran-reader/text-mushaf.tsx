@@ -338,7 +338,9 @@ export default function TextMushaf({
   const wordCount = useMemo(() => {
     if (!reciting || !data) return 0
     const words = data.rows.flatMap(row => row.words).filter(w => w.verseKey === reciting && w.char_type_name === "word")
-    return words.every((w, i) => w.position === i + 1) ? words.length : 0
+    // A token split across two printed lines (13:37) keeps its API id and position.
+    const distinct = words.filter((w, i) => !i || w.id !== words[i - 1].id)
+    return distinct.every((w, i) => w.position === i + 1) ? distinct.length : 0
   }, [data, reciting])
 
   useLayoutEffect(() => {

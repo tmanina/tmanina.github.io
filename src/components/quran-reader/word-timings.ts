@@ -44,3 +44,20 @@ export async function wordTimings(reader: Reader, key: string) {
   const row = table?.default[surah - 1]?.split(";")[ayah - 1]
   return row ? row.split(",").map(Number) : undefined
 }
+
+// The same printed word may be recited more than once. Keep the playback
+// order separate from the printed positions, including returns to earlier words.
+export async function verseAlignment(reader: Reader, key: string, wordCount: number) {
+  const times = await wordTimings(reader, key)
+  if (!times || !wordCount) return
+  let positions: number[] | undefined
+  if (reader[0] === "Minshawy_Murattal_128kbps") {
+    const repeats: Record<string, number[]> = (await import("./minshawy-positions.json")).default
+    positions = repeats[key]
+  }
+  if (positions) {
+    if (positions.length * 2 !== times.length || new Set(positions).size !== wordCount ||
+        positions.some(p => p < 1 || p > wordCount)) return
+  } else if (times.length !== wordCount * 2) return
+  return { times, positions }
+}
