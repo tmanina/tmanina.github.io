@@ -24,7 +24,8 @@ import { FloatingToast } from "@/components/floating-toast"
 import type { Verse } from "./types"
 import type { PageWord } from "./verse-image"
 import { getJuzNumber, surahNames, surahPages, TOTAL_PAGES, toArabicNumeral } from "./utils"
-import { getQuarterForPage, getQuarterLabel, SURAH_INDEX } from "./mushaf-index"
+import { VerseTafsir } from "./verse-tafsir"
+import { getPageForVerse, getQuarterForPage, getQuarterLabel, SURAH_INDEX } from "./mushaf-index"
 import {
   loadBookmarks,
   loadFavorites,
@@ -158,6 +159,19 @@ async function readPage(page: number, signal: AbortSignal) {
 
 type Page = Awaited<ReturnType<typeof readPage>>
 const renderedPageCache = new Map<number, Page>()
+
+async function loadPassage(key: string, signal: AbortSignal) {
+  const target = getPageForVerse(key)
+  const page = renderedPageCache.get(target) ?? await readPage(target, signal)
+  const words = page.rows.flatMap(row => row.words).filter(word => word.verseKey === key)
+  if (!words.length || signal.aborted) throw new Error()
+  renderedPageCache.set(target, page)
+  return {
+    family: page.family,
+    glyphs: page.family === "HafsPreview" ? "" : words.map(w => w.code_v2).join(" "),
+    text: words.map(w => w.text_uthmani).join(" "),
+  }
+}
 
 function getSurahForPage(page: number): number {
   let result = 1
@@ -295,6 +309,7 @@ export default function TextMushaf({
   const [selectionAtTop, setSelectionAtTop] = useState(false)
   const [tools, setTools] = useState(false)
   const [drawerTab, setDrawerTab] = useState<DrawerTab | null>(null)
+  const [chapterView, setChapterView] = useState(false)
   const [verse, setVerse] = useState("")
   const [selected, setSelected] = useState<string[]>([])
   const [highlightedVerse, setHighlightedVerse] = useState("")
@@ -730,7 +745,8 @@ export default function TextMushaf({
   }
 
   function back() {
-    if (verse) setVerse("")
+    if (chapterView) setChapterView(false)
+    else if (verse) setVerse("")
     else if (focusedReading) setFocusedReading(false)
     else if (selected.length) setSelected([])
     else if (drawerTab) setDrawerTab(null)
@@ -785,12 +801,12 @@ export default function TextMushaf({
         </button>
       )}
 
-      {verse ? (
+      {verse && chapterView ? (
         <div className={styles.tafsirShell}>
           <div className={styles.tafsirTopBar}>
             <button type="button" className={styles.tafsirReturnBtn} onClick={back}>
               <ArrowRight size={18} />
-              <span>العودة لصفحة {toArabicNumeral(page)}</span>
+              <span>العودة لتفسير الآية</span>
             </button>
             <span className={styles.tafsirRef}>{tafsirTitle}</span>
           </div>
@@ -802,7 +818,8 @@ export default function TextMushaf({
         <div
           key={page}
           className={styles.paper}
-          tabIndex={0}
+          tabIndex={verse ? -1 : 0}
+          aria-hidden={!!verse}
           aria-label={reciting ? "المس الصفحة لإظهار أدوات التلاوة أو إخفائها" : "اضغط الوسط لإظهار أدوات القراءة أو إخفائها، أو اضغط مطوّلاً على أي آية للتفسير والنسخ"}
           onPointerDown={e => {
             cancelHold()
@@ -901,6 +918,23 @@ export default function TextMushaf({
             <p role="status">جارٍ تحميل الصفحة…</p>
           )}
         </div>
+      )}
+
+      {verse && !chapterView && (
+        <VerseTafsir night={night} verse={verse} move={setVerse} close={back} load={loadPassage}
+          openChapter={() => setChapterView(true)}
+          read={() => { setVerse(""); go(getPageForVerse(verse), verse) }}
+          favorite={favoriteKeys.has(verse)}
+          toggle={text => {
+            const [surahId, ayah] = verse.split(":").map(Number)
+            if (favoriteKeys.has(verse)) return removeFavorite(verse)
+            const entry = { verseKey: verse, page: getPageForVerse(verse), surahId, ayah, text, savedAt: Date.now() }
+            const next = [entry, ...favorites]
+            saveFavorites(next)
+            setFavorites(next)
+            notify("تمت الإضافة إلى المفضلة")
+          }}
+          copy={copyPlainText} error={message => notify(message, true)} />
       )}
 
       <FloatingToast
