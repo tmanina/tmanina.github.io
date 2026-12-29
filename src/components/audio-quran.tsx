@@ -1,7 +1,7 @@
 "use client"
 
 import { useBackStep } from "@/components/use-back-step"
-import { useRadioContext } from "@/contexts/radio-context"
+import { useRadioContext, VERSE_PLAYER_ID } from "@/contexts/radio-context"
 import { sahabaSeries } from "./sahaba-data"
 import { AudioLessons, courses, type Lesson } from "./audio-lessons"
 import { BookOpen, Headphones } from "lucide-react"
@@ -465,7 +465,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
   }, [timerEndTime, native])
   React.useEffect(() => {
     if (activeIsPlaying && activeRadioId !== null && activeRadioId !== -2) cancelTrack()
-    if (activeIsPlaying && activeRadioId === -3 && audioUrl) close()
+    if (activeIsPlaying && (activeRadioId === -3 || activeRadioId === VERSE_PLAYER_ID) && audioUrl) close()
     else if (activeIsPlaying && activeRadioId !== null && activeRadioId !== -2 && audioUrl)
       audioRef.current?.pause()
   }, [activeIsPlaying, activeRadioId])
@@ -474,8 +474,8 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
   }, [isPlaying, activeRadioId, setActiveRadio])
   // Setup Media Session API for lock screen controls
   React.useEffect(() => {
-    if (native) return
-    if ("mediaSession" in navigator && audioUrl) {
+    if (native || !audioUrl || activeRadioId === VERSE_PLAYER_ID) return
+    if ("mediaSession" in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
         title,
         artist,
@@ -522,7 +522,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
         navigator.mediaSession.setActionHandler("nexttrack", null)
       }
     }
-  }, [selectedSurah, selectedReciter, audioUrl, selectedMoshaf, isPlaying, timerEndTime])
+  }, [selectedSurah, selectedReciter, audioUrl, selectedMoshaf, isPlaying, timerEndTime, activeRadioId === VERSE_PLAYER_ID])
 
   // Retain bounded retry on a stall without restarting a different or paused track.
   React.useEffect(() => {

@@ -726,3 +726,11 @@
   font: 16px var(--font-cairo), sans-serif;
   text-align: center;
 }
+.dock .calendarLink {
+  width: 100%;
+  min-height: 36px;
+  background: transparent;
+}
+.dock .calendarLink:is(:hover, :focus-visible, :active) {
+  background: #ffffff15;
+}

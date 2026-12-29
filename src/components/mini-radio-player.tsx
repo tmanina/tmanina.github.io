@@ -5,7 +5,7 @@ import * as React from "react"
 import { Timer, Volume2 } from "lucide-react"
 import { CompactPlayer, NowListening, useRecoveredSession } from "./now-listening"
 import s from "./recitation.module.css"
-import { useRadioContext } from "@/contexts/radio-context"
+import { useRadioContext, VERSE_PLAYER_ID } from "@/contexts/radio-context"
 import { FloatingToast } from "@/components/floating-toast"
 import { Today } from "@/components/today"
 import type { ToastVariant } from "@/components/floating-toast"
@@ -31,7 +31,7 @@ const RADIOS = [
     },
 ]
 
-export function MiniRadioPlayer({ hideWhenIdle = false, dedicatedPlayer = false }: { hideWhenIdle?: boolean; dedicatedPlayer?: boolean }) {
+export function MiniRadioPlayer({ hideWhenIdle = false, dedicatedPlayer = false, openCalendar }: { hideWhenIdle?: boolean; dedicatedPlayer?: boolean; openCalendar?: () => void }) {
     const [isPlaying, setIsPlaying] = React.useState(false)
     const [volume, setVolume] = React.useState(0.7)
     const [audioError, setAudioError] = React.useState(false)
@@ -396,7 +396,7 @@ export function MiniRadioPlayer({ hideWhenIdle = false, dedicatedPlayer = false 
         clearRecoveryTimers()
     }, [clearRecoveryTimers])
 
-    const recovered = useRecoveredSession(native, dedicatedPlayer)
+    const recovered = useRecoveredSession(native, dedicatedPlayer || activeRadioId === VERSE_PLAYER_ID)
     const active = isPlaying || isBuffering
     const engaged = active || audioError || activeRadioId === currentRadio.id
     const close = () => {
@@ -460,7 +460,11 @@ export function MiniRadioPlayer({ hideWhenIdle = false, dedicatedPlayer = false 
                             </div>
                         </form>
                     )}
-                    {!hideWhenIdle && <Today className="text-white/85" />}
+                    {!hideWhenIdle && (
+                        <button type="button" className={s.calendarLink} onClick={openCalendar} aria-label="فتح التقويم" disabled={!openCalendar}>
+                            <Today className="text-white/85" />
+                        </button>
+                    )}
                 </CompactPlayer>
             )}
 

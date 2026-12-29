@@ -35,6 +35,17 @@ describe("MiniRadioPlayer reconnects live streams", () => {
         vi.useRealTimers()
     })
 
+    it("opens the calendar from either date without interrupting the station", async () => {
+        const openCalendar = vi.fn()
+        render(<RadioProvider><MiniRadioPlayer openCalendar={openCalendar} /></RadioProvider>)
+        await startRadio()
+        const button = screen.getByRole("button", { name: "فتح التقويم" })
+        fireEvent.click(button.firstElementChild!.firstElementChild!)
+        fireEvent.click(button.firstElementChild!.lastElementChild!)
+        expect(openCalendar).toHaveBeenCalledTimes(2)
+        expect(HTMLMediaElement.prototype.pause).not.toHaveBeenCalled()
+    })
+
     it("reopens a live station when its connection ends", async () => {
         const audio = renderPlayer()
         await startRadio()

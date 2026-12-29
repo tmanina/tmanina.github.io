@@ -2,6 +2,8 @@
 
 import * as React from "react"
 
+export const VERSE_PLAYER_ID = -4
+
 interface RadioContextType {
   activeRadioId: number | null
   activeIsPlaying: boolean

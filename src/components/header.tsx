@@ -215,7 +215,12 @@ export function Header({ activeTab, sectionId, navigate }: HeaderProps) {
           </div>
         </div>
       </header>
-      {title && <Today className="mx-auto mt-2 w-fit max-w-full rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3 py-1.5 dark:border-[hsl(var(--warm-border))] dark:bg-[var(--ink)] dark:text-[var(--on-ink)]" />}
+      {title && (
+        <button type="button" aria-label="فتح التقويم" onClick={() => navigate("calendar")}
+          className="mx-auto mt-2 block w-fit max-w-full rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3 py-1.5 dark:border-[hsl(var(--warm-border))] dark:bg-[var(--ink)] dark:text-[var(--on-ink)]">
+          <Today className="" />
+        </button>
+      )}
     </>
   )
 }

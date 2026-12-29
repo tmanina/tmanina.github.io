@@ -250,6 +250,7 @@ export function HomeClient() {
   }
 
   return (
+    <RadioProvider>
     <div className="min-h-screen flex flex-col">
       <InterfaceUpdates>{activeTab !== "calendar" && <Header activeTab={currentTab} sectionId={sectionId} navigate={setActiveTab} />}</InterfaceUpdates>
       {settingsOpen && <AppSettings close={() => setSettingsOpen(false)} />}
@@ -263,8 +264,7 @@ export function HomeClient() {
           zIndex: activeTab === "media" && searchParams.get("id") === "quran" ? 12000 : undefined,
           position: activeTab === "media" && searchParams.get("id") === "quran" ? 'relative' : undefined
         }}>
-          <RadioProvider>
-          <MiniRadioPlayer hideWhenIdle={compact} dedicatedPlayer={hasRadio || hasTrack} />
+          <MiniRadioPlayer openCalendar={() => setActiveTab("calendar")} hideWhenIdle={compact} dedicatedPlayer={hasRadio || hasTrack} />
           {activeTab !== "calendar" && <BottomNav onInstall={install.phase === "standalone" ? undefined : () => { setInstallFromMenu(true); install.show() }}
             installLabel={install.phase === "installed" ? "فتح التطبيق" : install.phase === "installing" ? "جاري التثبيت…" : "تثبيت التطبيق"}
             activeTab={currentTab} onTabChange={setActiveTab} hasLibraryBadge={showLibraryBadge} />}
@@ -391,11 +391,11 @@ export function HomeClient() {
               </div>
             )}
           </div>
-          </RadioProvider>
         </div>
       </main>
 
       {install.visible && (currentTab === "home" || (currentTab === "more" && installFromMenu)) && <InstallPrompt install={install} />}
     </div>
+    </RadioProvider>
   )
 }
