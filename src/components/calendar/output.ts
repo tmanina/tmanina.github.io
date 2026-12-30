@@ -1,4 +1,4 @@
-import { drawSignature } from "@/lib/tmanina-emblem"
+import { cardInk, drawCardFrame, drawCardDivider } from "@/lib/share-image"
 import { isAndroidTest, reminderPermission } from "@/lib/android-test"
 import { clock, prayers, parts, type Row, type Occasion } from "./dates"
 
@@ -136,18 +136,28 @@ function sheet(rows: Row[], title: string, pdf: boolean) {
   ctx.direction = "rtl"
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
-  ctx.fillStyle = "#fffdfa"
-  ctx.fillRect(0, 0, 1600, 2264)
-  ctx.fillStyle = "#15314c"
-  ctx.fillRect(0, 0, 1600, 184)
-  ctx.fillStyle = "#eed19b"
-  ctx.font = "bold 40px sans-serif"
-  const label = "طمأنينة   ✦   مواقيت الصلاة"
-  if (pdf) ctx.fillText(label, 800, 50)
-  else drawSignature(ctx, 800, 50, 68, label)
-  ctx.fillStyle = "white"
-  ctx.font = "bold 55px sans-serif"
-  ctx.fillText(title, 800, 122)
+  if (pdf) {
+    ctx.fillStyle = "#fffdfa"
+    ctx.fillRect(0, 0, 1600, 2264)
+    ctx.fillStyle = "#15314c"
+    ctx.fillRect(0, 0, 1600, 184)
+    ctx.fillStyle = "#eed19b"
+    ctx.font = "bold 40px sans-serif"
+    ctx.fillText("طمأنينة   ✦   مواقيت الصلاة", 800, 50)
+    ctx.fillStyle = "white"
+    ctx.font = "bold 55px sans-serif"
+    ctx.fillText(title, 800, 122)
+  } else {
+    drawCardFrame(ctx)
+    ctx.fillStyle = cardInk.blue
+    ctx.font = "bold 46px sans-serif"
+    ctx.fillText("مواقيت الصلاة   ·   " + title, 800, 106, 1230)
+    drawCardDivider(ctx, 169)
+    ctx.save()
+    ctx.translate(800, 205)
+    ctx.scale(0.94, 0.9)
+    ctx.translate(-800, -205)
+  }
   const draw = (values: string[], y: number, header = false) => {
     ctx.font = (header ? "bold " : "") + "32px sans-serif"
     values.forEach((v, i) => {
@@ -160,13 +170,14 @@ function sheet(rows: Row[], title: string, pdf: boolean) {
   draw(["اليوم", "هجري", "ميلادي", ...prayers], 240, true)
   rows.forEach((r, i) => {
     const y = 275 + i * 60
-    ctx.fillStyle = i % 2 ? "#f1f5f8" : "#ffffff"
+    ctx.fillStyle = pdf ? (i % 2 ? "#f1f5f8" : "#ffffff") : (i % 2 ? "#f6eddc" : cardInk.paper)
     ctx.fillRect(35, y, 1530, 60)
     draw([r.day, String(r.h), "\u200e" + r.g, ...r.times.map(clock)], y + 30)
   })
-  ctx.fillStyle = "#15314c"
+  if (!pdf) ctx.restore()
+  ctx.fillStyle = pdf ? "#15314c" : cardInk.source
   ctx.font = "32px sans-serif"
-  ctx.fillText("التوقيت المحلي للمدينة   ·   تقويم أم القرى", 800, 2194)
+  ctx.fillText("التوقيت المحلي للمدينة   ·   تقويم أم القرى", 800, pdf ? 2194 : 2000)
   return canvas.toDataURL("image/jpeg", 0.94)
 }
 export async function saveSchedule(rows: Row[], title: string, pdf: boolean, share: boolean) {

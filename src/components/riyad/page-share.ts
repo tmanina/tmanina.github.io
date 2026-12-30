@@ -1,8 +1,7 @@
 import { png, sendCard } from "@/lib/share-card"
 import { isAndroidTest } from "@/lib/android-test"
 import { copyPng } from "@/lib/copy-image"
-import { drawSignature } from "@/lib/tmanina-emblem"
-import { drawIslamicDivider, wrapCanvasText } from "@/lib/share-image"
+import { cardInk, drawCardFrame, drawCardDivider, wrapCanvasText } from "@/lib/share-image"
 import { ar, books, source, type Edition, type Page } from "./books"
 
 export function reference(page: Page) {
@@ -21,8 +20,7 @@ async function renderPageImage(book: Edition, page: Page) {
   if (!ctx) throw new Error()
   const root = getComputedStyle(document.body)
   const serif = root.getPropertyValue("--type-amiri") || "serif"
-  const sans = root.getPropertyValue("--type-cairo") || "sans-serif"
-  await document.fonts.ready
+  await document.fonts.load("48px " + serif, "طمأنينة").catch(() => [])
   const width = 1080
   const usable = width - 160
   const image = page.body.find(line => line.startsWith("data:image/"))
@@ -33,7 +31,7 @@ async function renderPageImage(book: Edition, page: Page) {
   }
   const figureHeight = image ? 360 * figure.naturalHeight / figure.naturalWidth : 0
   const layout = (size: number) => {
-    let y = 200
+    let y = 182
     const rows = [...page.body, ...page.notes].map((line, i) => {
       const note = i >= page.body.length
       const font = `${note ? size * .82 : size}px ${serif}`
@@ -44,7 +42,7 @@ async function renderPageImage(book: Edition, page: Page) {
       y += (line === image ? figureHeight : lines.length * height) + size * .3
       return { top, lines, height, font, note, figure: line === image }
     })
-    return { rows, height: Math.ceil(y + 160) }
+    return { rows, height: Math.ceil(y + 232) }
   }
   let size = 48
   let layoutData = layout(size)
@@ -53,30 +51,22 @@ async function renderPageImage(book: Edition, page: Page) {
     layoutData = layout(size)
   }
   canvas.width = width
-  canvas.height = layoutData.height
-  ctx.fillStyle = "#fffbf2"
-  ctx.fillRect(0, 0, width, canvas.height)
-  ctx.strokeStyle = "#c6aa78"
-  ctx.lineWidth = 2
-  ctx.strokeRect(30, 30, width - 60, canvas.height - 60)
-  ctx.direction = "rtl"
-  ctx.textBaseline = "middle"
-  ctx.textAlign = "center"
-  ctx.fillStyle = "#264761"
-  ctx.font = `bold 43px ${sans}`
-  ctx.fillText(books[book].title + "   ·   " + reference(page), 540, 105, usable)
-  drawIslamicDivider(ctx, 540, 166, 392, "#af894c")
-  ctx.textAlign = "right"
+  canvas.height = Math.max(698, layoutData.height)
+  drawCardFrame(ctx)
+  const offset = (canvas.height - layoutData.height) / 2
+  ctx.fillStyle = cardInk.blue
+  ctx.font = "bold 35px sans-serif"
+  ctx.fillText(books[book].title + "   ·   " + reference(page), 540, 96 + offset, 830)
+  drawCardDivider(ctx, 146 + offset)
   for (const row of layoutData.rows) {
     ctx.font = row.font
-    ctx.fillStyle = row.note ? "#695636" : "#231f19"
-    if (row.figure) ctx.drawImage(figure, 360, row.top, 360, figureHeight)
-    row.lines.forEach((text, i) => ctx.fillText(text, width - 80, row.top + row.height * (i + .5), usable))
+    ctx.fillStyle = row.note ? cardInk.source : cardInk.text
+    if (row.figure) ctx.drawImage(figure, 360, row.top + offset, 360, figureHeight)
+    row.lines.forEach((text, i) => ctx.fillText(text, 540, row.top + offset + row.height * (i + .5), usable))
   }
-  ctx.textAlign = "center"
-  ctx.fillStyle = "#264761"
-  ctx.font = `bold 32px ${sans}`
-  drawSignature(ctx, 540, canvas.height - 95, 70, `طمأنينة   ·   المكتبة الشاملة   ·   الموضع ${ar(page.id)}`)
+  ctx.fillStyle = cardInk.source
+  ctx.font = "bold 27px sans-serif"
+  ctx.fillText("المكتبة الشاملة   ·   الموضع " + ar(page.id), 540, canvas.height - 196 - offset)
   return canvas
 }
 

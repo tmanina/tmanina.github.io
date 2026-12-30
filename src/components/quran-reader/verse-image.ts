@@ -1,7 +1,6 @@
 import { isAndroidTest } from "@/lib/android-test"
 import { copyPng } from "@/lib/copy-image"
-import { drawSignature } from "@/lib/tmanina-emblem"
-import { downloadBlob, drawCornerFlourish, drawIslamicDivider } from "@/lib/share-image"
+import { cardInk, downloadBlob, drawCardFrame, drawCardDivider } from "@/lib/share-image"
 import { surahNames, toArabicNumeral } from "./utils"
 import type { Word } from "./types"
 
@@ -16,9 +15,6 @@ export function renderVerseCanvas(
   const ctx = canvas.getContext("2d")
   if (!ctx || !rows.length) throw new Error("Cannot render verse image")
   const width = 1440
-  const ink = "#152820"
-  const jade = "#155345"
-  const gold = "#b38d48"
   const qcf = family !== "HafsPreview"
 
   // Preserve the printed lines. Separate non-adjacent verses and different surahs.
@@ -53,30 +49,18 @@ export function renderVerseCanvas(
   canvas.width = width
   canvas.height = Math.max(930, content + 330)
   const height = canvas.height
-  ctx.fillStyle = "#fffaf0"
-  ctx.fillRect(0, 0, width, height)
-  ctx.strokeStyle = gold
-  ctx.lineWidth = 2
-  ctx.strokeRect(38, 38, width - 76, height - 76)
-  for (const x of [1, -1] as const) {
-    for (const y of [1, -1] as const) {
-      drawCornerFlourish(ctx, x === 1 ? 51 : width - 51, y === 1 ? 51 : height - 51, 102, x, y, gold)
-    }
-  }
-
-  ctx.direction = "rtl"
-  ctx.textBaseline = "middle"
+  drawCardFrame(ctx)
   let y = (height - content - 152) / 2
   for (const group of groups) {
     const { chapter, first, last } = group
     const reference = first === last ? `الآية ${first}` : `الآيات ${first} – ${last}`
     ctx.textAlign = "center"
-    ctx.fillStyle = jade
+    ctx.fillStyle = cardInk.blue
     ctx.font = "bold 46px sans-serif"
     ctx.fillText(`سورة ${surahNames[chapter]}   ·   ${reference.replace(/\d+/g, n => toArabicNumeral(Number(n)))}`, width / 2, y + 40)
-    drawIslamicDivider(ctx, width / 2, y + 104, 460, gold)
+    drawCardDivider(ctx, y + 104)
     y += 152
-    ctx.fillStyle = ink
+    ctx.fillStyle = cardInk.text
     ctx.font = `${size}px "${family}"`
     ctx.textAlign = "right"
     for (const line of group.lines) {
@@ -89,10 +73,6 @@ export function renderVerseCanvas(
     }
     y += 12
   }
-
-  ctx.fillStyle = "#13537a"
-  ctx.font = "bold 54px sans-serif"
-  drawSignature(ctx, width / 2, height - 140, 104)
 
   const filename = `tmanina-${page}-${groups[0].chapter}-${groups[0].first}.png`
   return { canvas, filename }

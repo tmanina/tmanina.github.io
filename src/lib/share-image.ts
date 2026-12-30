@@ -120,6 +120,41 @@ export function drawIslamicDivider(
   ctx.restore()
 }
 
+export const cardInk = {
+  paper: "#fffaf0", blue: "#13537a", text: "#182333", gold: "#b38d48", source: "#865f26",
+}
+
+// Scale the Mushaf ornaments and seal together for book pages and calendar tables.
+export function drawCardFrame(ctx: CanvasRenderingContext2D) {
+  const { width, height } = ctx.canvas
+  const scale = width / 1440
+  ctx.save()
+  ctx.fillStyle = cardInk.paper
+  ctx.fillRect(0, 0, width, height)
+  ctx.scale(scale, scale)
+  const h = height / scale
+  ctx.strokeStyle = cardInk.gold
+  ctx.lineWidth = 2
+  ctx.strokeRect(38, 38, 1364, h - 76)
+  for (const x of [1, -1] as const) {
+    for (const y of [1, -1] as const) {
+      drawCornerFlourish(ctx, x === 1 ? 51 : 1389, y === 1 ? 51 : h - 51, 102, x, y, cardInk.gold)
+    }
+  }
+  ctx.fillStyle = cardInk.blue
+  ctx.font = "bold 54px sans-serif"
+  drawSignature(ctx, 720, h - 140, 104)
+  ctx.restore()
+  ctx.direction = "rtl"
+  ctx.textAlign = "center"
+  ctx.textBaseline = "middle"
+}
+
+export function drawCardDivider(ctx: CanvasRenderingContext2D, y: number) {
+  const width = ctx.canvas.width
+  drawIslamicDivider(ctx, width / 2, y, width * 460 / 1440, cardInk.gold)
+}
+
 export function wrapCanvasText(
   context: CanvasRenderingContext2D,
   text: string,
