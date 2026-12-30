@@ -2,6 +2,7 @@ import { isAndroidTest } from "@/lib/android-test"
 
 type Voice = {
   listen: (options: { language: string }) => Promise<{ text: string }>
+  phoneDictation: (options: { language: string }) => Promise<{ text: string }>
   cancel: () => Promise<void>
 }
 

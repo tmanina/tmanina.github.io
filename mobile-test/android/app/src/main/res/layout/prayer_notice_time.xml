@@ -1,0 +1,11 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/time_tile" android:layout_width="0dp" android:layout_weight="1"
+    android:layout_height="match_parent" android:layout_margin="2dp" android:gravity="center"
+    android:orientation="vertical" android:background="@drawable/widget_chip">
+    <TextView android:id="@+id/prayer_name" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textAppearance="@style/TextAppearance.Compat.Notification" android:textSize="12sp"
+        android:maxLines="1" android:includeFontPadding="false" />
+    <TextView android:id="@+id/prayer_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textAppearance="@style/TextAppearance.Compat.Notification.Title" android:textSize="13sp"
+        android:textStyle="bold" android:textDirection="ltr" android:maxLines="1" android:includeFontPadding="false" />
+</LinearLayout>

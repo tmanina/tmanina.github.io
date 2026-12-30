@@ -1,6 +1,8 @@
 package app.tmanina.reader.test;
 
 import android.Manifest;
+import androidx.activity.result.ActivityResult;
+import com.getcapacitor.annotation.ActivityCallback;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
@@ -31,11 +33,6 @@ public class LocalVoice extends Plugin {
     @PluginMethod public void listen(PluginCall call) {
         main.post(() -> {
             if (pending != null) { call.reject("busy"); return; }
-            if (Build.VERSION.SDK_INT < 31 ||
-                !SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext())) {
-                call.reject("unsupported");
-                return;
-            }
             pending = call;
             if (getPermissionState("mic") == PermissionState.GRANTED) start(call);
             else requestPermissionForAlias("mic", call, "granted");
@@ -48,6 +45,39 @@ public class LocalVoice extends Plugin {
             if (getPermissionState("mic") != PermissionState.GRANTED) finish("denied", null);
             else start(call);
         });
+    }
+
+    // Only invoked by the separate, explicit consent button. The phone's
+    // speech provider may process audio online. We receive only the transcript.
+    @PluginMethod public void phoneDictation(PluginCall call) {
+        main.post(() -> {
+            if (pending != null) { call.reject("busy"); return; }
+            if (getPermissionState("mic") != PermissionState.GRANTED) {
+                call.reject("denied");
+                return;
+            }
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en".equals(call.getString("language")) ? "en-US" : "ar-EG");
+            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            try { startActivityForResult(call, intent, "onDictation"); }
+            catch (RuntimeException unavailable) { call.reject("noProvider"); }
+        });
+    }
+
+    @ActivityCallback private void onDictation(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != android.app.Activity.RESULT_OK) {
+            call.reject("cancelled");
+            return;
+        }
+        Intent data = result.getData();
+        ArrayList<String> matches = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+        String text = matches == null || matches.isEmpty() || matches.get(0) == null ? "" : matches.get(0).trim();
+        if (text.isEmpty() || text.length() > 300) { call.reject("retry"); return; }
+        JSObject response = new JSObject();
+        response.put("text", text);
+        call.resolve(response);
     }
 
     private Runnable probeTimeout;
@@ -67,7 +97,11 @@ public class LocalVoice extends Plugin {
         if (pending != call) return;
         if (Build.VERSION.SDK_INT < 31) { finish("unsupported", null); return; }
         try {
-            // Never fall back to the system's network-capable recognizer.
+            // Check service availability after permission, never switch providers automatically.
+            if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext())) {
+                finish("unsupported", null);
+                return;
+            }
             recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext());
             SpeechRecognizer current = recognizer;
             recognizer.setRecognitionListener(new RecognitionListener() {

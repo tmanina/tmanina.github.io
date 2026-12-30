@@ -97,6 +97,7 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
   const [transcript, setTranscript] = React.useState("")
   const [listening, setListening] = React.useState(false)
   const [voiceHint, setVoiceHint] = React.useState("")
+  const [phoneMode, setPhoneMode] = React.useState<"offer" | "active" | null>(null)
   const voiceSession = React.useRef(0)
   const voice = localVoice()
   const panel = React.useRef<HTMLDivElement>(null)
@@ -353,20 +354,23 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
     }
   }, [isOpen])
 
-  async function dictate() {
+  async function dictate(phone = false) {
     if (!voice || online) return
     if (listening) return cancelVoice()
     const session = ++voiceSession.current
     setVoiceHint("")
+    setPhoneMode(phone ? "active" : null)
     setListening(true)
     try {
-      const result = await voice.listen({ language })
+      const result = phone ? await voice.phoneDictation({ language }) : await voice.listen({ language })
       if (session === voiceSession.current && result.text.trim()) ask(result.text, undefined, true)
     } catch (error) {
       if (session !== voiceSession.current) return
       const reason = error instanceof Error ? error.message : ""
+      setPhoneMode(!phone && ["unsupported", "language", "retry", "timeout"].includes(reason) ? "offer" : null)
       if (reason === "cancelled") return
       const hints: Record<string, string> = {
+        noProvider: en ? "No speech app is available. Try your keyboard’s mic." : "خدمة إملاء الهاتف غير متاحة. جرّب ميكروفون لوحة المفاتيح.",
         denied: en ? "Allow microphone access in the app’s Android settings." : "فعّل إذن الميكروفون من إعدادات التطبيق في الهاتف.",
         language: en ? "Download English in your phone’s offline speech settings." : "نزّل العربية من إعدادات التعرّف على الكلام بلا إنترنت في هاتفك.",
         unsupported: en ? "On-device speech is unavailable on this phone." : "خدمة التعرّف على الكلام بلا إنترنت غير متاحة حاليًا على هاتفك.",
@@ -502,13 +506,27 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
                         <i />
                         <i />
                       </span>
-                      {en ? "Listening on this device…" : "بسمعك على الجهاز…"}
+                      {phoneMode === "active"
+                        ? en ? "Waiting for phone dictation…" : "في انتظار إملاء الهاتف…"
+                        : en ? "Listening on this device…" : "بسمعك على الجهاز…"}
                     </div>
                   ) : (
                     <>
                       {voiceHint && !online ? (
                         <div role="status" className="rounded-2xl bg-muted px-3 py-2 text-sm text-foreground">
                           <p>{voiceHint}</p>
+                          {phoneMode === "offer" && (
+                            <>
+                              <p className="my-1 text-xs leading-relaxed text-muted-foreground">
+                                {en
+                                  ? "Your phone’s provider may process your voice online. The command runs locally."
+                                  : "قد يرسل الهاتف صوتك لمزوّد الإملاء عبر الإنترنت. يُنفَّذ الأمر داخل طمأنينة."}
+                              </p>
+                              <Button type="button" className="w-full" disabled={busy} onClick={() => dictate(true)}>
+                                {en ? "Use phone dictation once" : "استخدام إملاء الهاتف لمرة واحدة"}
+                              </Button>
+                            </>
+                          )}
                           <button
                             type="button"
                             className="py-2 font-semibold text-primary underline underline-offset-4"
@@ -601,7 +619,7 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
                             : "أمر صوتي"
                       }
                       disabled={busy}
-                      onClick={dictate}
+                      onClick={() => dictate()}
                     >
                       {listening ? <Square size={18} fill="currentColor" /> : <Mic size={21} />}
                     </button>

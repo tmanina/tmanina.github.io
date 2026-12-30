@@ -1,0 +1,25 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="48dp"
+    android:layoutDirection="rtl" android:gravity="center_vertical" android:orientation="horizontal">
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:orientation="vertical" android:layout_marginEnd="6dp">
+        <TextView android:id="@+id/upcoming" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Compat.Notification.Title"
+            android:textDirection="rtl" android:textSize="16sp" android:textStyle="bold"
+            android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
+        <TextView android:id="@+id/place" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Compat.Notification"
+            android:textDirection="rtl" android:textSize="12sp" android:maxLines="1"
+            android:ellipsize="end" android:includeFontPadding="false" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/remaining" android:layout_width="wrap_content" android:layout_height="44dp"
+        android:orientation="vertical" android:gravity="center" android:minWidth="94dp"
+        android:paddingStart="10dp" android:paddingEnd="10dp" android:background="@drawable/widget_blue">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="المتبقي" android:textSize="11sp" android:textColor="#FFE3AA"
+            android:includeFontPadding="false" android:maxLines="1" />
+        <Chronometer android:id="@+id/countdown" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium" android:textColor="#FFFFFF" android:textSize="16sp"
+            android:includeFontPadding="false" android:maxLines="1" android:textDirection="ltr" />
+    </LinearLayout>
+</LinearLayout>

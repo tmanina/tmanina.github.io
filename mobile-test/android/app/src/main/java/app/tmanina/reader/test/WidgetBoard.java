@@ -98,6 +98,37 @@ public final class WidgetBoard extends BroadcastReceiver {
         return PendingIntent.getBroadcast(c, ID, new Intent(c, WidgetBoard.class).setAction(name), PendingIntent.FLAG_IMMUTABLE);
     }
 
+    private static RemoteViews prayerNotice(Context c, Next next, String city, boolean expanded) {
+        RemoteViews view = new RemoteViews(c.getPackageName(),
+            expanded ? R.layout.prayer_notice_expanded : R.layout.prayer_notice);
+        boolean tomorrow = next.at >= next.midnight;
+        view.setTextViewText(R.id.upcoming, next.name + (tomorrow ? " غدًا" : "") + "  ·  " + next.time);
+        view.setTextViewText(R.id.place, city.isEmpty() ? "الصلاة القادمة" : city);
+        if (Build.VERSION.SDK_INT >= 24) {
+            view.setChronometerCountDown(R.id.countdown, true);
+            view.setChronometer(R.id.countdown, android.os.SystemClock.elapsedRealtime()
+                + next.at - System.currentTimeMillis(), null, true);
+        } else {
+            view.setViewVisibility(R.id.remaining, android.view.View.GONE);
+        }
+        if (!expanded) return view;
+
+        view.setTextViewText(R.id.schedule_date, "اليوم  ·  " + next.date);
+        view.removeAllViews(R.id.prayer_strip);
+        for (int i = 0; i < next.clocks.length; i++) {
+            RemoteViews tile = new RemoteViews(c.getPackageName(), R.layout.prayer_notice_time);
+            tile.setTextViewText(R.id.prayer_name, ReminderReceiver.NAMES[i]);
+            tile.setTextViewText(R.id.prayer_time, next.clocks[i]);
+            if (!tomorrow && i == next.index) {
+                tile.setInt(R.id.time_tile, "setBackgroundResource", R.drawable.widget_gold);
+                tile.setTextColor(R.id.prayer_name, 0xff382810);
+                tile.setTextColor(R.id.prayer_time, 0xff382810);
+            }
+            view.addView(R.id.prayer_strip, tile);
+        }
+        return view;
+    }
+
     static synchronized void refresh(Context c) {
         SharedPreferences p = prefs(c);
         Next next = new Next(p);
@@ -109,14 +140,17 @@ public final class WidgetBoard extends BroadcastReceiver {
                 channel.setSound(null, null);
                 manager.createNotificationChannel(channel);
             }
+            String city = p.getString("city", "");
             NotificationCompat.Builder notice = new NotificationCompat.Builder(c, CHANNEL)
                 .setSmallIcon(R.drawable.ic_reminder).setColor(0xff3e709c)
-                .setContentTitle("الصلاة القادمة  ·  " + next.name + "  " + next.time)
-                .setContentText(p.getString("city", "") + (Build.VERSION.SDK_INT >= 24 ? "  ·  الوقت المتبقي" : ""))
+                .setContentTitle(next.name + (next.at >= next.midnight ? " غدًا" : "") + "  ·  " + next.time)
+                .setContentText(city)
+                .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
+                .setCustomContentView(prayerNotice(c, next, city, false))
+                .setCustomBigContentView(prayerNotice(c, next, city, true))
                 .setContentIntent(open(c, 0)).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setOngoing(true).setOnlyAlertOnce(true).setSilent(true).setPriority(NotificationCompat.PRIORITY_LOW)
-                .setWhen(next.at).setShowWhen(true);
-            if (Build.VERSION.SDK_INT >= 24) notice.setUsesChronometer(true).setChronometerCountDown(true);
+                .setShowWhen(false);
             try { manager.notify(ID, notice.build()); } catch (SecurityException denied) { show = false; }
         } else manager.cancel(ID);
 
@@ -129,7 +163,7 @@ public final class WidgetBoard extends BroadcastReceiver {
             return;
         }
         // Refresh the date and the five columns at local midnight.
-        long boundary = installed ? Math.min(next.midnight, next.at) : next.at;
+        long boundary = (installed || show) ? Math.min(next.midnight, next.at) : next.at;
         if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
             try {
                 alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, boundary, update);
