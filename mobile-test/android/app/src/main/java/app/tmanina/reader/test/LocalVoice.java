@@ -14,6 +14,10 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import java.util.ArrayList;
+import java.util.Locale;
+import java.util.LinkedHashSet;
+import android.speech.RecognitionSupport;
+import android.speech.RecognitionSupportCallback;
 
 @CapacitorPlugin(name = "LocalVoice", permissions = {
     @Permission(alias = "mic", strings = {Manifest.permission.RECORD_AUDIO})
@@ -46,24 +50,43 @@ public class LocalVoice extends Plugin {
         });
     }
 
+    private Runnable probeTimeout;
+
     private void start(PluginCall call) {
+        String language = "en".equals(call.getString("language")) ? "en" : "ar";
+        LinkedHashSet<String> tags = new LinkedHashSet<>();
+        tags.add(language.equals("en") ? "en-US" : "ar-EG");
+        Locale device = Locale.getDefault();
+        if (device.getLanguage().equals(language)) tags.add(device.toLanguageTag());
+        tags.add(language);
+        tags.add(language.equals("en") ? "en-GB" : "ar-SA");
+        attempt(call, new ArrayList<>(tags), true);
+    }
+
+    private void attempt(PluginCall call, ArrayList<String> tags, boolean probe) {
+        if (pending != call) return;
         if (Build.VERSION.SDK_INT < 31) { finish("unsupported", null); return; }
         try {
             // Never fall back to the system's network-capable recognizer.
             recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext());
+            SpeechRecognizer current = recognizer;
             recognizer.setRecognitionListener(new RecognitionListener() {
                 public void onResults(Bundle data) {
-                    if (pending != call) return;
+                    if (pending != call || current != recognizer) return;
                     ArrayList<String> results = data.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     String text = results == null || results.isEmpty() ? "" : results.get(0).trim();
                     if (text.isEmpty() || text.length() > 300) finish("retry", null);
                     else finish(null, text);
                 }
                 public void onError(int code) {
-                    if (pending != call) return;
+                    if (pending != call || current != recognizer) return;
                     if (code == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) finish("denied", null);
                     else if (code == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
-                             code == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) finish("language", null);
+                             code == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) {
+                        if (tags.isEmpty()) { finish("language", null); return; }
+                        releaseRecognizer();
+                        main.post(() -> attempt(call, tags, false));
+                    }
                     else finish("retry", null);
                 }
                 public void onReadyForSpeech(Bundle b) {}
@@ -76,23 +99,63 @@ public class LocalVoice extends Plugin {
             });
             Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en".equals(call.getString("language")) ? "en-US" : "ar-EG");
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, tags.remove(0));
             intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
             main.postDelayed(timeout, 15000);
-            recognizer.startListening(intent);
+            if (probe && Build.VERSION.SDK_INT >= 33) checkLanguages(current, intent);
+            else current.startListening(intent);
         } catch (RuntimeException ex) { finish("unsupported", null); }
+    }
+
+    @android.annotation.TargetApi(33)
+    private void checkLanguages(SpeechRecognizer current, Intent intent) {
+        // Some providers never answer the support query. Try the requested locale anyway.
+        probeTimeout = () -> begin(current, intent, null);
+        main.postDelayed(probeTimeout, 1200);
+        try {
+            current.checkRecognitionSupport(intent, main::post, new RecognitionSupportCallback() {
+                public void onSupportResult(RecognitionSupport support) {
+                    String requested = intent.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE);
+                    String match = null;
+                    for (String tag : support.getInstalledOnDeviceLanguages()) {
+                        String normalized = tag.replace('_', '-');
+                        if (requested.equalsIgnoreCase(normalized)) { match = normalized; break; }
+                        if (match == null && Locale.forLanguageTag(normalized).getLanguage()
+                                .equals(Locale.forLanguageTag(requested).getLanguage())) match = normalized;
+                    }
+                    begin(current, intent, match);
+                }
+                public void onError(int code) { begin(current, intent, null); }
+            });
+        } catch (RuntimeException ex) { begin(current, intent, null); }
+    }
+
+    private void begin(SpeechRecognizer current, Intent intent, String tag) {
+        if (current != recognizer || probeTimeout == null) return;
+        main.removeCallbacks(probeTimeout);
+        probeTimeout = null;
+        if (tag != null) intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag);
+        try { current.startListening(intent); }
+        catch (RuntimeException ex) { finish("unsupported", null); }
+    }
+
+    private void releaseRecognizer() {
+        main.removeCallbacks(timeout);
+        if (probeTimeout != null) main.removeCallbacks(probeTimeout);
+        probeTimeout = null;
+        SpeechRecognizer old = recognizer;
+        recognizer = null;
+        if (old != null) {
+            old.cancel();
+            old.destroy();
+        }
     }
 
     private void finish(String error, String text) {
         PluginCall call = pending;
         pending = null;
-        main.removeCallbacks(timeout);
-        if (recognizer != null) {
-            recognizer.cancel();
-            recognizer.destroy();
-            recognizer = null;
-        }
+        releaseRecognizer();
         if (call == null) return;
         if (error != null) call.reject(error);
         else {

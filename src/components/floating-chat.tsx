@@ -96,6 +96,7 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
   const en = language === "en"
   const [transcript, setTranscript] = React.useState("")
   const [listening, setListening] = React.useState(false)
+  const [voiceHint, setVoiceHint] = React.useState("")
   const voiceSession = React.useRef(0)
   const voice = localVoice()
   const panel = React.useRef<HTMLDivElement>(null)
@@ -267,6 +268,7 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
     const text = question.trim()
     if (!text || busy) return
     setInput("")
+    setVoiceHint("")
     if (!topic && !spoken && online && available) return void sendQuestion(text)
     const cmd = !topic && parseCommand(text)
     if (cmd) {
@@ -347,6 +349,7 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
         ?.cancel()
         .catch(() => {})
       setListening(false)
+      setVoiceHint("")
     }
   }, [isOpen])
 
@@ -354,6 +357,7 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
     if (!voice || online) return
     if (listening) return cancelVoice()
     const session = ++voiceSession.current
+    setVoiceHint("")
     setListening(true)
     try {
       const result = await voice.listen({ language })
@@ -362,20 +366,13 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
       if (session !== voiceSession.current) return
       const reason = error instanceof Error ? error.message : ""
       if (reason === "cancelled") return
-      reply(
-        "",
-        reason === "denied"
-          ? en
-            ? "Microphone permission denied. Type a command instead."
-            : "إذن الميكروفون غير متاح. تقدر تكتب الأمر."
-          : reason === "retry" || reason === "timeout"
-            ? en
-              ? "Please try speaking again."
-              : "ما سمعتش الأمر بوضوح، جرّب تاني."
-            : en
-              ? "On-device speech unavailable. Check your offline language pack."
-              : "التعرّف المحلي غير متاح. تأكّد من دعم الجهاز وتنزيل لغة الصوت، أو اكتب الأمر.",
-      )
+      const hints: Record<string, string> = {
+        denied: en ? "Allow microphone access in the app’s Android settings." : "فعّل إذن الميكروفون من إعدادات التطبيق في الهاتف.",
+        language: en ? "Download English in your phone’s offline speech settings." : "نزّل العربية من إعدادات التعرّف على الكلام بلا إنترنت في هاتفك.",
+        unsupported: en ? "On-device speech is unavailable on this phone." : "خدمة التعرّف على الكلام بلا إنترنت غير متاحة حاليًا على هاتفك.",
+        busy: en ? "Microphone busy. Try again shortly." : "الميكروفون مشغول، حاول بعد لحظات.",
+      }
+      setVoiceHint(hints[reason] || (en ? "I didn’t catch that. Try again." : "ما سمعتش الأمر بوضوح، جرّب تاني."))
     } finally {
       if (session === voiceSession.current) setListening(false)
     }
@@ -509,7 +506,21 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
                     </div>
                   ) : (
                     <>
-                      {!online && (
+                      {voiceHint && !online ? (
+                        <div role="status" className="rounded-2xl bg-muted px-3 py-2 text-sm text-foreground">
+                          <p>{voiceHint}</p>
+                          <button
+                            type="button"
+                            className="py-2 font-semibold text-primary underline underline-offset-4"
+                            onClick={() => {
+                              setVoiceHint("")
+                              inputRef.current?.focus()
+                            }}
+                          >
+                            {en ? "Type or use your keyboard’s mic" : "اكتب الأمر أو استخدم ميكروفون لوحة المفاتيح"}
+                          </button>
+                        </div>
+                      ) : !online && (
                         <div className={ui.quick}>
                           {shortcuts.map(([Icon, label, command]) => (
                             <Button
@@ -572,7 +583,7 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
                     disabled={listening}
                     placeholder={available && online ? t("اكتب سؤالك…") : en ? "Type a command…" : "اكتب أمرًا…"}
                     value={input}
-                    onChange={(e) => setInput(e.target.value)}
+                    onChange={(e) => { setVoiceHint(""); setInput(e.target.value) }}
                     maxLength={300}
                   />
                   {voice && !online && (
