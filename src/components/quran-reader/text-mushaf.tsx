@@ -221,12 +221,17 @@ function Sheet({
       const width = el.clientWidth
       if (!width) return
       const lines = Array.from(el.querySelectorAll<HTMLElement>("[data-line]"))
-      // Unicode words have variable widths. Fit each line with a size cap
-      // so the longest line cannot shrink an entire page.
       if (data.family === lightFont) {
+        // Keep Hafs letters at a consistent height across the page. Fit the
+        // width independently, limiting compression on particularly dense lines.
+        const available = width - 1
         const widths = lines.map(line => line.offsetWidth)
+        const rowHeight = lines[0]?.parentElement?.parentElement?.getBoundingClientRect().height ?? 0
+        const heightScale = Math.min(available / (page <= 2 ? 390 : 445), rowHeight / 50)
         lines.forEach((line, i) => {
-          line.parentElement!.style.setProperty("--page-scale", String((width - 2) / Math.max(widths[i], page <= 2 ? 390 : 466)))
+          const x = available / Math.max(widths[i], page <= 2 ? 390 : 437)
+          const y = Math.min(heightScale, x / 0.9)
+          line.parentElement!.style.transform = `scale(${x}, ${y})`
         })
         return
       }

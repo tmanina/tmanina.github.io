@@ -1289,4 +1289,9 @@
 .stylePanel button small {display:block;font-weight:400;color:var(--muted)}
 .stylePanel button[aria-pressed=true] {border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--paper))}
 .stylePanel button.resume {background:var(--bar);color:white;justify-content:center}
-.sheet[data-light] .word { white-space: pre; }
+/* Preserve the selectable text but omit the trailing visual gap on the left. */
+.sheet[data-light] .word {
+  white-space: pre;
+  word-spacing: -0.0625em;
+}
+.sheet[data-light] .word:last-child { white-space: normal; }
