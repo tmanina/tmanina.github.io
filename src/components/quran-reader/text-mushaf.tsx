@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import { openShare } from "@/lib/share-card"
 import { useMushafWakeLock } from "./hooks/use-mushaf-wake-lock"
 import { useBackStep } from "@/components/use-back-step"
@@ -322,6 +323,7 @@ export default function TextMushaf({
   initialPage?: number
   khatmaMode?: boolean
 }) {
+  const { t } = useLanguage()
   useMushafWakeLock()
   const dialog = useRef<HTMLDialogElement>(null)
   const touch = useRef<{ x: number; y: number } | null>(null)
@@ -838,8 +840,8 @@ export default function TextMushaf({
     <dialog
       ref={dialog}
       data-reading-font
-      dir="rtl"
-      aria-label="المصحف"
+      dir="rtl" lang="ar"
+      aria-label={t("المصحف")}
       className={night ? `${styles.reader} ${styles.night}` : styles.reader}
       onCancel={e => { e.preventDefault(); back() }}
       onKeyDown={e => {
@@ -868,7 +870,7 @@ export default function TextMushaf({
         <button
           className={styles.back}
           onClick={back}
-          aria-label={drawerTab ? "العودة للقراءة" : "خروج من المصحف"}
+          aria-label={drawerTab ? t("العودة للقراءة") : t("خروج من المصحف")}
         >
           <ArrowRight size={21} />
         </button>
@@ -879,7 +881,7 @@ export default function TextMushaf({
           <div className={styles.tafsirTopBar}>
             <button type="button" className={styles.tafsirReturnBtn} onClick={back}>
               <ArrowRight size={18} />
-              <span>العودة لتفسير الآية</span>
+              <span>{t("العودة لتفسير الآية")}</span>
             </button>
             <span className={styles.tafsirRef}>{tafsirTitle}</span>
           </div>
@@ -893,7 +895,7 @@ export default function TextMushaf({
           className={styles.paper}
           tabIndex={verse ? -1 : 0}
           aria-hidden={!!verse}
-          aria-label={reciting ? "المس الصفحة لإظهار أدوات التلاوة أو إخفائها" : "اضغط الوسط لإظهار أدوات القراءة أو إخفائها، أو اضغط مطوّلاً على أي آية للتفسير والنسخ"}
+          aria-label={reciting ? t("المس الصفحة لإظهار أدوات التلاوة أو إخفائها") : "اضغط الوسط لإظهار أدوات القراءة أو إخفائها، أو اضغط مطوّلاً على أي آية للتفسير والنسخ"}
           onPointerDown={e => {
             cancelHold()
             held.current = false
@@ -957,8 +959,8 @@ export default function TextMushaf({
               type="button"
               className={styles.pageRibbon}
               onClick={() => setDrawerTab("bookmarks")}
-              aria-label="صفحة محفوظة في المراجع — عرض العلامات"
-              title="مرجع محفوظ"
+              aria-label={t("صفحة محفوظة في المراجع — عرض العلامات")}
+              title={t("مرجع محفوظ")}
             >
               <BookmarkCheck size={18} />
             </button>
@@ -974,8 +976,8 @@ export default function TextMushaf({
                   onPointerDown={event => event.stopPropagation()}
                   onTouchStart={event => event.stopPropagation()}
                   onClick={event => { event.stopPropagation(); setPicker(true) }}
-                  aria-label="نمط عرض المصحف">
-                  {usingLight ? "الخفيف" : "المدينة"} <ChevronDown size={14} />
+                  aria-label={t("نمط عرض المصحف")}>
+                  {usingLight ? t("الخفيف") : t("المدينة")} <ChevronDown size={14} />
                 </button>}
                 <span>{surahNames[Array.from(data.chapters.keys())[0]]}</span>
               </header>
@@ -992,10 +994,10 @@ export default function TextMushaf({
           ) : error ? (
             <div role="alert" className={styles.errorBox}>
               تعذّر تحميل الصفحة{" "}
-              <button onClick={() => { setError(false); setAttempt(a => a + 1) }}>إعادة المحاولة</button>
+              <button onClick={() => { setError(false); setAttempt(a => a + 1) }}>{t("إعادة المحاولة")}</button>
             </div>
           ) : (
-            <p role="status">جارٍ تحميل الصفحة…</p>
+            <p role="status">{t("جارٍ تحميل الصفحة…")}</p>
           )}
         </div>
       )}
@@ -1032,7 +1034,7 @@ export default function TextMushaf({
           className={styles.khushuBanner}
           onClick={dismissKhushu}
           aria-live="polite"
-          aria-label="تذكير لطيف بالخشوع — اضغط للإخفاء"
+          aria-label={t("تذكير لطيف بالخشوع — اضغط للإخفاء")}
         >
           <span className={styles.khushuVerse}>{khushuNote.verse}</span>
           <span className={styles.khushuBody}>{khushuNote.body}</span>
@@ -1042,7 +1044,7 @@ export default function TextMushaf({
 
       {/* PREMIUM VERSE SELECTION ACTION SHEET */}
       {!!selected.length && !verse && (
-        <div className={`${styles.bar} ${styles.selectionSheet}`} hidden={focusedReading} data-top={selectionAtTop} role="group" aria-label="إجراءات الآيات المحددة">
+        <div className={`${styles.bar} ${styles.selectionSheet}`} hidden={focusedReading} data-top={selectionAtTop} role="group" aria-label={t("إجراءات الآيات المحددة")}>
           <VersePlayer key={selectionVersion} pageKeys={pageKeys} selected={selected}
             reciting={reciting} wordCount={wordCount} onWord={setSpoken}
             sheetAtTop={selectionAtTop} moveSheet={() => setSelectionAtTop(top => !top)}
@@ -1050,15 +1052,15 @@ export default function TextMushaf({
           <div className={styles.selectionActions}>
             <button type="button" onClick={() => openTafsirForVerse(selected[0])}>
               <BookOpenText />
-              <span>تفسير</span>
+              <span>{t("تفسير")}</span>
             </button>
             <button type="button" onClick={() => exportSelection("text")}>
               <Copy size={18} />
-              <span>نسخ</span>
+              <span>{t("نسخ")}</span>
             </button>
             <button type="button" onClick={() => exportSelection("copy-image")}>
               <Images />
-              <span>نسخ كصورة</span>
+              <span>{t("نسخ كصورة")}</span>
             </button>
             <button type="button" onClick={() => {
               if (!data) return
@@ -1070,7 +1072,7 @@ export default function TextMushaf({
                 mushaf: { rows: selectedRows(), family: data.family, page },
               })
             }}>
-              <Share2 /><span>مشاركة</span>
+              <Share2 /><span>{t("مشاركة")}</span>
             </button>
             <button
               type="button"
@@ -1079,24 +1081,24 @@ export default function TextMushaf({
               onClick={toggleSelectedFavorites}
             >
               <Heart size={18} fill={allSelectedFavorited ? "currentColor" : "none"} />
-              <span>{allSelectedFavorited ? "في المفضلة" : "مفضلة"}</span>
+              <span>{allSelectedFavorited ? t("في المفضلة") : t("مفضلة")}</span>
             </button>
           </div>
         </div>
       )}
 
       {showTools && (
-        <div className={`${styles.bar} ${styles.top}`} role="group" aria-label="أدوات القراءة">
-          <button type="button" onClick={onExit} aria-label="خروج من المصحف">
+        <div className={`${styles.bar} ${styles.top}`} role="group" aria-label={t("أدوات القراءة")}>
+          <button type="button" onClick={onExit} aria-label={t("خروج من المصحف")}>
             <ArrowRight />
           </button>
           <button
             type="button"
             className={styles.chapterBtn}
             onClick={() => setDrawerTab("surahs")}
-            aria-label="فتح دليل السور والأرباع"
+            aria-label={t("فتح دليل السور والأرباع")}
           >
-            <strong>سورة {surahNames[currentSurahId]}</strong>
+            <strong>{t("سورة")} {surahNames[currentSurahId]}</strong>
             <small>
               الجزء {toArabicNumeral(getJuzNumber(page))} · {getQuarterLabel(currentQuarter)}
             </small>
@@ -1105,22 +1107,22 @@ export default function TextMushaf({
             type="button"
             className={isCurrentPageBookmarked ? styles.bookmarkedBtn : undefined}
             onClick={toggleCurrentPageBookmark}
-            aria-label={isCurrentPageBookmarked ? "إزالة المرجع المحفوظ" : "حفظ المرجع في هذه الصفحة"}
-            title={isCurrentPageBookmarked ? "إزالة المرجع" : "حفظ المرجع"}
+            aria-label={isCurrentPageBookmarked ? t("إزالة المرجع المحفوظ") : t("حفظ المرجع في هذه الصفحة")}
+            title={isCurrentPageBookmarked ? t("إزالة المرجع") : t("حفظ المرجع")}
           >
             {isCurrentPageBookmarked ? <BookmarkCheck /> : <Bookmark />}
           </button>
-          <button type="button" onClick={() => setDrawerTab("search")} aria-label="البحث في القرآن">
+          <button type="button" onClick={() => setDrawerTab("search")} aria-label={t("البحث في القرآن")}>
             <Search />
           </button>
           <button
             type="button"
             onClick={() => setMode(night ? "light" : "dark")}
-            aria-label={night ? "القراءة النهارية" : "القراءة الليلية"}
+            aria-label={night ? t("القراءة النهارية") : t("القراءة الليلية")}
           >
             {night ? <Sun /> : <Moon />}
           </button>
-          <button type="button" onClick={() => setDrawerTab("surahs")} aria-label="الفهرس والأرباع والمفضلة">
+          <button type="button" onClick={() => setDrawerTab("surahs")} aria-label={t("الفهرس والأرباع والمفضلة")}>
             <List />
           </button>
         </div>
@@ -1162,21 +1164,21 @@ export default function TextMushaf({
       )}
       {picker && (
         <div className={styles.styleShade} onClick={() => setPicker(false)}>
-          <section className={styles.stylePanel} role="dialog" aria-label="اختيار نمط العرض" onClick={e => e.stopPropagation()}>
-            <div><strong>نمط عرض المصحف</strong><button type="button" autoFocus onClick={() => setPicker(false)} aria-label="إغلاق"><X /></button></div>
-            <p>اختر الخط الأنسب لك. يُحفظ اختيارك تلقائيًا.</p>
+          <section className={styles.stylePanel} role="dialog" aria-label={t("اختيار نمط العرض")} onClick={e => e.stopPropagation()}>
+            <div><strong>{t("نمط عرض المصحف")}</strong><button type="button" autoFocus onClick={() => setPicker(false)} aria-label={t("إغلاق")}><X /></button></div>
+            <p>{t("اختر الخط الأنسب لك. يُحفظ اختيارك تلقائيًا.")}</p>
             <button type="button" aria-pressed={light} onClick={() => selectStyle(true)}>
-              <Feather /><span>المصحف الخفيف<small>جاهز للقراءة بدون إنترنت</small></span>{light && <CheckCircle2 />}
+              <Feather /><span>{t("المصحف الخفيف")}<small>{t("جاهز للقراءة بدون إنترنت")}</small></span>{light && <CheckCircle2 />}
             </button>
             <button type="button" aria-pressed={!light} onClick={() => selectStyle(false)}>
-              <BookOpenText /><span>مصحف المدينة<small>{offlineStatus.cachedPages === TOTAL_PAGES ? "محفوظ بالكامل" : "تُحمّل الصفحات عند فتحها"}</small></span>{!light && <CheckCircle2 />}
+              <BookOpenText /><span>{t("مصحف المدينة")}<small>{offlineStatus.cachedPages === TOTAL_PAGES ? t("محفوظ بالكامل") : t("تُحمّل الصفحات عند فتحها")}</small></span>{!light && <CheckCircle2 />}
             </button>
             {offlineStatus.cachedPages < TOTAL_PAGES && <button type="button" onClick={downloadingOffline ? pauseOfflineDownload : startOfflineDownload}>
-              <Download size={18} />{downloadingOffline ? "إيقاف التنزيل مؤقتًا" : "تنزيل مصحف المدينة كاملًا"}
+              <Download size={18} />{downloadingOffline ? t("إيقاف التنزيل مؤقتًا") : t("تنزيل مصحف المدينة كاملًا")}
               <small>{toArabicNumeral(offlineStatus.cachedPages)} / ٦٠٤</small>
             </button>}
-            <p>مكان القراءة والعلامات محفوظة في النمطين</p>
-            <button type="button" className={styles.resume} onClick={() => setPicker(false)}>متابعة القراءة</button>
+            <p>{t("مكان القراءة والعلامات محفوظة في النمطين")}</p>
+            <button type="button" className={styles.resume} onClick={() => setPicker(false)}>{t("متابعة القراءة")}</button>
           </section>
         </div>
       )}

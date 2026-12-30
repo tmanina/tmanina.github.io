@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import { useBackStep } from "@/components/use-back-step"
 import ed from "./library-edition.module.css"
 import ui from "./daily.module.css"
@@ -76,6 +77,7 @@ type ChatMessage = {
 }
 
 export function FloatingChat({ compact = false, navigate }: { compact?: boolean; navigate: Navigate }) {
+  const { t } = useLanguage()
   const panel = React.useRef<HTMLDivElement>(null)
   const [isOpen, setIsOpen] = React.useState(false)
   useBackStep(isOpen, () => setIsOpen(false), 10)
@@ -256,18 +258,18 @@ export function FloatingChat({ compact = false, navigate }: { compact?: boolean;
             dir="rtl"
             role="dialog"
             aria-modal="true"
-            aria-label="المساعد الديني"
+            aria-label={t("المساعد الديني")}
             onKeyDown={handlePanelKeyDown}
           >
             <div className={ui.panel}>
               <div className={ed.hero + " " + ui.chatHead}>
                 <MessageCircleMore size={25} aria-hidden />
                 <div className="flex-1">
-                  <h2>مساعد طمأنينة</h2>
+                  <h2>{t("مساعد طمأنينة")}</h2>
                   <p>
                     {online && available
-                      ? "إجابات آلية · تحقّق من المصادر واسأل أهل العلم"
-                      : "دليل محلي للأقسام · لا يقدّم فتاوى"}
+                      ? t("إجابات آلية · تحقّق من المصادر واسأل أهل العلم")
+                      : t("دليل محلي للأقسام · لا يقدّم فتاوى")}
                   </p>
                 </div>
                 <button
@@ -275,7 +277,7 @@ export function FloatingChat({ compact = false, navigate }: { compact?: boolean;
                   onClick={handleToggle}
                   className="rounded-full p-1 flex items-center justify-center bg-white/20 hover:bg-white/30 transition-colors"
                   style={{ width: "32px", height: "32px" }}
-                  aria-label="إغلاق المساعد الديني"
+                  aria-label={t("إغلاق المساعد الديني")}
                 >
                   <X className="size-5" aria-hidden="true" />
                 </button>
@@ -300,7 +302,7 @@ export function FloatingChat({ compact = false, navigate }: { compact?: boolean;
                             rel="noopener noreferrer"
                             target="_blank"
                           >
-                            المصدر {index + 1} · {url.split("/")[2]}
+                            {t("المصدر")} {index + 1} · {url.split("/")[2]}
                           </a>
                         ))}
                         {msg.topic && (
@@ -319,7 +321,7 @@ export function FloatingChat({ compact = false, navigate }: { compact?: boolean;
                       </div>
                     </div>
                   ))}
-                  {busy && <p role="status">جارٍ تحضير الإجابة…</p>}
+                  {busy && <p role="status">{t("جارٍ تحضير الإجابة…")}</p>}
                   <div ref={messagesEndRef} />
                 </div>
 
@@ -333,7 +335,7 @@ export function FloatingChat({ compact = false, navigate }: { compact?: boolean;
                         disabled={busy}
                         onChange={(e) => setOnline(e.target.checked)}
                       />
-                      إرسال سؤالي إلى Dahl للإجابة الآلية
+                      {t("إرسال سؤالي إلى Dahl للإجابة الآلية")}
                     </label>
                   )}
                   <div className={ui.quick}>
@@ -363,9 +365,9 @@ export function FloatingChat({ compact = false, navigate }: { compact?: boolean;
                   <input
                     ref={inputRef}
                     type="text"
-                    aria-label="اكتب سؤالك"
+                    aria-label={t("اكتب سؤالك")}
                     className="flex h-11 min-w-0 w-full rounded-2xl border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                    placeholder={available && online ? "اكتب سؤالك…" : "ابحث عن قسم أو ميزة…"}
+                    placeholder={available && online ? t("اكتب سؤالك…") : t("ابحث عن قسم أو ميزة…")}
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     maxLength={300}
@@ -376,7 +378,7 @@ export function FloatingChat({ compact = false, navigate }: { compact?: boolean;
                     size="lg"
                     disabled={busy || !input.trim()}
                     className="h-11 min-w-11 rounded-2xl px-3"
-                    aria-label="إرسال السؤال"
+                    aria-label={t("إرسال السؤال")}
                   >
                     <Send aria-hidden="true" />
                   </Button>
@@ -392,7 +394,7 @@ export function FloatingChat({ compact = false, navigate }: { compact?: boolean;
         type="button"
         onClick={handleToggle}
         className={`size-10 items-center justify-center rounded-full outline-offset-2 outline-[hsl(var(--primary))] hover:brightness-95 xl:fixed xl:left-5 xl:bottom-[90px] xl:size-14 ${compact ? "text-[hsl(var(--primary))] xl:bg-[var(--tint)]" : "bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] shadow-sm"} ${isOpen ? "hidden" : "flex"}`}
-        aria-label="المساعد الديني"
+        aria-label={t("المساعد الديني")}
         aria-expanded={isOpen}
       >
         <MessageCircleMore className="size-5 xl:size-7" strokeWidth={1.9} aria-hidden="true" />

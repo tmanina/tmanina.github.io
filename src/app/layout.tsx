@@ -1,3 +1,4 @@
+import { LanguageProvider, Label } from "@/components/language-provider"
 import { ContentShare } from "@/components/content-share"
 import type { Metadata } from "next"
 import "./globals.css"
@@ -90,7 +91,7 @@ export default function RootLayout({
           Pre-hydration theme bootstrap — adds the `.dark` class on <html>
           before first paint so dark-mode users never see a flash of light
           theme. React-side logic (persistence, cross-tab sync, meta updates,
-          system-preference fallback) lives in <ThemeProvider>.
+          system-preference fallback) lives in <ThemeProvider><LanguageProvider>.
         */}
         <script dangerouslySetInnerHTML={{ __html: themePreHydrationScript }} />
         <script dangerouslySetInnerHTML={{ __html: fontScript }} />
@@ -104,13 +105,13 @@ export default function RootLayout({
       </head>
 
       <body className={`${cairo.variable} ${amiri.variable} ${tajawal.variable} ${naskh.variable} flex flex-col min-h-screen`} style={{ fontFamily: "var(--font-cairo), Arial, sans-serif" }}>
-        <ThemeProvider>
+        <ThemeProvider><LanguageProvider>
           {/* Skip to content link for accessibility */}
           <a
             href="#main-content"
             className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:right-2 focus:z-[99999] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:shadow-lg"
           >
-            تخطّي إلى المحتوى الرئيسي
+            <Label>تخطّي إلى المحتوى الرئيسي</Label>
           </a>
 
           {/* المحتوى الرئيسي */}
@@ -151,7 +152,7 @@ export default function RootLayout({
             `}
           </Script>
           <ContentShare />
-        </ThemeProvider>
+        </LanguageProvider></ThemeProvider>
       </body>
     </html>
   )

@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import { useBackStep } from "@/components/use-back-step"
 import * as React from "react"
 import { emblemPath, emblemSize } from "@/lib/tmanina-emblem"
@@ -22,6 +23,7 @@ interface HeaderProps {
 }
 
 export function Header({ activeTab, sectionId, navigate }: HeaderProps) {
+  const { t } = useLanguage()
   const title = activeTab === "more" ? "المزيد" : activeTab === "adhkar-list" && !sectionId ? "الأذكار" : null
   const [scrolled, setScrolled] = React.useState(false)
   const [adhkarNotification, setAdhkarNotification] = React.useState<AdhkarPeriod>(null)
@@ -135,20 +137,20 @@ export function Header({ activeTab, sectionId, navigate }: HeaderProps) {
         }}
       >
         <div className="relative flex items-center justify-between h-16 px-3 sm:px-4 max-w-5xl mx-auto">
-          <button type="button" onClick={() => navigate("home")} className="flex items-center gap-2 text-right" aria-label="طمأنينة - الرئيسية">
+          <button type="button" onClick={() => navigate("home")} className="flex items-center gap-2 text-start" aria-label={t("طمأنينة - الرئيسية")}>
             <svg aria-hidden="true" viewBox={`0 0 ${emblemSize} ${emblemSize}`} className={cn("shrink-0 text-[#14537b] dark:text-[#ebcf95]", title ? "size-8" : "size-10")}>
               <path fill="currentColor" fillRule="evenodd" d={emblemPath} />
             </svg>
             {!title && <span className="flex flex-col">
-              <span className="text-3xl font-bold leading-none text-foreground" style={{ fontFamily: "var(--font-amiri), serif" }}>
+              <span lang="ar" dir="rtl" className="text-3xl max-[360px]:text-2xl font-bold leading-none text-foreground" style={{ fontFamily: "var(--font-amiri), serif" }}>
                 طمأنينة
               </span>
               <span className="text-[0.6rem] text-muted-foreground leading-tight hidden sm:block">
-                رفيقك الروحاني
+                {t("رفيقك الروحاني")}
               </span>
             </span>}
           </button>
-          {title && <h1 className="absolute left-1/2 -translate-x-1/2 text-xl font-bold">{title}</h1>}
+          {title && <h1 className="absolute left-1/2 -translate-x-1/2 text-xl font-bold">{t(title)}</h1>}
 
           <div className="flex items-center gap-0.5 sm:gap-1.5">
             {!title && <ThemeToggle />}
@@ -160,7 +162,7 @@ export function Header({ activeTab, sectionId, navigate }: HeaderProps) {
                 onClick={() => setNotificationDropdownOpen(!notificationDropdownOpen)}
                 className="text-muted-foreground hover:text-foreground active:scale-90 size-9"
                 aria-expanded={notificationDropdownOpen}
-                aria-label="الإشعارات"
+                aria-label={t("الإشعارات")}
               >
                 <Bell className="size-[18px]" />
                 {showNotification && adhkarNotification && (
@@ -179,7 +181,7 @@ export function Header({ activeTab, sectionId, navigate }: HeaderProps) {
               {showNotification && adhkarNotification && notificationDropdownOpen && (
                 <div
                   ref={dropdownRef}
-                  className="absolute top-full -left-20 xl:-left-10 mt-2 w-[320px] max-w-[90vw] rounded-xl shadow-2xl overflow-hidden animate-fade-in-up bg-card"
+                  className="absolute top-full -end-20 xl:-end-10 mt-2 w-[320px] max-w-[90vw] rounded-xl shadow-2xl overflow-hidden animate-fade-in-up bg-card"
                   style={{ border: "1px solid hsl(var(--border))" }}
                   role="menu"
                 >
@@ -189,7 +191,7 @@ export function Header({ activeTab, sectionId, navigate }: HeaderProps) {
                       handleNotificationClick()
                       setNotificationDropdownOpen(false)
                     }}
-                    className="w-full justify-start gap-3 px-4 py-3 text-right h-auto text-card-foreground hover:bg-muted"
+                    className="w-full justify-start gap-3 px-4 py-3 text-start h-auto text-card-foreground hover:bg-muted"
                     role="menuitem"
                   >
                     <div
@@ -200,10 +202,10 @@ export function Header({ activeTab, sectionId, navigate }: HeaderProps) {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-semibold text-card-foreground">
-                        {notificationConfig[adhkarNotification].text}
+                        {t(notificationConfig[adhkarNotification].text)}
                       </div>
                       <div className="text-xs text-muted-foreground mt-0.5">
-                        {notificationConfig[adhkarNotification].time}
+                        {t(notificationConfig[adhkarNotification].time)}
                       </div>
                     </div>
                   </Button>
@@ -216,7 +218,7 @@ export function Header({ activeTab, sectionId, navigate }: HeaderProps) {
         </div>
       </header>
       {title && (
-        <button type="button" aria-label="فتح التقويم" onClick={() => navigate("calendar")}
+        <button type="button" aria-label={t("فتح التقويم")} onClick={() => navigate("calendar")}
           className="mx-auto mt-2 block w-fit max-w-full rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3 py-1.5 dark:border-[hsl(var(--warm-border))] dark:bg-[var(--ink)] dark:text-[var(--on-ink)]">
           <Today className="" />
         </button>

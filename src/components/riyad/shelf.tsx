@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import { useEffect, useState } from "react"
 import { TestLibrary } from "@/components/test-library"
 import dynamic from "next/dynamic"
@@ -29,6 +30,7 @@ function readSavedFavoriteCount(book: Edition): number {
 }
 
 export function RiyadShelf({ online }: { online: boolean | null }) {
+  const { t } = useLanguage()
   const [active, setActive] = useState<{ book: Edition; initialPanel?: "marks" }>()
   const [saved, setSaved] = useState<Edition[]>([])
   const [favCounts, setFavCounts] = useState<Record<Edition, number>>({ 9260: 0, 2348: 0 })
@@ -49,9 +51,9 @@ export function RiyadShelf({ online }: { online: boolean | null }) {
 
   return (
     <>
-    <section aria-label="رياض الصالحين وشرحه">
-      <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">رياض الصالحين وشرحه
-        <span className="rounded-full bg-[var(--tint)] px-2.5 py-1 text-xs text-[hsl(var(--primary))]">تجريبي</span>
+    <section aria-label={t("رياض الصالحين وشرحه")}>
+      <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">{t("رياض الصالحين وشرحه")}
+        <span className="rounded-full bg-[var(--tint)] px-2.5 py-1 text-xs text-[hsl(var(--primary))]">{t("تجريبي")}</span>
       </h3>
       <div className="grid gap-3 md:grid-cols-2">
         {([9260, 2348] as const).map(id => {
@@ -80,16 +82,16 @@ export function RiyadShelf({ online }: { online: boolean | null }) {
                   className={s.coverImg}
                 />
                 <span className={s.coverTitle}>
-                  {id === 9260 && <small>شرح</small>}
+                  {id === 9260 && <small>{t("شرح")}</small>}
                   رياض<br />الصالحين
                 </span>
               </span>
               <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
-                <span className="text-sm font-bold text-[hsl(var(--primary))]">{books[id].subtitle}</span>
-                <strong className="text-lg leading-7">{books[id].title}</strong>
+                <span className="text-sm font-bold text-[hsl(var(--primary))]">{t(books[id].subtitle)}</span>
+                <strong className="text-lg leading-7" dir="rtl" lang="ar">{books[id].title}</strong>
                 <span className="text-sm leading-6 text-[hsl(var(--muted-foreground))]">{books[id].author}</span>
                 <span className="mt-1 flex flex-wrap items-center gap-2 text-sm font-bold text-[hsl(var(--primary))]">
-                  {saved.includes(id) ? <><CircleCheck size={16} /> محفوظ للقراءة</> : online === false ? "يحتاج اتصالًا" : "فتح الكتاب"}
+                  {saved.includes(id) ? <><CircleCheck size={16} /> {t("محفوظ للقراءة")}</> : online === false ? t("يحتاج اتصالًا") : t("فتح الكتاب")}
                   <ArrowLeft size={16} />
                 </span>
                 {count > 0 && !disabled && (
@@ -102,7 +104,7 @@ export function RiyadShelf({ online }: { online: boolean | null }) {
                     }}
                   >
                     <Heart size={14} fill="currentColor" />
-                    <span>المفضلة ({ar(count)})</span>
+                    <span>{t("المفضلة (")}{ar(count)})</span>
                   </button>
                 )}
               </span>

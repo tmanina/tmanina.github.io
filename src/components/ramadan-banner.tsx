@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "./language-provider"
 import * as React from "react"
 import { RamadanSky } from "@/components/ramadan-sky"
 import { ChevronLeft } from "lucide-react"
@@ -14,6 +15,7 @@ import {
 } from "@/lib/ramadan"
 
 export function RamadanBanner({ onOpen }: { onOpen: () => void }) {
+  const { language, t } = useLanguage()
   const [now, setNow] = React.useState<Date>(() => new Date())
   const [prep, setPrep] = React.useState<RamadanPrepState>(() => loadRamadanPrepState())
 
@@ -44,17 +46,17 @@ export function RamadanBanner({ onOpen }: { onOpen: () => void }) {
       <RamadanSky season={season} banner />
       <span className="flex items-center gap-2 px-3 py-3 text-[hsl(var(--primary))] sm:px-7">
         {season.phase === "eid" ? (
-          <span className="flex-1 font-bold">سنن العيد وصيام الست من شوال</span>
+          <span className="flex-1 font-bold">{t("سنن العيد وصيام الست من شوال")}</span>
         ) : (
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-bold">طاعات اليوم · {toArabicNumeral(doneToday)} من {toArabicNumeral(totalTasks)}</span>
+            <span className="block text-[15px] font-bold">{language === "en" ? `Today · ${doneToday} of ${totalTasks}` : <>طاعات اليوم · {toArabicNumeral(doneToday)} من {toArabicNumeral(totalTasks)}</>}</span>
             <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[hsl(var(--muted))]">
               <span className="block h-full rounded-full bg-[hsl(var(--primary))]" style={{ width: `${doneToday / totalTasks * 100}%` }} />
             </span>
           </span>
         )}
         <span className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl bg-[var(--tint)] px-2 text-sm font-bold sm:px-4">
-          {season.phase === "eid" ? "عرض السنن" : "جدول اليوم"}
+          {t(season.phase === "eid" ? "عرض السنن" : "جدول اليوم")}
           <ChevronLeft size={17} className="transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
         </span>
       </span>

@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -28,6 +29,7 @@ interface BottomNavProps {
 }
 
 export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false, onInstall, installLabel }: BottomNavProps) {
+  const { t } = useLanguage()
   return (
     <>
       {activeTab === "more" && <MoreShortcuts navigate={onTabChange} onInstall={onInstall} installLabel={installLabel} />}
@@ -40,7 +42,7 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false, onI
           borderTop: "1px solid hsl(var(--border))",
         }}
         role="navigation"
-        aria-label="التنقل الرئيسي"
+        aria-label={t("التنقل الرئيسي")}
       >
         <div className="flex items-center justify-around h-[68px] px-1 max-w-lg mx-auto">
           {MAIN_ITEMS.map((item) => {
@@ -58,12 +60,12 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false, onI
                     : "text-muted-foreground hover:text-foreground active:scale-95"
                 )}
                 aria-current={isActive ? "page" : undefined}
-                aria-label={item.label}
+                aria-label={t(item.label)}
               >
                 <div className="relative inline-flex items-center justify-center">
                   <Icon strokeWidth={isActive ? 2 : 1.7} fill="currentColor" fillOpacity={isActive ? 0.16 : 0.04} aria-hidden="true" />
                   {item.id === "media" && hasLibraryBadge && (
-                    <span className="absolute -top-1 -end-1 flex h-2.5 w-2.5" aria-label="محتوى جديد في المكتبة">
+                    <span className="absolute -top-1 -end-1 flex h-2.5 w-2.5" aria-label={t("محتوى جديد في المكتبة")}>
                       <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[hsl(var(--primary))] border border-background shadow-sm" />
                     </span>
                   )}
@@ -72,7 +74,7 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false, onI
                   "text-xs font-medium leading-tight",
                   isActive ? "font-semibold" : ""
                 )}>
-                  {item.label}
+                  {t(item.label)}
                 </span>
               </Button>
             )

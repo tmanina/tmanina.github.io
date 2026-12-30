@@ -1,5 +1,7 @@
 "use client"
 
+import { LanguageWelcome } from "./language-choice"
+import { useLanguage } from "@/components/language-provider"
 import { useTextMushaf } from "@/components/quran-reader/use-text-mushaf"
 import { connectWidgets, homeWidgets } from "@/lib/home-widgets"
 import { useTheme } from "@/components/theme-provider"
@@ -50,6 +52,8 @@ function L() {
 }
 
 export function HomeClient() {
+  const { t, configured } = useLanguage()
+  const [welcome, setWelcome] = React.useState(false)
   useInterfaceFont()
   useAndroidBack()
   const install = useInstallation()
@@ -275,8 +279,13 @@ export function HomeClient() {
   }, [])
 
   if (showSplash) {
-    return <SplashScreen onFinish={() => setShowSplash(false)} />
+    return <SplashScreen onFinish={() => {
+      setWelcome(activeTab === "home" && !searchParams.toString() && !window.location.hash)
+      setShowSplash(false)
+    }} />
   }
+
+  if (welcome && !configured) return <LanguageWelcome finish={() => setWelcome(false)} />
 
   return (
     <RadioProvider>
@@ -296,7 +305,7 @@ export function HomeClient() {
         }}>
           <MiniRadioPlayer openCalendar={() => setActiveTab("calendar")} hideWhenIdle={compact || widgetsOpen} dedicatedPlayer={hasRadio || hasTrack} />
           {activeTab !== "calendar" && <BottomNav onInstall={install.phase === "standalone" ? undefined : () => { setInstallFromMenu(true); install.show() }}
-            installLabel={install.phase === "installed" ? "فتح التطبيق" : install.phase === "installing" ? "جاري التثبيت…" : "تثبيت التطبيق"}
+            installLabel={install.phase === "installed" ? t("فتح التطبيق") : install.phase === "installing" ? t("جاري التثبيت…") : t("تثبيت التطبيق")}
             activeTab={widgetsOpen ? "widgets" : currentTab} onTabChange={setActiveTab} hasLibraryBadge={showLibraryBadge} />}
 
           {widgetsOpen && <WidgetGallery back={() => window.history.back()} />}
@@ -306,25 +315,25 @@ export function HomeClient() {
                 <section className="home-hero-card relative isolate flex flex-col items-center justify-center overflow-hidden text-center lg:col-span-2">
                   <VerseLandscape />
                   <h1 className="text-sm font-bold text-[#193c60] dark:text-[var(--on-ink)]">
-                    مرحباً بك في تطبيق طمأنينة
+                    {t("مرحباً بك في تطبيق طمأنينة")}
                   </h1>
-                  <p className="home-verse">{currentAyah.ayah}</p>
-                  <p className="verse-source">{currentAyah.source}</p>
+                  <p lang="ar" dir="rtl" className="home-verse">{currentAyah.ayah}</p>
+                  <p lang="ar" dir="rtl" className="verse-source">{currentAyah.source}</p>
                   <p className="mt-3 max-w-[76%] text-balance text-xs leading-relaxed text-[var(--ink)] md:text-sm dark:text-[var(--on-ink)]">
                     {showAIFirst
-                      ? "مع مساعد طمأنينة الذكي للرد على جميع أسئلتك الدينية"
-                      : "تقرّب إلى الله بالأذكار والعبادات، في مكان واحد"}
+                      ? t("مع مساعد طمأنينة الذكي للرد على جميع أسئلتك الدينية")
+                      : t("تقرّب إلى الله بالأذكار والعبادات، في مكان واحد")}
                   </p>
                 </section>
 
                 <section className="daily-shortcuts lg:col-span-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <h2 className="text-lg font-bold">اختصارات اليوم</h2>
+                    <h2 className="text-lg font-bold">{t("اختصارات اليوم")}</h2>
                     <button type="button" onClick={() => setActiveTab("dashboard")}
                       className="flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-[hsl(var(--primary))] hover:bg-[var(--tint)]">
                       <ChartNoAxesCombined size={17} aria-hidden="true" />
-                      نشاطي
-                      <ChevronLeft size={15} aria-hidden="true" />
+                      {t("نشاطي")}
+                      <ChevronLeft className="ltr:rotate-180" size={15} aria-hidden="true" />
                     </button>
                   </div>
                   <DailyShortcuts navigate={setActiveTab} showLibraryBadge={showLibraryBadge} />

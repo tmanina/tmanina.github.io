@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import { isAndroidTest, reminderPermission } from "@/lib/android-test"
 import * as React from "react"
 import { BellRing, CheckCircle2, Moon, Send, ShieldCheck, Sun } from "lucide-react"
@@ -81,6 +82,7 @@ async function showReminder(title: string, body: string) {
 }
 
 export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLElement> }) {
+  const { t } = useLanguage()
   const [settings, setSettings] = React.useState<ReminderSettings>(() => loadSettings())
   const [permission, setPermission] = React.useState<NotificationPermission | "unsupported">("default")
   const [sendingTest, setSendingTest] = React.useState(false)
@@ -227,10 +229,10 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
           </div>
           <div className="min-w-0">
             <h3 className="m-0 text-lg font-extrabold text-[hsl(var(--foreground))]">
-              تذكير الأذكار
+              {t("تذكير الأذكار")}
             </h3>
             <p className="m-0 mt-0.5 text-sm font-semibold text-[hsl(var(--muted-foreground))]">
-              {active ? "التذكير اليومي مفعّل" : "التذكير متوقف"}
+              {active ? t("التذكير اليومي مفعّل") : t("التذكير متوقف")}
             </p>
           </div>
         </div>
@@ -241,7 +243,7 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
           role="switch"
           aria-checked={active}
           onClick={toggleEnabled}
-          aria-label={active ? "تعطيل التذكير" : "تفعيل التذكير"}
+          aria-label={active ? t("تعطيل التذكير") : t("تفعيل التذكير")}
           className={`relative inline-flex h-7 w-[52px] before:absolute before:-inset-y-2 before:inset-x-0 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors duration-300 ${
             active
               ? "bg-[var(--action)] dark:bg-[hsl(var(--primary))]"
@@ -289,14 +291,14 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
           <button type="button" disabled={sendingTest} onClick={handleTestNotification}
             className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--tint)] text-sm font-bold text-[hsl(var(--primary))] disabled:opacity-60">
             <Send size={16} aria-hidden="true" />
-            {sendingTest ? "جارٍ الإرسال..." : "تجربة الإشعار"}
+            {sendingTest ? t("جارٍ الإرسال...") : t("تجربة الإشعار")}
           </button>
         )}
 
         {/* Helpful Note / Unsupported Warning */}
         {permission === "unsupported" ? (
           <p className="m-0 rounded-2xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-2 text-center text-xs font-bold text-rose-600 dark:text-rose-400">
-            متصفحك الحالي لا يدعم إشعارات التنبيه.
+            {t("متصفحك الحالي لا يدعم إشعارات التنبيه.")}
           </p>
         ) : (
           <p className="m-0 flex items-center gap-2 text-sm leading-6 text-[hsl(var(--muted-foreground))]">
@@ -307,8 +309,8 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
             )}
             <span>
               {permission === "denied"
-                ? "اسمح بالإشعارات من إعدادات المتصفح لتفعيل التذكير."
-                : active ? (isAndroidTest() ? "تعمل التذكيرات على جهازك دون إنترنت." : "تحتاج إشعارات الخلفية إلى اتصال بالإنترنت.") : "اختر الموعدين وفعّل التذكير من أعلى البطاقة."}
+                ? t("اسمح بالإشعارات من إعدادات المتصفح لتفعيل التذكير.")
+                : active ? (isAndroidTest() ? t("تعمل التذكيرات على جهازك دون إنترنت.") : t("تحتاج إشعارات الخلفية إلى اتصال بالإنترنت.")) : t("اختر الموعدين وفعّل التذكير من أعلى البطاقة.")}
             </span>
           </p>
         )}

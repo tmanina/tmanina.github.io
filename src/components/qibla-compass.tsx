@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import * as React from "react"
 import { Compass, Navigation, Route } from "lucide-react"
 import { usePrayerPlace } from "./use-prayer-place"
@@ -25,6 +26,7 @@ interface CompassEvent extends DeviceOrientationEvent {
 }
 
 export function QiblaCompass() {
+  const { dir, t } = useLanguage()
   const location = usePrayerPlace()
   const [compassActive, setCompassActive] = React.useState(false)
   const [compassSupported, setCompassSupported] = React.useState<boolean | null>(null)
@@ -156,17 +158,17 @@ export function QiblaCompass() {
         : "وجّه أعلى الهاتف نحو الشمال واتّبع السهم"
       : isAligned
         ? "أنت الآن باتجاه القبلة"
-        : "استدر " + (angleDelta > 0 ? "يمينًا" : "يسارًا") + " " + ar(Math.abs(angleDelta)) + "°"
+        : t("استدر") + " " + t(angleDelta > 0 ? "يمينًا" : "يسارًا") + " " + ar(Math.abs(angleDelta)) + "°"
   return (
-    <section dir="rtl" className={s.compass}>
+    <section dir={dir} className={s.compass}>
       <header>
         <h2>
           <Compass size={24} />
-          اتجاه القبلة
+          {t("اتجاه القبلة")}
         </h2>
         <span>
           <Route size={16} />
-          {ar(Math.round(distanceKm))} كم إلى مكة
+          {ar(Math.round(distanceKm))} {t("كم إلى مكة")}
         </span>
       </header>
       <PrayerPlacePicker />
@@ -174,7 +176,7 @@ export function QiblaCompass() {
         <svg
           viewBox="-160 -160 320 320"
           role="img"
-          aria-label={"اتجاه القبلة " + ar(qiblaBearing) + " درجة من الشمال"}
+          aria-label={t("اتجاه القبلة") + " " + ar(qiblaBearing) + " " + t("درجة من الشمال")}
         >
           <circle r="149" fill="#091d30" stroke="#e7c58b" strokeWidth=".9" />
           <circle r="145" fill="#132e46" stroke="#987e52" strokeWidth=".5" />
@@ -198,7 +200,7 @@ export function QiblaCompass() {
                 fontSize="17"
                 fontWeight="bold"
               >
-                {letter}
+                {t(letter)}
               </text>
             ))}
             <circle r="97" fill="#0e263e" stroke="#b69863" strokeWidth=".6" />
@@ -230,9 +232,9 @@ export function QiblaCompass() {
           <path d="M-7 -159H7L0 -149Z" fill="var(--gold)" />
         </svg>
         <h3>
-          <bdi>{ar(Math.round(qiblaBearing))}°</bdi> · {directionLabel}
+          <bdi>{ar(Math.round(qiblaBearing))}°</bdi> · {t(directionLabel)}
         </h3>
-        <p>{hint}</p>
+        <p>{t(hint)}</p>
         <button
           type="button"
           onClick={() => {
@@ -244,15 +246,15 @@ export function QiblaCompass() {
         >
           <Navigation size={18} />
           {compassActive
-            ? "إيقاف البوصلة الحية"
+            ? t("إيقاف البوصلة الحية")
             : compassSupported === false
-              ? "إعادة تجربة البوصلة"
-              : "تشغيل البوصلة الحية"}
+              ? t("إعادة تجربة البوصلة")
+              : t("تشغيل البوصلة الحية")}
         </button>
         <small>
           {compassSupported === false
-            ? "لم تصل قراءة من الحساس. الزاوية المعروضة من الشمال الحقيقي."
-            : "للدقة، ضع الهاتف أفقيًا بعيدًا عن المعادن والمغناطيس."}
+            ? t("لم تصل قراءة من الحساس. الزاوية المعروضة من الشمال الحقيقي.")
+            : t("للدقة، ضع الهاتف أفقيًا بعيدًا عن المعادن والمغناطيس.")}
         </small>
       </div>
       {toast &&

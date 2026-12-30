@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import { useBackStep } from "@/components/use-back-step"
 import { useRadioContext, VERSE_PLAYER_ID } from "@/contexts/radio-context"
 import { sahabaSeries } from "./sahaba-data"
@@ -70,6 +71,7 @@ interface AudioQuranProps {
 }
 
 export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQuranProps) {
+  const { t, language } = useLanguage()
   const { activeIsPlaying, activeRadioId, setActiveRadio } = useRadioContext()
   const [reciters, setReciters] = React.useState<Reciter[]>([])
   const [searchQuery, setSearchQuery] = React.useState("")
@@ -556,7 +558,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
     <button
       className={s.play}
       onClick={togglePlayPause}
-      aria-label={isPlaying ? "إيقاف مؤقت" : "استئناف التلاوة"}
+      aria-label={isPlaying ? t("إيقاف مؤقت") : t("استئناف التلاوة")}
     >
       {isPlaying ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
     </button>
@@ -566,23 +568,23 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
       <button
         disabled={!canGoPrevious()}
         onClick={playPreviousSurah}
-        aria-label={lesson ? "الدرس السابق" : "السورة السابقة"}
+        aria-label={lesson ? t("الدرس السابق") : t("السورة السابقة")}
       >
         <SkipBack />
       </button>
-      <button disabled={!duration} onClick={() => seek(currentTime - 10)} aria-label="رجوع عشر ثوان">
+      <button disabled={!duration} onClick={() => seek(currentTime - 10)} aria-label={t("رجوع عشر ثوان")}>
         <RotateCcw />
         <i>10</i>
       </button>
       {play}
-      <button disabled={!duration} onClick={() => seek(currentTime + 10)} aria-label="تقديم عشر ثوان">
+      <button disabled={!duration} onClick={() => seek(currentTime + 10)} aria-label={t("تقديم عشر ثوان")}>
         <RotateCw />
         <i>10</i>
       </button>
       <button
         disabled={!canGoNext()}
         onClick={playNextSurah}
-        aria-label={lesson ? "الدرس التالي" : "السورة التالية"}
+        aria-label={lesson ? t("الدرس التالي") : t("السورة التالية")}
       >
         <SkipForward />
       </button>
@@ -596,7 +598,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
       </div>
       <input
         type="range"
-        aria-label="موضع التلاوة"
+        aria-label={t("موضع التلاوة")}
         dir="rtl"
         min={0}
         max={duration || 1}
@@ -656,18 +658,18 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
         dir="rtl"
         className={s.page}
         style={library ? { paddingBottom: 0 } : undefined}
-        aria-label={library ? "مشغّل المكتبة" : "التلاوات"}
+        aria-label={library ? t("مشغّل المكتبة") : t("التلاوات")}
       >
-        {resolving && <p role="status">جارٍ تجهيز التلاوة…</p>}
+        {resolving && <p role="status">{t("جارٍ تجهيز التلاوة…")}</p>}
         {visible && !library && (
           <div className={s.tabs}>
             <button aria-pressed={!lessons} onClick={() => showLessons(false)}>
               <Headphones size={18} />
-              القرآن الكريم
+              {t("القرآن الكريم")}
             </button>
             <button aria-pressed={lessons} onClick={() => showLessons(true)}>
               <BookOpen size={18} />
-              الدروس
+              {t("الدروس")}
             </button>
           </div>
         )}
@@ -709,18 +711,18 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                     {artist} · {series?.name || selectedMoshaf?.name.replace(" - مرتل", "")}
                   </p>
                 </div>
-                <button onClick={() => setMini(true)} aria-label="تصغير المشغّل">
+                <button onClick={() => setMini(true)} aria-label={t("تصغير المشغّل")}>
                   <ChevronDown />
                 </button>
                 <button
                   className={s.close}
                   onClick={close}
-                  aria-label={library ? "إغلاق المشغّل" : "إغلاق التلاوة"}
+                  aria-label={library ? t("إغلاق المشغّل") : t("إغلاق التلاوة")}
                 >
                   <X />
                 </button>
               </div>
-              {error && <p role="status">تعذّر تحميل الصوت. اضغط تشغيل للمحاولة مجددًا.</p>}
+              {error && <p role="status">{t("تعذّر تحميل الصوت. اضغط تشغيل للمحاولة مجددًا.")}</p>}
               {progress}
               {controls}
               <div className={s.tools}>
@@ -729,12 +731,12 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                   onClick={() => setShowTimerDropdown(!showTimerDropdown)}
                 >
                   <Timer />
-                  {remaining ? <bdi>{formatTime(remaining)}</bdi> : "مؤقّت النوم"}
+                  {remaining ? <bdi>{formatTime(remaining)}</bdi> : t("مؤقّت النوم")}
                 </button>
                 {companion && (
                   <button
                     className={s.heart}
-                    aria-label="تفضيل التسجيل"
+                    aria-label={t("تفضيل التسجيل")}
                     aria-pressed={likes.includes(companion.id)}
                     onClick={() => favorite(companion.id)}
                   >
@@ -744,7 +746,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                 {selectedSurah && (
                   <button
                     className={s.heart}
-                    aria-label="تفضيل السورة"
+                    aria-label={t("تفضيل السورة")}
                     aria-pressed={favoriteSurahs.includes(selectedSurah)}
                     onClick={(e) => toggleFavoriteSurah(selectedSurah, e)}
                   >
@@ -760,11 +762,11 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                     setTimer(Number(new FormData(e.currentTarget).get("minutes")))
                   }}
                 >
-                  <b>إيقاف الصوت بعد</b>
+                  <b>{t("إيقاف الصوت بعد")}</b>
                   <div>
                     {[15, 30, 60].map((n) => (
                       <button type="button" key={n} onClick={() => setTimer(n)}>
-                        {n} دقيقة
+                        {n} {t("دقيقة")}
                       </button>
                     ))}
                   </div>
@@ -776,13 +778,13 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                       max="1440"
                       required
                       inputMode="numeric"
-                      aria-label="عدد الدقائق"
-                      placeholder="عدد الدقائق"
+                      aria-label={t("عدد الدقائق")}
+                      placeholder={t("عدد الدقائق")}
                     />
-                    <button>تأكيد</button>
+                    <button>{t("تأكيد")}</button>
                     {remaining > 0 && (
                       <button type="button" onClick={() => setTimer(0)}>
-                        إلغاء المؤقّت
+                        {t("إلغاء المؤقّت")}
                       </button>
                     )}
                   </div>
@@ -822,16 +824,16 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
             {reader && edition ? (
               <div className={s.profile}>
                 <div className={s.titleRow}>
-                  <button aria-label="رجوع للقرّاء" onClick={()=>browse(null)}><ArrowRight/></button>
+                  <button aria-label={t("رجوع للقرّاء")} onClick={()=>browse(null)}><ArrowRight/></button>
                   <div className={s.copy}>
                     <h2>{reader.name}</h2>
-                    <p>{[countryOf(reader),edition.surah_total===114 ? "مصحف كامل" : "سور متفرقة"].filter(Boolean).join(" · ")}</p>
+                    <p>{[countryOf(reader),edition.surah_total===114 ? t("مصحف كامل") : t("سور متفرقة")].filter(Boolean).join(" · ")}</p>
                   </div>
                   {heart(reader)}
                 </div>
                 <label className={s.edition}>
-                  <span>الرواية</span>
-                  <select aria-label="الرواية والمصحف" value={edition.id}
+                  <span>{t("الرواية")}</span>
+                  <select aria-label={t("الرواية والمصحف")} value={edition.id}
                     disabled={reader.moshaf.length===1}
                     onChange={(e) => {
                       cancelTrack()
@@ -846,32 +848,32 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
               </div>
             ) : (
               <div className={s.titleRow}>
-                <button aria-label="رجوع للمكتبة" onClick={onBack}><ArrowRight/></button>
-                <h2>التلاوات</h2>
+                <button aria-label={t("رجوع للمكتبة")} onClick={onBack}><ArrowRight/></button>
+                <h2>{t("التلاوات")}</h2>
                 <span className={s.wave}><AudioLines size={30}/></span>
               </div>
             )}
             <div className={s.find}>
               <label className={s.search}>
                 <Search />
-                <input type="search" placeholder={reader ? "ابحث باسم السورة أو رقمها" : byNarration ? "ابحث باسم الرواية" : "ابحث باسم القارئ أو الرواية"}
+                <input type="search" placeholder={reader ? t("ابحث باسم السورة أو رقمها") : byNarration ? t("ابحث باسم الرواية") : t("ابحث باسم القارئ أو الرواية")}
                   value={search} onChange={e=>update(e.target.value)}/>
               </label>
-              {!reader && <button aria-label="تصفية القرّاء" aria-haspopup="dialog" onClick={()=>setOptions(true)}><SlidersHorizontal/></button>}
+              {!reader && <button aria-label={t("تصفية القرّاء")} aria-haspopup="dialog" onClick={()=>setOptions(true)}><SlidersHorizontal/></button>}
             </div>
-            {reader ? <div className={s.sectionTitle}><h2>السور</h2><span>{ids.length.toLocaleString("ar-EG")} سورة</span></div> :
+            {reader ? <div className={s.sectionTitle}><h2>{t("السور")}</h2><span>{ids.length.toLocaleString("ar-EG")} {t("سورة")}</span></div> :
               <>
                 <div className={s.sections}>
                   {([["readers","القرّاء"],["narrations","الروايات"],["favorites","المفضلة"]] as const).map(([id,label])=>
                     <button key={id} aria-pressed={panel===id} onClick={()=>{
                       if(byNarration !== (id==="narrations"))setSearchQuery("")
                       setPanel(id)
-                    }}>{label}</button>)}
+                    }}>{t(label)}</button>)}
                 </div>
                 {!byNarration && <div className={s.summary}>
-                  <span>{loading ? "جارٍ تحميل القرّاء…" : filteredReciters.length.toLocaleString("ar-EG")+" قارئ"}</span>
-                  {activeFilters && <button onClick={()=>setFilters(defaults)} aria-label="مسح التصفية">
-                    {[filters.narration,filters.coverage==="full"?"مصحف كامل":filters.coverage==="partial"?"سور متفرقة":"",filters.style].filter(Boolean).join(" · ")}<X size={15}/>
+                  <span>{loading ? t("جارٍ تحميل القرّاء…") : filteredReciters.length.toLocaleString(language)+" "+t("قارئ")}</span>
+                  {activeFilters && <button onClick={()=>setFilters(defaults)} aria-label={t("مسح التصفية")}>
+                    {[filters.narration,filters.coverage==="full"?t("مصحف كامل"):filters.coverage==="partial"?t("سور متفرقة"):"",filters.style].filter(Boolean).join(" · ")}<X size={15}/>
                   </button>}
                 </div>}
                 {options && <RecitationOptions value={filters} names={names} close={()=>setOptions(false)} apply={applyFilters}/>}
@@ -879,10 +881,10 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
             }
             {!reader && partial && (
               <button onClick={() => setRetry(retry + 1)}>
-                تعذّر تحميل بعض القرّاء · إعادة المحاولة
+                {t("تعذّر تحميل بعض القرّاء · إعادة المحاولة")}
               </button>
             )}
-            {!loading && !(reader ? ids.length : byNarration ? matchingNames.length : filteredReciters.length) && <p>لا توجد نتائج مطابقة</p>}
+            {!loading && !(reader ? ids.length : byNarration ? matchingNames.length : filteredReciters.length) && <p>{t("لا توجد نتائج مطابقة")}</p>}
             <div className={s.list} data-directory={!reader} aria-busy={!reader && deferredSearch !== searchQuery}>
               {reader && edition
                 ? ids.map((id) => {
@@ -895,14 +897,14 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                       <article key={id} data-current={current}>
                         <button
                           className={s.item}
-                          aria-label={"سورة " + surahNames[id]}
+                          aria-label={t("سورة") + " " + surahNames[id]}
                           onClick={() =>
                             current ? togglePlayPause() : handleSurahSelect(id, edition, reader)
                           }
                         >
                           <span className={s.medallion}>{id.toLocaleString("ar-EG")}</span>
                           <div className={s.copy}>
-                            <h3>سورة {surahNames[id]}</h3>
+                            <h3>{t("سورة")} {surahNames[id]}</h3>
                             <p>{meta.revelation} · {meta.versesCount.toLocaleString("ar-EG")} آية</p>
                           </div>
                           {favoriteSurahs.includes(id) && (
@@ -925,7 +927,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                   <article key={name}>
                     <button className={s.item} onClick={()=>applyFilters({...defaults,narration:name})}>
                       <span className={s.symbol}><Headphones size={20}/></span>
-                      <div className={s.copy}><h3>{name}</h3><p>{count} قارئ</p></div>
+                      <div className={s.copy}><h3>{name}</h3><p>{count} {t("قارئ")}</p></div>
                       <ChevronLeft size={17}/>
                     </button>
                   </article>
@@ -937,7 +939,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                           <span className={s.symbol}>{r.name.trim()[0]}</span>
                           <div className={s.copy}>
                             <h3>{r.name}</h3>
-                            <p>{opening === r.id ? "جارٍ تحميل السور…" : readerCaption(r, filters, deferredSearch)}</p>
+                            <p>{opening === r.id ? t("جارٍ تحميل السور…") : readerCaption(r, filters, deferredSearch, language)}</p>
                           </div>
                           <ChevronLeft size={16} />
                         </button>
@@ -948,7 +950,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
             </div>
             {!reader && !byNarration && limit < filteredReciters.length && (
               <button className={s.moreReaders} onClick={() => setLimit(old => old + 60)}>
-                عرض المزيد من القرّاء
+                {t("عرض المزيد من القرّاء")}
               </button>
             )}
           </>

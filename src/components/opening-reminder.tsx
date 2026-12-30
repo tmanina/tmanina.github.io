@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import { openShare } from "@/lib/share-card"
 
 import React from "react"
@@ -26,6 +27,7 @@ function save(value: string) {
   }
 }
 export function OpeningSetting() {
+  const { t } = useLanguage()
   const [enabled, setEnabled] = React.useState(() => read() !== "off")
   const [error, setError] = React.useState(false)
   React.useEffect(() => {
@@ -41,9 +43,9 @@ export function OpeningSetting() {
     <label className="flex items-center gap-3 rounded-2xl bg-card border p-4">
       <BookOpen className="text-primary shrink-0" />
       <span className="grow">
-        <b>تذكير عند فتح التطبيق</b>
-        <span className="block text-sm text-muted-foreground">آية وحديث بالتناوب على الرئيسية</span>
-        {error && <span role="status">تعذّر حفظ التفضيل</span>}
+        <b>{t("تذكير عند فتح التطبيق")}</b>
+        <span className="block text-sm text-muted-foreground">{t("آية وحديث بالتناوب على الرئيسية")}</span>
+        {error && <span role="status">{t("تعذّر حفظ التفضيل")}</span>}
       </span>
       <input
         type="checkbox"
@@ -84,6 +86,7 @@ function resumeChoice() {
 }
 
 export function OpeningReminder({ home, blocked }: { home: boolean; blocked: boolean }) {
+  const { dir, t } = useLanguage()
   const [card, setCard] = React.useState<Card | null>(null)
   const started = React.useRef(false)
   const dialog = React.useRef<HTMLDialogElement>(null)
@@ -155,7 +158,7 @@ export function OpeningReminder({ home, blocked }: { home: boolean; blocked: boo
   return (
     <dialog
       ref={dialog}
-      dir="rtl"
+      dir={dir}
       aria-labelledby="opening-title"
       onCancel={() => setCard(null)}
       onClick={(e) => {
@@ -170,22 +173,22 @@ export function OpeningReminder({ home, blocked }: { home: boolean; blocked: boo
           </span>
           <div className="grow">
             <p className="text-sm text-muted-foreground">
-              {verse ? "آية كريمة وتفسيرها" : "من هدي النبي ﷺ"}
+              {verse ? t("آية كريمة وتفسيرها") : t("من هدي النبي ﷺ")}
             </p>
             <h2 id="opening-title" className="text-xl font-extrabold">
-              {verse ? "آية اليوم" : "حديث اليوم"}
+              {verse ? t("آية اليوم") : t("حديث اليوم")}
             </h2>
           </div>
           <button
             className="grid size-11 place-items-center rounded-full focus-visible:outline-primary focus-visible:bg-card"
-            aria-label="إغلاق التذكير"
+            aria-label={t("إغلاق التذكير")}
             onClick={() => setCard(null)}
           >
             <X />
           </button>
         </header>
         <div className="space-y-3 p-4">
-          <div className="rounded-3xl border bg-[hsl(var(--primary)/0.04)] px-4 py-5 text-center">
+          <div dir="rtl" lang="ar" className="rounded-3xl border bg-[hsl(var(--primary)/0.04)] px-4 py-5 text-center">
             <p
               style={{ fontFamily: verse ? "var(--type-amiri)" : "var(--font-amiri)", lineHeight: 1.95 }}
               className={verse ? "text-[26px]" : "text-[21px]"}
@@ -199,13 +202,13 @@ export function OpeningReminder({ home, blocked }: { home: boolean; blocked: boo
           <details key={card.ref} className="group rounded-2xl border bg-muted/40 p-3">
             <summary className="flex items-center cursor-pointer gap-2 min-h-10">
               <BookOpen size={17} />
-              <b className="grow">{verse ? "التفسير" : "شرح الحديث"}</b>
+              <b className="grow">{verse ? t("التفسير") : t("شرح الحديث")}</b>
               <span className="text-sm text-primary">
-                {verse ? "التفسير الميسّر" : "موسوعة الأحاديث"}
+                {verse ? t("التفسير الميسّر") : t("موسوعة الأحاديث")}
               </span>
               <ChevronDown size={18} className="group-open:rotate-180" />
             </summary>
-            <p className="pt-2 text-[17px] leading-8">{card.details}</p>
+            <p dir="rtl" lang="ar" className="pt-2 text-[17px] leading-8">{card.details}</p>
           </details>
           <div className="flex gap-2">
             {verse ? (
@@ -216,7 +219,7 @@ export function OpeningReminder({ home, blocked }: { home: boolean; blocked: boo
                   openReader({ page: card.page })
                 }}
               >
-                اقرأ في المصحف
+                {t("اقرأ في المصحف")}
               </button>
             ) : (
               <a
@@ -225,13 +228,13 @@ export function OpeningReminder({ home, blocked }: { home: boolean; blocked: boo
                 rel="noopener noreferrer"
                 href={"https://hadeethenc.com/ar/browse/hadith/" + card.ref}
               >
-                مصدر الحديث
+                {t("مصدر الحديث")}
               </a>
             )}
-            <button className={button} aria-label="نسخ" onClick={() => void send(false)}>
+            <button className={button} aria-label={t("نسخ")} onClick={() => void send(false)}>
               <Copy size={18} />
             </button>
-            <button className={button} aria-label="مشاركة" onClick={() => void send(true)}>
+            <button className={button} aria-label={t("مشاركة")} onClick={() => void send(true)}>
               <Share2 size={18} />
             </button>
           </div>
@@ -244,13 +247,13 @@ export function OpeningReminder({ home, blocked }: { home: boolean; blocked: boo
               }}
             >
               <RefreshCw size={16} />
-              تذكير آخر
+              {t("تذكير آخر")}
             </button>
             <button
               className="rounded-2xl bg-[var(--action)] text-white font-bold"
               onClick={() => setCard(null)}
             >
-              حسنًا
+              {t("حسنًا")}
             </button>
           </div>
           <button
@@ -261,10 +264,10 @@ export function OpeningReminder({ home, blocked }: { home: boolean; blocked: boo
             }}
           >
             <EyeOff size={17} />
-            لا تظهر مرة أخرى
+            {t("لا تظهر مرة أخرى")}
           </button>
           <p className="text-center text-sm text-muted-foreground">
-            يمكنك تغيير اختيارك من صفحة تذكيرات
+            {t("يمكنك تغيير اختيارك من صفحة تذكيرات")}
           </p>
         </div>
         <FloatingToast message={notice} isVisible={!!notice} onClose={() => setNotice("")} />

@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react"
 import { fontKey, fonts } from "@/lib/appearance"
+import { languageKey } from "@/lib/languages"
 
 const changed = "tmanina-appearance-changed"
-type Preference = "quran_night_mode" | "vibrationEnabled" | "tmanina_tasbih_sound" | typeof fontKey
+type Preference = "quran_night_mode" | "vibrationEnabled" | "tmanina_tasbih_sound" | typeof fontKey | typeof languageKey
 type Change = { key: Preference; value: string | null }
 
 function read(key: Preference) {
@@ -15,7 +16,7 @@ function read(key: Preference) {
   }
 }
 
-function useChoice(key: Preference) {
+export function useChoice(key: Preference) {
   const [value, setValue] = useState(() => read(key))
   useEffect(() => {
     function update(next: string | null) {

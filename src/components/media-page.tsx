@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import { returnToList } from "./use-back-step"
 
 import { optionalAsset } from "@/lib/android-test"
@@ -35,10 +36,11 @@ const ProphetsStories = dynamic(() => import("./prophets/prophets-stories").then
 const SunnahPage = dynamic(() => import("./sunnah/sunnah-page").then(m => m.SunnahPage), { loading: LoadingSpinner })
 
 function LoadingSpinner() {
+  const { t } = useLanguage()
   return (
     <div className="text-center py-12">
       <div className="w-10 h-10 border-4 border-border border-t-[hsl(var(--primary))] rounded-full animate-spin mx-auto mb-4" />
-      <p className="text-muted-foreground text-sm">جاري التحميل...</p>
+      <p className="text-muted-foreground text-sm">{t("جاري التحميل...")}</p>
     </div>
   )
 }
@@ -185,6 +187,7 @@ function useLibraryConnection() {
 }
 
 export function MediaPage({player}:{player?:import("./audio-quran").StoryControls}) {
+  const { t } = useLanguage()
     const router = useRouter()
     const searchParams = useSearchParams()
     const { reader, openReader } = useTextMushaf()
@@ -237,11 +240,11 @@ export function MediaPage({player}:{player?:import("./audio-quran").StoryControl
     const [search, setSearch] = React.useState("")
     const query = normalizeArabic(search).toLowerCase()
     const matches = (text: string) => normalizeArabic(text).toLowerCase().includes(query)
-    const showBooks = (category === 0 || category === 5) && matches("الكتب رياض الصالحين وشرحه شرح رياض الصالحين الإمام النووي ابن عثيمين محمد بن صالح العثيمين ماهر الفحل")
+    const showBooks = (category === 0 || category === 5) && matches("books Riyad as-Salihin commentary الكتب رياض الصالحين وشرحه شرح رياض الصالحين الإمام النووي ابن عثيمين محمد بن صالح العثيمين ماهر الفحل")
     const groups = libraryGroups.map((group, index) => ({
         ...group,
         cards: group.cards.filter(card => (!category || category === index + 1) &&
-            matches([group.heading, card.title, card.description, card.id === "radio" ? "راديو" : card.id === "audio" ? "قرآن كريم صوتي دروس" : ""].join(" ")))
+            matches([group.heading, card.title, card.description, t(group.heading), t(card.title), t(card.description), card.id === "radio" ? "راديو" : card.id === "audio" ? "قرآن كريم صوتي دروس" : ""].join(" ")))
     })).filter(group => group.cards.length)
 
     return (
@@ -251,40 +254,40 @@ export function MediaPage({player}:{player?:import("./audio-quran").StoryControl
                 <div className={ed.edition}>
                     <header className={ed.hero+" "+ui.catalog}>
                         <div>
-                            <div className={ed.kicker}>فهرس المكتبة</div>
-                            <h2>المكتبة الإسلامية</h2>
-                            <p>{online === false ? "تصفّح المصحف والكتب المحفوظة دون اتصال." : "اقرأ، استمع، واستكشف كتب السنّة والسِّيَر."}</p>
+                            <div className={ed.kicker}>{t("فهرس المكتبة")}</div>
+                            <h2>{t("المكتبة الإسلامية")}</h2>
+                            <p>{online === false ? t("تصفّح المصحف والكتب المحفوظة دون اتصال.") : t("اقرأ، استمع، واستكشف كتب السنّة والسِّيَر.")}</p>
                         </div>
                         <LibraryBig strokeWidth={1.2} aria-hidden/>
                     </header>
                     <label className={ed.search}><Search size={19} aria-hidden/>
-                        <input type="search" aria-label="بحث في فهرس المكتبة" placeholder="ابحث عن كتاب أو قسم…" value={search}
+                        <input type="search" aria-label={t("بحث في فهرس المكتبة")} placeholder={t("ابحث عن كتاب أو قسم…")} value={search}
                             onChange={e=>setSearch(e.target.value)} />
                     </label>
-                    <div className={ui.tabs} role="group" aria-label="تصفية المكتبة">
+                    <div className={ui.tabs} role="group" aria-label={t("تصفية المكتبة")}>
                         {["الكل","القرآن","السنّة","دعاء وسِيَر","استماع","الكتب"].map((name,index)=>
-                            <button key={name} aria-pressed={category===index} onClick={()=>setCategory(index)}>{name}</button>)}
+                            <button key={name} aria-pressed={category===index} onClick={()=>setCategory(index)}>{t(name)}</button>)}
                     </div>
                     {!showBooks && !groups.length && <div className="py-8 text-center" role="status">
-                        لا توجد نتائج في هذا القسم
-                        <button className={ed.tag+" mx-auto mt-4 min-h-11"} onClick={()=>{setSearch("");setCategory(0)}}>عرض كل المكتبة</button>
+                        {t("لا توجد نتائج في هذا القسم")}
+                        <button className={ed.tag+" mx-auto mt-4 min-h-11"} onClick={()=>{setSearch("");setCategory(0)}}>{t("عرض كل المكتبة")}</button>
                     </div>}
                     {groups.map(group => (
                         <section key={group.heading}>
-                            <h3 className={ui.heading}>{group.heading}</h3>
+                            <h3 className={ui.heading}>{t(group.heading)}</h3>
                             <div className={ui.list}>
                                 {group.cards.map(card => {
                                     const badge = card.badge === "temporary" ? (showNewBadge ? "جديد" : null) : card.badge
                                     return <button
-                                        key={card.id} type="button" className={ui.entry} title={card.action}
+                                        key={card.id} type="button" className={ui.entry} title={t(card.action)}
                                         disabled={(!online && card.id !== "text-preview") || card.id === "video"}
                                         onClick={() => handleSectionChange(card.id)}>
                                         <IconTile icon={card.icon} tone={card.tone} />
                                         <span>
-                                            <strong>{card.title}{badge && <em>{badge}</em>}</strong>
-                                            <small>{card.id==="hadiths" && "39,000+ حديث · "}{card.description}</small>
+                                            <strong>{t(card.title)}{badge && <em>{t(badge)}</em>}</strong>
+                                            <small>{card.id==="hadiths" && t("39,000+ حديث ·") + " "}{t(card.description)}</small>
                                         </span>
-                                        {card.id!=="video" && <ChevronLeft size={17} aria-hidden/>}
+                                        {card.id!=="video" && <ChevronLeft className="ltr:rotate-180" size={17} aria-hidden/>}
                                     </button>
                                 })}
                             </div>
@@ -294,7 +297,7 @@ export function MediaPage({player}:{player?:import("./audio-quran").StoryControl
                 </div>
             ) : (
                 /* Sub-views */
-                <div data-reading-font={["quran","mushaf-tafsir","surah-list","hadiths"].includes(activeSection) || undefined} className="animate__animated animate__fadeIn">
+                <div dir={["quran","mushaf-tafsir","surah-list","hadiths"].includes(activeSection) ? "rtl" : undefined} data-reading-font={["quran","mushaf-tafsir","surah-list","hadiths"].includes(activeSection) || undefined} className="animate__animated animate__fadeIn">
                     {!["prophets","ruqyah","asmaa"].includes(activeSection)&&(
                     <Button
                         onClick={() => handleSectionChange(null)}
@@ -302,7 +305,7 @@ export function MediaPage({player}:{player?:import("./audio-quran").StoryControl
                         className="rounded-full mb-4"
                     >
                         <ArrowRight aria-hidden="true" />
-                        رجوع للمكتبة
+                        {t("رجوع للمكتبة")}
                     </Button>)}
 
                     {activeSection === 'dua' && (

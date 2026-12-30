@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import { useListening } from "@/components/use-listening"
 import { createPortal } from "react-dom"
 import * as React from "react"
@@ -30,6 +31,7 @@ interface RadioPlayerProps {
 }
 
 export function RadioPlayer({ onBack, visible, onTrack, onOpen }: RadioPlayerProps) {
+  const { t } = useLanguage()
   // Separate owner from the quick radio, even when both select Cairo.
   const owner = -3
   const anchor = React.useRef<HTMLDivElement>(null)
@@ -306,7 +308,7 @@ export function RadioPlayer({ onBack, visible, onTrack, onOpen }: RadioPlayerPro
     <button
       className={r.play}
       onClick={togglePlayPause}
-      aria-label={isPlaying ? "إيقاف مؤقت" : "تشغيل الإذاعة"}
+      aria-label={isPlaying ? t("إيقاف مؤقت") : t("تشغيل الإذاعة")}
     >
       {isPlaying ? <Pause /> : <Play />}
     </button>
@@ -345,13 +347,13 @@ export function RadioPlayer({ onBack, visible, onTrack, onOpen }: RadioPlayerPro
                 <RadioTower />
               </span>
               <div className="flex-1 min-w-0">
-                <p>{isPlaying ? "على الهواء" : "إذاعة مباشرة"}</p>
+                <p>{isPlaying ? t("على الهواء") : t("إذاعة مباشرة")}</p>
                 <h2>{playingRadio.name}</h2>
               </div>
-              <button onClick={() => setMini(true)} aria-label="تصغير المشغّل">
+              <button onClick={() => setMini(true)} aria-label={t("تصغير المشغّل")}>
                 <ChevronDown />
               </button>
-              <button onClick={() => stopRadio()} aria-label="إغلاق الإذاعة">
+              <button onClick={() => stopRadio()} aria-label={t("إغلاق الإذاعة")}>
                 <X />
               </button>
             </div>
@@ -361,7 +363,7 @@ export function RadioPlayer({ onBack, visible, onTrack, onOpen }: RadioPlayerPro
               <input
                 type="range"
                 className="min-w-0 flex-1"
-                aria-label="مستوى الصوت"
+                aria-label={t("مستوى الصوت")}
                 value={volume}
                 min="0"
                 max="1"
@@ -369,7 +371,7 @@ export function RadioPlayer({ onBack, visible, onTrack, onOpen }: RadioPlayerPro
                 onChange={(e) => setVolume(Number(e.target.value))}
               />
               <button
-                aria-label="مؤقت الإذاعة"
+                aria-label={t("مؤقت الإذاعة")}
                 aria-expanded={timerOpen}
                 onClick={() => setTimerOpen(!timerOpen)}
               >
@@ -385,11 +387,11 @@ export function RadioPlayer({ onBack, visible, onTrack, onOpen }: RadioPlayerPro
                   setTimer(Number(new FormData(e.currentTarget).get("minutes")))
                 }}
               >
-                <p>إيقاف البث بعد</p>
+                <p>{t("إيقاف البث بعد")}</p>
                 <div>
                   {[5, 15, 30, 60].map((n) => (
                     <button type="button" key={n} onClick={() => setTimer(n)}>
-                      {n} دقيقة
+                      {n} {t("دقيقة")}
                     </button>
                   ))}
                 </div>
@@ -400,13 +402,13 @@ export function RadioPlayer({ onBack, visible, onTrack, onOpen }: RadioPlayerPro
                     required
                     min={1}
                     max={1440}
-                    aria-label="مدة المؤقت بالدقائق"
-                    placeholder="دقائق"
+                    aria-label={t("مدة المؤقت بالدقائق")}
+                    placeholder={t("دقائق")}
                   />
-                  <button>تأكيد</button>
+                  <button>{t("تأكيد")}</button>
                   {deadline > 0 && (
                     <button type="button" onClick={() => setTimer(0)}>
-                      إلغاء المؤقّت
+                      {t("إلغاء المؤقّت")}
                     </button>
                   )}
                 </div>
@@ -433,7 +435,7 @@ export function RadioPlayer({ onBack, visible, onTrack, onOpen }: RadioPlayerPro
       {visible && (
         <section className={s.edition + " pb-24"}>
           <button onClick={selected ? handleBackToCategories : onBack} className={s.tag + " mb-3 min-h-10"}>
-            {selected ? "كل الإذاعات" : "رجوع للمكتبة"}
+            {selected ? t("كل الإذاعات") : t("رجوع للمكتبة")}
             <ChevronLeft size={16} />
           </button>
           <EditionHeader
@@ -445,7 +447,7 @@ export function RadioPlayer({ onBack, visible, onTrack, onOpen }: RadioPlayerPro
             <Search size={18} />
             <input
               type="search"
-              placeholder={selected ? "ابحث في القسم…" : "ابحث في كل الإذاعات…"}
+              placeholder={selected ? t("ابحث في القسم…") : t("ابحث في كل الإذاعات…")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -454,7 +456,7 @@ export function RadioPlayer({ onBack, visible, onTrack, onOpen }: RadioPlayerPro
             <div className={s.row + " mb-3"}>
               {error}
               <button className={s.tag} onClick={fetchRadios}>
-                إعادة المحاولة
+                {t("إعادة المحاولة")}
               </button>
             </div>
           )}
@@ -477,7 +479,7 @@ export function RadioPlayer({ onBack, visible, onTrack, onOpen }: RadioPlayerPro
                       </span>
                       <span className={s.tools}>
                         <span className="text-sm text-muted-foreground">{c.description}</span>
-                        <span className={s.tag}>{count} محطة</span>
+                        <span className={s.tag}>{count} {t("محطة")}</span>
                       </span>
                     </button>
                   ) : null
@@ -504,7 +506,7 @@ export function RadioPlayer({ onBack, visible, onTrack, onOpen }: RadioPlayerPro
                   )
                 })}
           </div>
-          {!loading && !filteredRadios.length && <p className="text-center my-6">لا توجد محطة مطابقة</p>}
+          {!loading && !filteredRadios.length && <p className="text-center my-6">{t("لا توجد محطة مطابقة")}</p>}
         </section>
       )}
     </>

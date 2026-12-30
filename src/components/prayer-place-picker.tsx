@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import { useEffect, useRef, useState } from "react"
 import { Check, ChevronDown, Globe2, LocateFixed, MapPin, Search, Loader2, Settings } from "lucide-react"
 import { createPortal } from "react-dom"
@@ -38,6 +39,7 @@ function locate(): Promise<Fix> {
 }
 
 export function PrayerPlacePicker() {
+  const { dir, t } = useLanguage()
   const place = usePrayerPlace()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
@@ -150,7 +152,7 @@ export function PrayerPlacePicker() {
   }
 
   return (
-    <div className={s.picker} dir="rtl">
+    <div className={s.picker} dir={dir}>
       <div className={s.line}>
         <button
           type="button"
@@ -161,17 +163,17 @@ export function PrayerPlacePicker() {
           }}
           disabled={gps}
           aria-expanded={open}
-          aria-label={"تغيير الموقع، " + place.label}
+          aria-label={t("تغيير الموقع،") + " " + place.label}
         >
           <MapPin size={19} />
           <span>
-            <strong>{place.label}</strong>
+            <strong>{t(place.label)}</strong>
             <small>
               {place.source === "gps"
-                ? "قرب موقعك"
+                ? t("قرب موقعك")
                 : !place.updatedAt && place.cityKey === "cairo"
-                  ? "الموقع الافتراضي"
-                  : "الموقع المختار"}{" "}
+                  ? t("الموقع الافتراضي")
+                  : t("الموقع المختار")}{" "}
               · <bdi>{place.timeZone}</bdi>
             </small>
           </span>
@@ -179,19 +181,19 @@ export function PrayerPlacePicker() {
         </button>
         <button type="button" className={s.gps} disabled={gps} onClick={gpsFix}>
           {gps ? <Loader2 className="animate-spin" size={19} /> : <LocateFixed size={19} />}
-          {gps ? "جارٍ التحديد" : "موقعي GPS"}
+          {gps ? t("جارٍ التحديد") : t("موقعي GPS")}
         </button>
       </div>
       {place.source === "gps" && !!place.accuracy && (
-        <small>دقة الموقع ±{place.accuracy.toLocaleString("ar-EG")} م · الحساب بإحداثياتك</small>
+        <small>{t("دقة الموقع ±")}{place.accuracy.toLocaleString("ar-EG")} {t("م · الحساب بإحداثياتك")}</small>
       )}
       {issue && (
         <div className={s.help}>
           {issue === "denied"
-            ? "اسمح بالموقع أثناء استخدام التطبيق أو ابحث عن مدينتك."
+            ? t("اسمح بالموقع أثناء استخدام التطبيق أو ابحث عن مدينتك.")
             : issue === "disabled"
-              ? "الموقع مغلق. فعّله من الإعدادات ثم اضغط «موقعي GPS»."
-              : "تعذّر تحديد الموقع. تأكّد من تشغيل الموقع أو اختر مدينتك يدويًا."}
+              ? t("الموقع مغلق. فعّله من الإعدادات ثم اضغط «موقعي GPS».")
+              : t("تعذّر تحديد الموقع. تأكّد من تشغيل الموقع أو اختر مدينتك يدويًا.")}
           {device()?.settings && (
             <button
               type="button"
@@ -202,7 +204,7 @@ export function PrayerPlacePicker() {
               }
             >
               <Settings size={16} />
-              فتح الإعدادات
+              {t("فتح الإعدادات")}
             </button>
           )}
         </div>
@@ -218,7 +220,7 @@ export function PrayerPlacePicker() {
         aria-expanded={open}
       >
         <Search size={16} />
-        {open ? "إغلاق البحث" : "البحث عن مدينة حول العالم"}
+        {open ? t("إغلاق البحث") : t("البحث عن مدينة حول العالم")}
       </button>
       {open && (
         <div className={s.panel}>
@@ -231,19 +233,19 @@ export function PrayerPlacePicker() {
             <input
               autoFocus
               maxLength={75}
-              aria-label="اسم المدينة"
-              placeholder="مثلاً برلين أو London"
+              aria-label={t("اسم المدينة")}
+              placeholder={t("مثلاً برلين أو London")}
               value={query}
               onChange={(e) => change(e.target.value)}
             />
             <button type="submit" disabled={searching || query.trim().length < 2}>
-              {searching ? <Loader2 className="animate-spin" size={16} /> : <Globe2 size={16} />}بحث أونلاين
+              {searching ? <Loader2 className="animate-spin" size={16} /> : <Globe2 size={16} />}{t("بحث أونلاين")}
             </button>
           </form>
-          <small>اكتب للبحث محليًا. البحث أونلاين يرسل اسم المدينة إلى Open-Meteo.</small>
+          <small>{t("اكتب للبحث محليًا. البحث أونلاين يرسل اسم المدينة إلى Open-Meteo.")}</small>
           <div className={s.results}>
             {query.trim().length >= 2 && !(remote ?? local).length && !searching && (
-              <p>لا توجد نتائج هنا. جرّب اسمًا آخر أو البحث أونلاين.</p>
+              <p>{t("لا توجد نتائج هنا. جرّب اسمًا آخر أو البحث أونلاين.")}</p>
             )}
             {(remote ?? local).map((row, i) => (
               <button type="button" key={i} onClick={() => select(row)}>
@@ -278,7 +280,7 @@ export function PrayerPlacePicker() {
       )}
       {notice &&
         createPortal(
-          <FloatingToast message={notice} isVisible={!!notice} onClose={() => setNotice("")} />,
+          <FloatingToast message={t(notice)} isVisible={!!notice} onClose={() => setNotice("")} />,
           document.body,
         )}
     </div>

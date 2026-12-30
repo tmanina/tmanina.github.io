@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import { homeWidgets } from "@/lib/home-widgets"
 import { LayoutGrid } from "lucide-react"
 import { InterfaceUpdateCard } from "@/components/interface-updates"
@@ -42,7 +43,7 @@ export const PrayerBeads = createLucideIcon("PrayerBeads", [
   ["path", { key: "tassel", d: "M12 17.5V20m-1.5 2 1.5-2 1.5 2" }],
 ])
 
-const settings: Shortcut = { tab: "settings", label: "الإعدادات", description: "خط التطبيق ومظهر المصحف والصوت", icon: Settings2, tone: "gold" }
+const settings: Shortcut = { tab: "settings", label: "الإعدادات", description: "اللغة والخط والمظهر والصوت", icon: Settings2, tone: "gold" }
 const activity: Shortcut = {
   tab: "dashboard", label: "لوحة النشاط", description: "تابع إنجازات اليوم وتقرير الأسبوع",
   icon: ChartNoAxesCombined, tone: "amber",
@@ -86,15 +87,16 @@ const dailyShortcuts: Shortcut[] = [
 ]
 
 export function DailyShortcuts({ navigate, showLibraryBadge }: { navigate: Navigate; showLibraryBadge: boolean }) {
+  const { t } = useLanguage()
   const { reader, openReader } = useTextMushaf()
   return (
     <div className="grid grid-cols-3 gap-2.5 md:grid-cols-6 md:gap-3">
       {reader}
       {dailyShortcuts.map(item => (
         <button key={item.label} type="button" className="home-action-card relative flex flex-col items-center justify-center gap-2 text-center" onClick={item.id === "text-preview" ? openReader : () => navigate(item.tab, item.id)}>
-          {showLibraryBadge && item.tab === "media" && !item.id && <span className="library-new-badge">جديد</span>}
+          {showLibraryBadge && item.tab === "media" && !item.id && <span className="library-new-badge">{t("جديد")}</span>}
           <IconTile icon={item.icon} tone={item.tone} />
-          <span className="w-full text-center">{item.label}</span>
+          <span className="w-full text-center">{t(item.label)}</span>
         </button>
       ))}
     </div>
@@ -119,11 +121,12 @@ interface CardProps extends Omit<Shortcut, "tab" | "id"> {
 }
 
 export function ShortcutCard({ label, description, icon, tone, onClick, row, className }: CardProps) {
+  const { t } = useLanguage()
   return (
     <button
       type="button"
       className={cn(
-        "shortcut-card relative flex gap-3 rounded-[18px] border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-3 text-right hover:border-[hsl(var(--primary))] active:scale-[0.98]",
+        "shortcut-card relative flex gap-3 rounded-[18px] border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-3 text-start hover:border-[hsl(var(--primary))] active:scale-[0.98]",
         row ? "items-center" : "flex-col justify-between gap-1.5 md:p-5",
         className
       )}
@@ -131,21 +134,22 @@ export function ShortcutCard({ label, description, icon, tone, onClick, row, cla
     >
       <IconTile icon={icon} tone={tone} />
       <span className="flex flex-col gap-1">
-        <span className="font-bold leading-6">{label}</span>
-        <span className="text-xs leading-5 text-muted-foreground">{description}</span>
+        <span className="font-bold leading-6">{t(label)}</span>
+        <span className="text-xs leading-5 text-muted-foreground">{description && t(description)}</span>
       </span>
-      <ChevronLeft className={cn("size-4 shrink-0 text-muted-foreground", row ? "ms-auto" : "absolute left-3 top-6 md:top-8")} aria-hidden="true" />
+      <ChevronLeft className={cn("size-4 shrink-0 text-muted-foreground ltr:rotate-180", row ? "ms-auto" : "absolute end-3 top-6 md:top-8")} aria-hidden="true" />
     </button>
   )
 }
 
 export function MoreShortcuts({ navigate, onInstall, installLabel }: { navigate: Navigate; onInstall?: () => void; installLabel: string }) {
+  const { t } = useLanguage()
   return (
     <section className="more-shortcuts">
       <ShortcutCard {...activity} onClick={() => navigate(activity.tab)} row className="w-full border-border bg-[var(--tint)] py-3.5 dark:border-[var(--action)] dark:bg-[#0a0906]" />
       <ShortcutCard {...settings} onClick={() => navigate(settings.tab)} row className="mt-2 w-full" />
       {homeWidgets() && <ShortcutCard label="الويدجت" description="خصّص الشاشة الرئيسية وإشعار الصلاة" icon={LayoutGrid} tone="teal" onClick={() => navigate("widgets")} row className="mt-2 w-full" />}
-      <h2 className="mb-2.5 mt-4 text-lg font-bold">اختصارات سريعة</h2>
+      <h2 className="mb-2.5 mt-4 text-lg font-bold">{t("اختصارات سريعة")}</h2>
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4">
         {shortcuts.map(item => (
           <ShortcutCard key={item.label} {...item} onClick={() => navigate(item.tab, item.id)} />
@@ -153,7 +157,7 @@ export function MoreShortcuts({ navigate, onInstall, installLabel }: { navigate:
       </div>
       <div className="mt-3 flex items-center justify-center gap-3 border-t border-border pt-1 text-[13px] text-muted-foreground">
         <button type="button" onClick={() => navigate("share")} className="flex min-h-11 items-center gap-2 hover:text-foreground">
-          <Share2 size={16} /> مشاركة التطبيق
+          <Share2 size={16} /> {t("مشاركة التطبيق")}
         </button>
         {onInstall && <>
           <span className="h-4 border-s border-border" />
@@ -173,6 +177,7 @@ interface MenuProps {
 }
 
 export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
+  const { dir, t } = useLanguage()
   const [open, setOpen] = React.useState(false)
   const pendingNavigation = React.useRef<(() => void) | null>(null)
   const { theme, toggle } = useTheme()
@@ -198,7 +203,7 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
         onClick={() => selectDestination(item.tab, item.id)}
       >
         <IconTile icon={item.icon} tone={item.tone} small />
-        {item.label}
+        {t(item.label)}
         {active && <span className="ms-auto me-1 size-1.5 rounded-full bg-[hsl(var(--primary))]" />}
       </button>
     )
@@ -206,26 +211,26 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger className="flex size-10 items-center justify-center rounded-full hover:bg-[var(--tint)] data-[state=open]:bg-[var(--tint)]" aria-label="فتح القائمة">
+      <SheetTrigger className="flex size-10 items-center justify-center rounded-full hover:bg-[var(--tint)] data-[state=open]:bg-[var(--tint)]" aria-label={t("فتح القائمة")}>
         <Menu size={23} />
       </SheetTrigger>
       <SheetContent
-        side="left" dir="rtl" aria-describedby={undefined}
+        side={dir === "rtl" ? "left" : "right"} dir={dir} aria-describedby={undefined}
         onCloseAutoFocus={event => {
           if (!pendingNavigation.current) return
           event.preventDefault()
           pendingNavigation.current()
           pendingNavigation.current = null
         }}
-        className="inset-y-auto flex flex-col gap-0 left-3 top-14 h-auto max-h-[calc(100dvh-9.5rem-env(safe-area-inset-bottom,0px))] w-[68vw] min-w-[238px] max-w-[320px] overflow-hidden rounded-[18px] border border-border bg-[hsl(var(--card))] p-0 shadow-2xl sm:max-w-[320px] lg:left-[calc(50%_-_31rem)] dark:bg-black"
+        className="inset-y-auto flex flex-col gap-0 rtl:left-3 ltr:right-3 top-14 h-auto max-h-[calc(100dvh-9.5rem-env(safe-area-inset-bottom,0px))] w-[68vw] min-w-[238px] max-w-[320px] overflow-hidden rounded-[18px] border border-border bg-[hsl(var(--card))] p-0 shadow-2xl sm:max-w-[320px] lg:rtl:left-[calc(50%_-_31rem)] lg:ltr:right-[calc(50%_-_31rem)] dark:bg-black"
       >
         <div className="flex min-h-[50px] shrink-0 items-center justify-between gap-1 border-b border-border bg-background pe-9 ps-3 dark:bg-[#141414]">
-          <SheetTitle className="text-[15px] font-bold max-[379px]:text-[12px] whitespace-nowrap">القائمة السريعة</SheetTitle>
-          <button type="button" onClick={toggle} aria-label={dark ? "تبديل إلى الوضع النهاري" : "تبديل إلى الوضع الليلي"}
+          <SheetTitle className="text-[15px] font-bold max-[379px]:text-[12px] whitespace-nowrap">{t("القائمة السريعة")}</SheetTitle>
+          <button type="button" onClick={toggle} aria-label={dark ? t("تبديل إلى الوضع النهاري") : t("تبديل إلى الوضع الليلي")}
             className="flex items-center gap-1.5 rounded-xl border border-border bg-[var(--tint)] px-1.5 py-1 text-xs font-bold dark:bg-[#292929]">
             <span className="flex items-center gap-1 rounded-lg bg-card px-1.5 py-1">
               {dark ? <Moon size={15} className="text-[hsl(var(--primary))]" /> : <Sun size={15} className="text-[#94620e]" />}
-              {dark ? "داكن" : "فاتح"}
+              {dark ? t("داكن") : t("فاتح")}
             </span>
             {dark ? <Sun size={15} /> : <Moon size={15} />}
           </button>
@@ -241,23 +246,23 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
             >
               <IconTile icon={Download} tone="teal" small />
               <span className="flex flex-col gap-0.5">
-                <span className="text-[15px] font-bold">تحميل التطبيق</span>
-                <span className="text-xs text-muted-foreground">أندرويد · <bdi dir="ltr">TEST 23 · APK</bdi></span>
+                <span className="text-[15px] font-bold">{t("تحميل التطبيق")}</span>
+                <span className="text-xs text-muted-foreground">{t("أندرويد ·")} <bdi dir="ltr">TEST 23 · APK</bdi></span>
               </span>
             </a>
             <p className="px-1 text-xs leading-5 text-muted-foreground">
-              قد يفحص أندرويد التطبيق قبل التثبيت. انتظر النتيجة، وأوقف التثبيت إذا ظهر تحذير خطر.
+              {t("قد يفحص أندرويد التطبيق قبل التثبيت. انتظر النتيجة، وأوقف التثبيت إذا ظهر تحذير خطر.")}
             </p>
             </div>
           )}
           <button type="button" onClick={() => selectDestination("hadith-search")}
             className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-border bg-background px-2 font-bold dark:bg-[var(--ink)]">
             <span className="flex size-7 items-center justify-center rounded-lg bg-[var(--tint)] dark:bg-[var(--action)]"><Search size={17} /></span>
-            البحث في الأحاديث
+            {t("البحث في الأحاديث")}
           </button>
-          <h3 className="mt-1 px-2 text-sm font-bold leading-6 text-muted-foreground dark:text-[hsl(var(--primary))]">الأقسام</h3>
+          <h3 className="mt-1 px-2 text-sm font-bold leading-6 text-muted-foreground dark:text-[hsl(var(--primary))]">{t("الأقسام")}</h3>
           {sections.map(menuRow)}
-          <h3 className="mt-1 border-t border-border px-2 pt-1 text-sm font-bold leading-6 text-muted-foreground dark:text-[hsl(var(--primary))]">المتابعة والأدوات</h3>
+          <h3 className="mt-1 border-t border-border px-2 pt-1 text-sm font-bold leading-6 text-muted-foreground dark:text-[hsl(var(--primary))]">{t("المتابعة والأدوات")}</h3>
           {tracking.map(menuRow)}
           <div className="mt-1 border-t border-border pt-1">
             {menuRow(settings)}

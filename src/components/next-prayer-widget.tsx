@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import * as React from "react"
 import { CloudSun, Compass, MapPin, MoonStar, Sun, Sunrise, Sunset } from "lucide-react"
 import { usePrayerPlace } from "./use-prayer-place"
@@ -40,18 +41,20 @@ function getNextPrayer(prayers: Record<PrayerKey, string>, now: Date, zone: stri
   return { name: prayerLabels[next[0]], time: next[1], key: next[0] }
 }
 
-function getRemainingText(prayer: PrayerInfo, now: Date, zone: string) {
+function getRemainingText(prayer: PrayerInfo, now: Date, zone: string, language: string) {
   if (prayer.time === "--:--") return {text:"--"}
   const day = getEgyptDateKey(now,zone)
   const due = prayerInstant(prayer.tomorrow ? adjacentDay(day,1) : day, prayer.time,zone)
   const remaining = Math.max(0, Math.ceil((due - now.getTime()) / 60000))
   const hours = Math.floor(remaining / 60)
   const minutes = remaining % 60
+  if (language === "en") return { text: (hours ? hours + "h " : "") + minutes + "m" }
   if (hours > 0) return { hours, minutes, text: `${hours} س ${minutes} د` }
   return { hours: 0, minutes, text: `${minutes} دقيقة` }
 }
 
 export function NextPrayerWidget({ onQibla }: { onQibla?: () => void }) {
+  const { language, t } = useLanguage()
   const [now, setNow] = React.useState(new Date())
   const city = usePrayerPlace()
   const [prayers, setPrayers] = React.useState<Record<PrayerKey, string> | null>(null)
@@ -104,7 +107,7 @@ export function NextPrayerWidget({ onQibla }: { onQibla?: () => void }) {
   if (nextPrayer.tomorrow && !city.cityKey) {
     nextPrayer.time = calculatePrayerTimings(adjacentDay(egyptDateKey,1), city).fajr
   }
-  const remaining = prayers ? getRemainingText(nextPrayer, now,city.timeZone) : { text: "--" }
+  const remaining = prayers ? getRemainingText(nextPrayer, now,city.timeZone,language) : { text: "--" }
   const allPrayers = Object.entries(prayers || unavailablePrayers) as Array<[PrayerKey, string]>
 
   return (
@@ -159,7 +162,12 @@ export function NextPrayerWidget({ onQibla }: { onQibla?: () => void }) {
           line-height: 1.2;
         }
         .prayer-top-right {
-          text-align: left;
+          text-align: end;
+        }
+        @media (max-width: 360px) {
+          .prayer-top { gap: 6px; padding-inline: 10px; }
+          .prayer-top-left { gap: 6px; }
+          .prayer-top .prayer-icon-wrap { display: none; }
         }
         .prayer-time-big {
           font-size: 2rem;
@@ -252,31 +260,31 @@ export function NextPrayerWidget({ onQibla }: { onQibla?: () => void }) {
             <NextIcon size={26} strokeWidth={1.7} fill="currentColor" fillOpacity={0.1} aria-hidden="true" />
           </div>
           <div className="prayer-top-text">
-            <h3>الصلاة القادمة</h3>
-            <p className="prayer-name">{nextPrayer.name}</p>
+            <h3>{t("الصلاة القادمة")}</h3>
+            <p className="prayer-name">{t(nextPrayer.name)}</p>
           </div>
         </div>
         <div className="prayer-top-right">
           <div className="prayer-time-big">{nextPrayer.time}</div>
           <div className="prayer-countdown">
             <span className="countdown-dot" />
-            {prayers && nextPrayer.time !== "--:--" ? `بعد ${remaining.text}` : loading ? "جاري التحديث..." : "المواقيت غير متاحة"}
+            {prayers && nextPrayer.time !== "--:--" ? (language === "ar" ? `بعد ${remaining.text}` : `In ${remaining.text}`) : loading ? t("جاري التحديث...") : t("المواقيت غير متاحة")}
           </div>
         </div>
       </div>
 
       <div className="prayer-city">
         <MapPin size={14} aria-hidden="true" />
-        {city.label} {loading ? "• جاري التحديث..." : ""}
+        {t(city.label)} {loading ? t("• جاري التحديث...") : ""}
         {error && (
           <button type="button" className="ms-2 rounded border border-current px-2 py-1 text-xs" onClick={() => setRetryToken((token) => token + 1)}>
-            إعادة المحاولة
+            {t("إعادة المحاولة")}
           </button>
         )}
         {onQibla && (
           <button type="button" onClick={onQibla} className="ms-auto flex min-h-11 items-center gap-1.5 text-xs font-bold text-[hsl(var(--primary))] hover:underline">
             <Compass size={16} aria-hidden="true" />
-            اتجاه القبلة
+            {t("اتجاه القبلة")}
           </button>
         )}
       </div>
@@ -287,7 +295,7 @@ export function NextPrayerWidget({ onQibla }: { onQibla?: () => void }) {
           return (
             <div key={key} className={`prayer-time-item ${prayers && key === nextPrayer.key ? "is-next" : ""}`}>
               <Icon size={17} className="text-[hsl(var(--primary))]" aria-hidden="true" />
-              <span className="prayer-time-label">{prayerLabels[key]}</span>
+              <span className="prayer-time-label">{t(prayerLabels[key])}</span>
               <span className="prayer-time-value">{time}</span>
             </div>
           )

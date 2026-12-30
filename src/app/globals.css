@@ -185,3 +185,9 @@ body {
   --font-amiri: var(--type-amiri);
   font-family: var(--type-cairo), Arial, sans-serif;
 }
+
+/* Keep Arabic reading surfaces independent from the interface direction. */
+html[lang="en"] body { --ui-font: var(--type-cairo), system-ui; }
+html[lang="en"][data-ui-font="tajawal"] body { --ui-font: var(--type-tajawal); }
+html[lang="en"][data-ui-font="amiri"] body { --ui-font: var(--type-amiri); }
+html[lang="en"][data-ui-font="naskh"] body { --ui-font: var(--type-naskh); }

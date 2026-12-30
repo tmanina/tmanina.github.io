@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import { returnToList, useBackStep } from "@/components/use-back-step"
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -131,6 +132,7 @@ interface AdhkarListProps {
 }
 
 export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
+  const { dir, t, language } = useLanguage()
   const router = useRouter()
   const searchParams = useSearchParams()
   const urlCategory = searchParams.get("id")
@@ -273,13 +275,13 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
             <Icon className="size-5 sm:size-6" />
           </span>
           <span className="flex min-w-0 flex-col gap-1">
-            <span className="text-base font-extrabold leading-7 text-[hsl(var(--foreground))] sm:text-lg">{entry.config.title}</span>
-            <span className="text-[13px] font-semibold leading-5 text-[hsl(var(--muted-foreground))]">{entry.config.subtitle}</span>
+            <span className="text-base font-extrabold leading-7 text-[hsl(var(--foreground))] sm:text-lg">{t(entry.config.title)}</span>
+            <span className="text-[13px] font-semibold leading-5 text-[hsl(var(--muted-foreground))]">{entry.config.subtitle && t(entry.config.subtitle)}</span>
             <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-bold leading-5 text-[hsl(var(--primary))]">
               <Volume2 size={14} />
-              {ar(entry.config.data.length)} {entry.config.data.length === 1 ? "ذكر" : "ذكراً"}
-              {topics.length > 1 && <span>· {topics.length === 2 ? "بابان" : ar(topics.length) + " أبواب"}</span>}
-              {isReadToday && <span>· فُتح اليوم</span>}
+              {ar(entry.config.data.length)} {entry.config.data.length === 1 ? t("ذكر") : t("ذكراً")}
+              {topics.length > 1 && <span>· {topics.length === 2 ? t("بابان") : ar(topics.length) + " أبواب"}</span>}
+              {isReadToday && <span>{t("· فُتح اليوم")}</span>}
             </span>
           </span>
         </button>
@@ -288,8 +290,8 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
             <button
               type="button"
               onClick={handleOpenReminders}
-              title="تنبيهات الأذكار"
-              aria-label={`تنبيه ${entry.config.title}`}
+              title={t("تنبيهات الأذكار")}
+              aria-label={language === "en" ? "Reminder for " + t(entry.config.title) : `تنبيه ${entry.config.title}`}
               className="grid size-9 place-items-center rounded-full text-[hsl(var(--muted-foreground))] transition hover:bg-[var(--tint)] hover:text-[hsl(var(--primary))]"
             >
               <Bell className="size-4" />
@@ -298,8 +300,8 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
           <button
             type="button"
             onClick={(e) => toggleFavoriteCategory(e, entry.id)}
-            title={isFav ? "إزالة من المفضلة" : "تثبيت في المفضلة"}
-            aria-label={isFav ? `إزالة ${entry.config.title} من المفضلة` : `إضافة ${entry.config.title} للمفضلة`}
+            title={isFav ? t("إزالة من المفضلة") : t("تثبيت في المفضلة")}
+            aria-label={language === "en" ? (isFav ? "Unpin " : "Pin ") + t(entry.config.title) : isFav ? `إزالة ${entry.config.title} من المفضلة` : `إضافة ${entry.config.title} للمفضلة`}
             aria-pressed={isFav}
             className={`grid size-9 place-items-center rounded-full transition hover:bg-[var(--tint)] ${hasReminderShortcut ? "" : "col-span-2"} ${
               isFav
@@ -312,8 +314,8 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
           <button
             type="button"
             onClick={(e) => handlePlayCategory(e, entry)}
-            title={isThisPlaying ? "إيقاف مؤقت" : `استماع إلى ${entry.config.title}`}
-            aria-label={isThisPlaying ? `إيقاف ${entry.config.title}` : `تشغيل ${entry.config.title} صوتياً`}
+            title={isThisPlaying ? t("إيقاف مؤقت") : `استماع إلى ${entry.config.title}`}
+            aria-label={language === "en" ? (isThisPlaying ? "Stop " : "Play ") + t(entry.config.title) : isThisPlaying ? `إيقاف ${entry.config.title}` : `تشغيل ${entry.config.title} صوتياً`}
             className={`col-span-2 row-start-1 grid size-11 place-items-center rounded-full transition-all active:scale-95 ${
               isThisActive
                 ? "bg-[var(--action)] text-white shadow-md dark:bg-[hsl(var(--primary))] dark:text-[#1c1608]"
@@ -334,12 +336,12 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
   }
 
   return (
-    <section dir="rtl" className={`-mx-2 space-y-6 sm:mx-0 ${audioState.activeId ? "pb-60" : "pb-8"}`}>
+    <section dir={dir} className={`-mx-2 space-y-6 sm:mx-0 ${audioState.activeId ? "pb-60" : "pb-8"}`}>
       {/* Page Header */}
       <div className="text-center">
-        <h2 className="text-2xl font-extrabold gradient-text sm:text-3xl">أذكاري</h2>
+        <h2 className="text-2xl font-extrabold gradient-text sm:text-3xl">{t("أذكاري")}</h2>
         <p className="mt-1.5 text-sm text-[hsl(var(--muted-foreground))] sm:text-base">
-          اقرأ وردك أو استمع إليه، وثبّت أقسامك المفضلة
+          {t("اقرأ وردك أو استمع إليه، وثبّت أقسامك المفضلة")}
         </p>
       </div>
 
@@ -349,7 +351,7 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
           <div className="flex items-center justify-between px-1">
             <h3 className="flex items-center gap-2 text-base font-extrabold text-[hsl(var(--foreground))] sm:text-lg">
               <Star className="size-4 text-amber-500 fill-current" />
-              المفضلة
+              {t("المفضلة")}
             </h3>
             <span className="text-xs font-semibold text-[hsl(var(--muted-foreground))]">
               {ar(favoriteEntries.length)}
@@ -365,7 +367,7 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
         <div className="flex items-center justify-between px-1">
           <h3 className="flex items-center gap-2 text-base font-extrabold text-[hsl(var(--foreground))] sm:text-lg">
             <Sun className="size-4 text-[hsl(var(--primary))]" />
-            أذكار اليوم والليلة
+            {t("أذكار اليوم والليلة")}
           </h3>
           {daily.length > 6 && <button
             type="button" aria-expanded={showAllDayNight}
@@ -374,12 +376,12 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
           >
             {showAllDayNight ? (
               <>
-                عرض أقل
+                {t("عرض أقل")}
                 <ChevronUp className="size-3.5" />
               </>
             ) : (
               <>
-                عرض الكل ({ar(daily.length)})
+                {t("عرض الكل")} ({ar(daily.length)})
                 <ChevronDown className="size-3.5" />
               </>
             )}
@@ -395,7 +397,7 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
         <div className="flex items-center justify-between px-1">
           <h3 className="flex items-center gap-2 text-base font-extrabold text-[hsl(var(--foreground))] sm:text-lg">
             <BookOpen className="size-4 text-[hsl(var(--primary))]" />
-            من حصن المسلم
+            {t("من حصن المسلم")}
           </h3>
           <span className="text-xs font-semibold text-[hsl(var(--muted-foreground))]">
             {ar(additional.length)}

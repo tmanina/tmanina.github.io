@@ -33,10 +33,10 @@ export function nightTimes(evening: string, maghrib: string, fajr: string, zone?
   }
   return { middle: part(0.5), third: part(2 / 3) }
 }
-export function prayerClock(value: string) {
+export function prayerClock(value: string, language = "ar") {
   if (value === "--:--") return value
   const [h, m] = value.split(":")
   return (
-    String(Number(h) % 12 || 12).padStart(2, "0") + ":" + m + " " + (Number(h) < 12 ? "ص" : "م")
+    String(Number(h) % 12 || 12).padStart(2, "0") + ":" + m + " " + (language === "en" ? (Number(h) < 12 ? "AM" : "PM") : (Number(h) < 12 ? "ص" : "م"))
   )
 }

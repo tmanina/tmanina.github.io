@@ -1,11 +1,13 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import * as React from "react"
 import { Sun, Moon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useTheme } from "./theme-provider"
 
 export function ThemeToggle() {
+  const { t } = useLanguage()
   const { theme, toggle } = useTheme()
 
   // Avoid hydration mismatch: context starts at "light" until the first
@@ -29,7 +31,7 @@ export function ThemeToggle() {
       size="icon"
       onClick={toggle}
       className="text-muted-foreground hover:text-foreground active:scale-90 size-9"
-      aria-label={label}
+      aria-label={t(label)}
     >
       {isDark ? (
         <Sun className="size-[18px]" />

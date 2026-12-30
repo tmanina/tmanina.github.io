@@ -62,19 +62,24 @@ export function recordingQuery(name: string, input: string) {
   return !!key && readerKey(name).includes(key)
 }
 
-export function readerCaption(row: Reciter, filters: Filters, input: string) {
+export function readerCaption(row: Reciter, filters: Filters, input: string, language = "ar") {
+  const english = language === "en"
   const entries = summaries(row).filter((m) => matchesRecording(m, filters))
   const match = entries.find((m) => recordingQuery(m.name, input))
   const names = new Set(entries.map((m) => narrationName(m.name)))
-  if (!entries.length) return "لا توجد تسجيلات حاليًا"
+  if (!entries.length) return english ? "No recordings available" : "لا توجد تسجيلات حاليًا"
   const title = match
     ? narrationName(match.name)
     : names.size === 2
-      ? "روايتان"
+      ? english ? "Two riwayat" : "روايتان"
       : names.size > 2
-        ? names.size.toLocaleString("ar-EG") + " روايات"
+        ? english ? names.size + " riwayat" : names.size.toLocaleString("ar-EG") + " روايات"
         : narrationName(entries[0].name)
   const count = row.moshaf.length === 1 ? row.moshaf[0].surah_total : null
+  if (english) {
+    const full = match ? match.complete : entries.some((m) => m.complete)
+    return title + " · " + (full ? "Complete Quran" : count ? count + " surahs" : "Selected surahs")
+  }
   return (
     title +
     " · " +

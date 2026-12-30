@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import { openShare } from "@/lib/share-card"
 
 import { dhikrFeedback } from "@/lib/dhikr-feedback"
@@ -59,6 +60,7 @@ function saveFavoriteAdhkar(favorites: string[]) {
 }
 
 export function AdhkarDisplay({ config, prefix, onBack }: AdhkarDisplayProps) {
+  const { t } = useLanguage()
     const [remaining, setRemaining] = React.useState<RemainingMap>(() =>
         getInitialRemaining(config.data, prefix)
     )
@@ -200,7 +202,7 @@ export function AdhkarDisplay({ config, prefix, onBack }: AdhkarDisplayProps) {
     }, [config.data, favorites, remaining, prefix, searchQuery, showFavoritesOnly, topic])
 
     return (
-        <section dir="rtl" className={`-mx-2.5 text-[hsl(var(--foreground))] sm:mx-0 ${audioState.activeId ? "pb-60" : ""}`}>
+        <section dir="rtl" lang="ar" className={`-mx-2.5 text-[hsl(var(--foreground))] sm:mx-0 ${audioState.activeId ? "pb-60" : ""}`}>
             <header className={`relative isolate overflow-hidden rounded-3xl px-4 py-5 sm:px-7 ${night
                 ? "bg-gradient-to-r from-[#39396d] to-[#202341] text-[#fff3dc]"
                 : "bg-gradient-to-r from-[#ffce91] to-[#fff2d9] text-[#63351e] dark:from-[#754236] dark:to-[#292025] dark:text-[#ffecd3]"}`}>
@@ -210,8 +212,8 @@ export function AdhkarDisplay({ config, prefix, onBack }: AdhkarDisplayProps) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                         <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full border border-white/30 bg-white/20"
-                            aria-label="رجوع للأذكار" onClick={() => { adhkarAudio.stop(); onBack() }}><ArrowRight /></button>
-                        <h2 className="m-0 text-xl font-extrabold sm:text-2xl">{config.title}</h2>
+                            aria-label={t("رجوع للأذكار")} onClick={() => { adhkarAudio.stop(); onBack() }}><ArrowRight /></button>
+                        <h2 className="m-0 text-xl font-extrabold sm:text-2xl">{t(config.title)}</h2>
                     </div>
 
                     {categoryPlaylist.length > 0 && (
@@ -228,13 +230,13 @@ export function AdhkarDisplay({ config, prefix, onBack }: AdhkarDisplayProps) {
                                 <Play size={16} className="fill-current" />
                             )}
                             <span>
-                                {isFullCatActive && audioState.isPlaying ? "إيقاف مؤقت" : topic ? "استماع للباب" : config.id === "morning" || config.id === "evening" ? `سماع ${config.title}` : "استماع للكل"}
+                                {isFullCatActive && audioState.isPlaying ? t("إيقاف مؤقت") : topic ? t("استماع للباب") : config.id === "morning" || config.id === "evening" ? `سماع ${config.title}` : "استماع للكل"}
                             </span>
                         </button>
                     )}
                 </div>
                 <div className="mt-2 w-[56%] max-w-md">
-                    <p className="mb-2 text-[15px] font-bold" aria-live="polite">أتممت {ar(completed)} من {ar(config.data.length)}</p>
+                    <p className="mb-2 text-[15px] font-bold" aria-live="polite">{t("أتممت")} {ar(completed)} من {ar(config.data.length)}</p>
                     <div className="h-1.5 overflow-hidden rounded-full bg-black/20 dark:bg-white/20">
                         <div className="h-full rounded-full motion-safe:transition-all"
                             style={{ width: `${completed * 100 / config.data.length}%`, background: "currentColor" }} />
@@ -245,27 +247,27 @@ export function AdhkarDisplay({ config, prefix, onBack }: AdhkarDisplayProps) {
             <div className="my-3 flex items-center gap-1.5">
                 <label className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3">
                     <Search size={19} aria-hidden="true" className="shrink-0" />
-                    <input type="search" aria-label="بحث داخل الأذكار" placeholder="ابحث في الأذكار" value={searchQuery}
+                    <input type="search" aria-label={t("بحث داخل الأذكار")} placeholder={t("ابحث في الأذكار")} value={searchQuery}
                         onChange={e => setSearchQuery(e.target.value)}
                         className="h-11 w-full min-w-0 bg-transparent text-base placeholder:text-[hsl(var(--muted-foreground))]" />
                 </label>
-                <button type="button" title="المفضلة فقط" aria-label="المفضلة فقط" aria-pressed={showFavoritesOnly}
+                <button type="button" title={t("المفضلة فقط")} aria-label={t("المفضلة فقط")} aria-pressed={showFavoritesOnly}
                     onClick={() => setShowFavoritesOnly(v => !v)}
                     className={`${tool} bg-[hsl(var(--card))] aria-pressed:text-rose-600 dark:aria-pressed:text-rose-400`}>
                     <Heart size={21} fill={showFavoritesOnly ? "currentColor" : "none"} />
                 </button>
-                <button type="button" title="إعادة تعيين العدادات" aria-label="إعادة تعيين العدادات"
+                <button type="button" title={t("إعادة تعيين العدادات")} aria-label={t("إعادة تعيين العدادات")}
                     className={`${tool} bg-[hsl(var(--card))]`} onClick={resetAllCounters}><RotateCcw size={20} /></button>
             </div>
 
             {topics.length > 1 && (
                 <label className="mb-4 flex items-center gap-2 rounded-2xl border border-[hsl(var(--primary)/0.22)] bg-[hsl(var(--primary)/0.06)] px-3 text-sm font-bold text-[hsl(var(--primary))]">
                     <BookOpen size={18} />
-                    <span className="shrink-0">الباب</span>
-                    <select aria-label="اختر الباب" value={topic}
+                    <span className="shrink-0">{t("الباب")}</span>
+                    <select aria-label={t("اختر الباب")} value={topic}
                         onChange={e => setTopic(e.target.value)}
                         className="h-12 min-w-0 flex-1 bg-transparent text-[hsl(var(--foreground))]">
-                        <option className="bg-[hsl(var(--card))]" value="">كل الأبواب ({ar(topics.length)})</option>
+                        <option className="bg-[hsl(var(--card))]" value="">{t("كل الأبواب (")}{ar(topics.length)})</option>
                         {topics.map(name => <option className="bg-[hsl(var(--card))]" key={name} value={name}>{name}</option>)}
                     </select>
                 </label>
@@ -273,8 +275,8 @@ export function AdhkarDisplay({ config, prefix, onBack }: AdhkarDisplayProps) {
             <div className="space-y-4">
                 {!sortedAdhkar.length && (
                     <div className="rounded-2xl bg-[hsl(var(--card))] p-6 text-center leading-8">
-                        <strong>لا توجد نتائج مطابقة</strong>
-                        <p>جرّب كلمة أخرى أو ألغِ فلتر المفضلة.</p>
+                        <strong>{t("لا توجد نتائج مطابقة")}</strong>
+                        <p>{t("جرّب كلمة أخرى أو ألغِ فلتر المفضلة.")}</p>
                     </div>
                 )}
                 {sortedAdhkar.map(({ dhikr, index, key }) => {
@@ -310,15 +312,15 @@ export function AdhkarDisplay({ config, prefix, onBack }: AdhkarDisplayProps) {
                                 <div className="flex flex-wrap items-center gap-2">
                                     <button type="button" disabled={done} onClick={countOnce}
                                         className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--action)] px-2.5 sm:px-4 text-base font-bold text-white disabled:bg-emerald-800 dark:bg-[#dec08a] dark:text-[#241c0c] dark:disabled:bg-emerald-200">
-                                        {done ? <><Check size={19} />تمّ الذكر</> : <>المتبقي <strong className="text-xl">{ar(count)}</strong></>}
+                                        {done ? <><Check size={19} />{t("تمّ الذكر")}</> : <>{t("المتبقي")} <strong className="text-xl">{ar(count)}</strong></>}
                                     </button>
 
                                     {dhikr.audioUrl && (
                                         <button
                                             type="button"
                                             onClick={() => handlePlaySingleDhikr(key, index, dhikr)}
-                                            title={isAudioPlaying ? "إيقاف التلاوة مؤقتاً" : "استماع للذكر"}
-                                            aria-label={isAudioPlaying ? "إيقاف الذكر" : "استماع للذكر"}
+                                            title={isAudioPlaying ? t("إيقاف التلاوة مؤقتاً") : t("استماع للذكر")}
+                                            aria-label={isAudioPlaying ? t("إيقاف الذكر") : t("استماع للذكر")}
                                             className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 sm:px-3.5 text-sm font-bold transition active:scale-95 ${
                                                 isAudioActive
                                                     ? "border-[hsl(var(--primary))] bg-[var(--tint)] text-[var(--ink)] dark:bg-[hsl(var(--primary)/0.2)] dark:text-[hsl(var(--primary))]"
@@ -332,18 +334,18 @@ export function AdhkarDisplay({ config, prefix, onBack }: AdhkarDisplayProps) {
                                             ) : (
                                                 <Volume2 size={17} />
                                             )}
-                                            <span className="hidden min-[410px]:inline">{isAudioPlaying ? "إيقاف" : "استماع"}</span>
+                                            <span className="hidden min-[410px]:inline">{isAudioPlaying ? t("إيقاف") : t("استماع")}</span>
                                         </button>
                                     )}
                                 </div>
                                 <div className="flex text-[hsl(var(--muted-foreground))]">
-                                    <button type="button" aria-label="المفضلة" title="المفضلة" aria-pressed={favorite}
+                                    <button type="button" aria-label={t("المفضلة")} title={t("المفضلة")} aria-pressed={favorite}
                                         className={`${tool} aria-pressed:text-rose-600 dark:aria-pressed:text-rose-400`} onClick={() => toggleFavorite(key)}>
                                         <Heart size={21} fill={favorite ? "currentColor" : "none"} />
                                     </button>
-                                    <button type="button" className={tool} title="مشاركة الذكر" aria-label="مشاركة الذكر"
+                                    <button type="button" className={tool} title={t("مشاركة الذكر")} aria-label={t("مشاركة الذكر")}
                                         onClick={() => handleShareImage(dhikr)}><Share2 size={22} /></button>
-                                    <button type="button" className={tool} title="نسخ الذكر" aria-label="نسخ الذكر"
+                                    <button type="button" className={tool} title={t("نسخ الذكر")} aria-label={t("نسخ الذكر")}
                                         onClick={() => copyDhikr(dhikr.zekr)}><Copy size={20} /></button>
                                 </div>
                             </div>

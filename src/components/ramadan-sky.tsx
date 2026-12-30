@@ -1,3 +1,4 @@
+import { useLanguage } from "./language-provider"
 import { useId } from "react"
 import { toArabicNumeral as ar } from "@/components/quran-reader/utils"
 import { formatDaysArabic, getRamadanStageLabel, type RamadanSeasonInfo } from "@/lib/ramadan"
@@ -33,6 +34,8 @@ function NightSky() {
 }
 
 export function RamadanSky({ season, banner = false }: { season: RamadanSeasonInfo; banner?: boolean }) {
+  const { language, t } = useLanguage()
+  const english = language === "en"
   const { phase, daysUntilRamadan: days } = season
   const countdown = phase === "countdown"
   const title = phase === "eid" ? "عيد فطر مبارك" : phase === "ramadan"
@@ -57,13 +60,14 @@ export function RamadanSky({ season, banner = false }: { season: RamadanSeasonIn
       <Block className="relative block w-[66%] sm:w-[69%]">
         <span className="flex items-center gap-2.5 text-sm font-semibold leading-6 text-[#ffebc3] sm:text-base">
           {banner && <span className={styles.light} aria-hidden="true" />}
-          {season.hijriFormatted}
+          {english ? `${season.hijri.day} ${["Rajab", "Sha’ban", "Ramadan", "Shawwal"][season.hijri.month - 7]} ${season.hijri.year} AH` : season.hijriFormatted}
         </span>
-        <Heading className="my-2 block text-balance text-xl font-extrabold leading-[1.65] text-white sm:text-2xl sm:leading-relaxed">{title}</Heading>
+        <Heading className="my-2 block text-balance text-xl font-extrabold leading-[1.65] text-white sm:text-2xl sm:leading-relaxed">{english && phase === "ramadan" ? `Ramadan · Day ${season.ramadanDay}` : t(title)}</Heading>
         <span className="block text-[15px] font-semibold leading-7 text-[#ffe1a5] sm:text-lg">
-          {countdown && <>{days > 2 && <strong className="text-3xl font-black">{ar(days)} </strong>}{formatDaysArabic(days)}</>}
-          {phase === "ramadan" && getRamadanStageLabel(season.ramadanDay)}
-          {phase === "eid" && `اليوم ${ar(season.eidDay)} · تقبّل الله منّا ومنكم`}
+          {countdown && english && `${days} ${days === 1 ? "day" : "days"} until Ramadan`}
+          {countdown && !english && <>{days > 2 && <strong className="text-3xl font-black">{ar(days)} </strong>}{formatDaysArabic(days)}</>}
+          {phase === "ramadan" && t(getRamadanStageLabel(season.ramadanDay))}
+          {phase === "eid" && !english && `اليوم ${ar(season.eidDay)} · تقبّل الله منّا ومنكم`}
           {phase === "hidden" && "زاد الطاعة"}
         </span>
         {countdown && (season.isSunnahFastingWeekday || season.isWhiteDay) && (

@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import * as React from "react"
 import * as Dialog from "@radix-ui/react-dialog"
 import ed from "./library-edition.module.css"
@@ -89,6 +90,7 @@ export function updateKind(installed: Installed, release: Release) {
 }
 
 export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
+  const { t } = useLanguage()
   const bridge = React.useRef<Updater | undefined>(undefined)
   const [installed, setInstalled] = React.useState<Installed>()
   const [release, setRelease] = React.useState<Release>()
@@ -278,7 +280,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
   const kind = installed && release ? updateKind(installed, release) : undefined
   const busy = checking || opening || progress !== undefined
   const available = kind === "interface" || kind === "apk"
-  const title = error
+  const title = t(error
     ? "تعذّر التحديث"
     : progress !== undefined
       ? "جارٍ تنزيل الواجهة"
@@ -294,7 +296,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
                 ? "تحديث أندرويد متاح"
                 : kind === "interface"
                   ? "تحديث الواجهة متاح"
-                  : "جاهز للتحقّق"
+                  : "جاهز للتحقّق")
   const Mark =
     error || kind === "failed"
       ? CircleAlert
@@ -313,8 +315,8 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
       <Dialog.Content ref={panelRef} aria-describedby={undefined} dir="rtl" className={ed.edition + " " + s.panel}>
         <header className={ed.hero + " " + s.banner}>
           <div className={s.top}>
-            <Dialog.Title>تحديثات التطبيق</Dialog.Title>
-            <Dialog.Close aria-label="إغلاق التحديثات">
+            <Dialog.Title>{t("تحديثات التطبيق")}</Dialog.Title>
+            <Dialog.Close aria-label={t("إغلاق التحديثات")}>
               <X size={19} />
             </Dialog.Close>
           </div>
@@ -324,10 +326,10 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
           <div role="status" className={s.headline}>
             {prompt && available && !busy && !error && !browserOpened
               ? kind === "apk"
-                ? "إصدار أندرويد جديد"
-                : "يوجد تحديث جديد"
+                ? t("إصدار أندرويد جديد")
+                : t("يوجد تحديث جديد")
               : browserOpened
-                ? "أكمل التثبيت من التنزيلات"
+                ? t("أكمل التثبيت من التنزيلات")
                 : title}
           </div>
           <p>
@@ -337,17 +339,17 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
         <div className={s.body}>
           <div className={s.versions}>
             <div>
-              {kind === "apk" ? "التطبيق الحالي" : "الواجهة الحالية"}
+              {kind === "apk" ? t("التطبيق الحالي") : t("الواجهة الحالية")}
               <bdi>{kind === "apk" ? "TEST " + installed.apk : version(installed.ui)}</bdi>
             </div>
             <div>
               {installed.pending
-                ? "الواجهة الجاهزة"
+                ? t("الواجهة الجاهزة")
                 : kind === "apk"
-                  ? "إصدار التطبيق"
+                  ? t("إصدار التطبيق")
                   : available
-                    ? "الواجهة الجديدة"
-                    : "آخر فحص ناجح"}
+                    ? t("الواجهة الجديدة")
+                    : t("آخر فحص ناجح")}
               <bdi>
                 {installed.pending
                   ? version(installed.pending)
@@ -362,11 +364,11 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           {error ? (
-            <p className={s.message}>{error}</p>
+            <p className={s.message}>{t(error)}</p>
           ) : progress !== undefined ? (
             <div className={s.track}>
               <div>
-                <span>نسبة التنزيل</span>
+                <span>{t("نسبة التنزيل")}</span>
                 <bdi>{progress}%</bdi>
               </div>
               <progress value={progress} max={100} />
@@ -374,8 +376,8 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
           ) : installed.pending ? (
             <p className={s.message}>
               {installed.apk >= 18
-                ? "تم تنزيل التحديث بنجاح. أعد التشغيل لتفعيله الآن، أو اختر «لاحقًا» ليعمل عند التشغيل التالي."
-                : "الواجهة جاهزة للتشغيل التالي. أغلق التطبيق بالكامل وافتحه عندما تنتهي."}
+                ? t("تم تنزيل التحديث بنجاح. أعد التشغيل لتفعيله الآن، أو اختر «لاحقًا» ليعمل عند التشغيل التالي.")
+                : t("الواجهة جاهزة للتشغيل التالي. أغلق التطبيق بالكامل وافتحه عندما تنتهي.")}
             </p>
           ) : available && release ? (
             <div className={s.notes}>
@@ -394,7 +396,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
               ) : (
                 <div className={s.guide}>
                   <RefreshCw size={17} />
-                  يُطبّق التحديث عند إعادة فتح التطبيق.
+                  {t("يُطبّق التحديث عند إعادة فتح التطبيق.")}
                 </div>
               )}
             </div>
@@ -410,16 +412,16 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
                 }}
               >
                 {kind === "apk" ? <ExternalLink size={18} /> : <Download size={19} />}
-                {kind === "apk" ? (browserOpened ? "فتح التنزيل مجددًا" : "تنزيل APK") : "تحديث الآن"}
+                {kind === "apk" ? (browserOpened ? t("فتح التنزيل مجددًا") : t("تنزيل APK")) : t("تحديث الآن")}
               </button>
               {prompt && (
                 <Dialog.Close className={s.later}>
                   {browserOpened ? (
-                    "إغلاق"
+                    t("إغلاق")
                   ) : (
                     <>
                       <Clock size={16} />
-                      لاحقًا
+                      {t("لاحقًا")}
                     </>
                   )}
                 </Dialog.Close>
@@ -427,20 +429,20 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
             </div>
           )}
           {prompt && available && !browserOpened && progress === undefined && (
-            <small className={s.tomorrow}>عند اختيار «لاحقًا» سنذكّرك غدًا عند فتح التطبيق.</small>
+            <small className={s.tomorrow}>{t("عند اختيار «لاحقًا» سنذكّرك غدًا عند فتح التطبيق.")}</small>
           )}
           {installed.pending > 0 && (installed.apk >= 18 ? (
             <div className={s.choices}>
               <button className={s.primary} disabled={busy} onClick={() => void restart()}>
                 <RefreshCw size={17} />
-                إعادة التشغيل الآن
+                {t("إعادة التشغيل الآن")}
               </button>
               <Dialog.Close className={s.later}>
                 <Clock size={16} />
-                لاحقًا
+                {t("لاحقًا")}
               </Dialog.Close>
             </div>
-          ) : prompt && <Dialog.Close className={s.primary}>حسنًا</Dialog.Close>)}
+          ) : prompt && <Dialog.Close className={s.primary}>{t("حسنًا")}</Dialog.Close>)}
           {!prompt && (
             <>
               {!installed.pending && progress === undefined && (
@@ -450,13 +452,13 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
                   onClick={() => void check(installed, false)}
                 >
                   <RefreshCw size={17} className={checking ? "animate-spin" : ""} />
-                  التحقق من التحديثات
+                  {t("التحقق من التحديثات")}
                 </button>
               )}
               <button
                 type="button"
                 role="switch"
-                aria-label="التحديث التلقائي"
+                aria-label={t("التحديث التلقائي")}
                 aria-checked={automatic}
                 className={s.preference}
                 onClick={() => {
@@ -465,8 +467,8 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
                 }}
               >
                 <span>
-                  <strong>التحديث التلقائي</strong>
-                  <small>تنزيل تحديثات الواجهة تلقائيًا دون سؤال</small>
+                  <strong>{t("التحديث التلقائي")}</strong>
+                  <small>{t("تنزيل تحديثات الواجهة تلقائيًا دون سؤال")}</small>
                 </span>
                 <span aria-hidden className={s.toggle} />
               </button>
@@ -484,18 +486,18 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
           if (remembered) void check(installed, false)
         }}
         className={s.summary}
-        aria-label="تحديثات التطبيق"
+        aria-label={t("تحديثات التطبيق")}
       >
         <span className={s.emblem}>
           <RefreshCw size={19} className={busy ? "animate-spin" : ""} />
         </span>
         <span>
-          <strong>تحديثات التطبيق</strong>
+          <strong>{t("تحديثات التطبيق")}</strong>
           <small>
             {busy || installed.pending || available || error || kind === "failed" ? (
               title
             ) : remembered ? (
-              "يوجد تحديث متاح"
+              t("يوجد تحديث متاح")
             ) : (
               <>
                 إصدار الواجهة <bdi>{version(installed.ui)}</bdi>
@@ -522,7 +524,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
         </Dialog.Root>
       )}
       <FloatingToast
-        message={notice}
+        message={t(notice)}
         isVisible={!!notice && !prompt}
         variant="info"
         onClose={() => setNotice("")}

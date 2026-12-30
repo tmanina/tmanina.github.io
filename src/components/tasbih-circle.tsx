@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import { dhikrFeedback } from "@/lib/dhikr-feedback"
 import * as React from "react"
 import { Check, RotateCcw, RotateCw, Sparkles } from "lucide-react"
@@ -24,6 +25,7 @@ const TARGET = 3
 const ar = (n: number) => n.toLocaleString("ar-EG")
 
 export function TasbihCircle({open}:{open?:()=>void}) {
+  const { t } = useLanguage()
   const [buttons, setButtons] = React.useState<TasbihButton[]>(ALL_BUTTONS)
   const [clickCount, setClickCount] = React.useState(0)
   const [isPressed, setIsPressed] = React.useState(false)
@@ -90,8 +92,8 @@ export function TasbihCircle({open}:{open?:()=>void}) {
       className="mb-16 overflow-hidden rounded-3xl lg:mb-0 border border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--card-foreground))] shadow-sm"
     >
       {open&&<button onClick={open} className="flex w-full items-center justify-between gap-3 bg-gradient-to-l from-[#153553] to-[#315e81] px-4 py-3 text-start text-white dark:from-[#392e19] dark:to-[#554321]">
-        <span className="flex items-center gap-3"><PrayerBeads size={24}/><span className="text-base font-bold">المسبحة الإلكترونية</span></span>
-        <span className="rounded-full bg-white/15 px-3 py-1.5 text-sm font-bold">فتح ‹</span>
+        <span className="flex items-center gap-3"><PrayerBeads size={24}/><span className="text-base font-bold">{t("المسبحة الإلكترونية")}</span></span>
+        <span className="rounded-full bg-white/15 px-3 py-1.5 text-sm font-bold">{t("فتح ‹")}</span>
       </button>}
       {/* Premium Header */}
       <div className="flex items-center justify-between gap-2 bg-gradient-to-l from-[var(--tint)] via-[var(--tint)]/55 to-transparent px-3 py-3.5 sm:px-5 dark:from-[hsl(var(--primary)/0.16)] dark:to-transparent">
@@ -101,10 +103,10 @@ export function TasbihCircle({open}:{open?:()=>void}) {
           </div>
           <div>
             <h4 className="m-0 text-lg font-extrabold text-[hsl(var(--foreground))]">
-              حلقة تسبيح
+              {t("حلقة تسبيح")}
             </h4>
             <p className="m-0 text-xs font-semibold text-[hsl(var(--muted-foreground))]">
-              أتممت {ar(completedDhikrs.length)} من {ar(ALL_BUTTONS.length)} أذكار
+              {t("أتممت")} {ar(completedDhikrs.length)} من {ar(ALL_BUTTONS.length)} أذكار
             </p>
           </div>
         </div>
@@ -114,8 +116,8 @@ export function TasbihCircle({open}:{open?:()=>void}) {
             <button
               type="button"
               onClick={handleRotateButtons}
-              title="تبديل الذكر"
-              aria-label="تدوير الأذكار"
+              title={t("تبديل الذكر")}
+              aria-label={t("تدوير الأذكار")}
               className="grid size-10 place-items-center rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--foreground))] transition hover:border-[hsl(var(--primary))] hover:bg-[var(--tint)] active:scale-95"
             >
               <RotateCw size={15} aria-hidden="true" />
@@ -124,8 +126,8 @@ export function TasbihCircle({open}:{open?:()=>void}) {
           <button
             type="button"
             onClick={handleReset}
-            title="إعادة الحلقة"
-            aria-label="إعادة تعيين حلقة التسبيح"
+            title={t("إعادة الحلقة")}
+            aria-label={t("إعادة تعيين حلقة التسبيح")}
             className="grid size-10 place-items-center rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--muted-foreground))] transition hover:border-[hsl(var(--primary))] hover:text-[hsl(var(--foreground))] active:scale-95"
           >
             <RotateCcw size={15} aria-hidden="true" />
@@ -280,7 +282,7 @@ export function TasbihCircle({open}:{open?:()=>void}) {
               className="m-0 text-3xl font-extrabold gradient-text"
               style={{ fontFamily: "var(--font-amiri), Amiri, serif" }}
             >
-              تمّ بحمد الله
+              {t("تمّ بحمد الله")}
             </h3>
             <p className="m-0 mt-2 text-sm text-[hsl(var(--muted-foreground))]">
               تقبّل الله ذكرك وجعله في ميزان حسناتك
@@ -291,7 +293,7 @@ export function TasbihCircle({open}:{open?:()=>void}) {
               className="mt-5 inline-flex items-center gap-2 rounded-full bg-[var(--action)] px-6 py-2.5 text-sm font-extrabold text-white shadow-md transition hover:opacity-95 active:scale-95 dark:bg-[hsl(var(--primary))] dark:text-[#1c1608]"
             >
               <RotateCw size={16} aria-hidden="true" />
-              <span>أعد التسبيح</span>
+              <span>{t("أعد التسبيح")}</span>
             </button>
           </div>
         )}

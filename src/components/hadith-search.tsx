@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import { openShare } from "@/lib/share-card"
 import { BookOpenText, Search, X } from "lucide-react"
 import React, { useState, useCallback } from "react"
@@ -41,6 +42,7 @@ function extractField(html: string, label: string): string {
 }
 
 export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputElement> }) {
+  const { t } = useLanguage()
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<HadithResult[]>([])
   const [loading, setLoading] = useState(false)
@@ -232,8 +234,8 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
       <div className="search-header">
         <BookOpenText size={25} aria-hidden="true" />
         <div className="search-header-text">
-          <h3>البحث في الأحاديث النبوية</h3>
-          <p>بحث مباشر من الموسوعة الحديثية (الدرر السنية)</p>
+          <h3>{t("البحث في الأحاديث النبوية")}</h3>
+          <p>{t("بحث مباشر من الموسوعة الحديثية (الدرر السنية)")}</p>
         </div>
       </div>
 
@@ -242,17 +244,17 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
           ref={inputRef}
           type="text"
           className="search-input"
-          aria-label="البحث في الأحاديث النبوية"
-          placeholder="اكتب كلمة للبحث في الأحاديث..."
+          aria-label={t("البحث في الأحاديث النبوية")}
+          placeholder={t("اكتب كلمة للبحث في الأحاديث...")}
           value={query}
           onChange={(e) => edit(e.target.value)}
           dir="rtl"
         />
-        {query && <button className="clear" type="button" aria-label="مسح البحث" onClick={e=>{e.currentTarget.form?.querySelector("input")?.focus();edit("")}}><X size={18}/></button>}
+        {query && <button className="clear" type="button" aria-label={t("مسح البحث")} onClick={e=>{e.currentTarget.form?.querySelector("input")?.focus();edit("")}}><X size={18}/></button>}
         <button
           type="submit"
           className="search-btn"
-          aria-label="بحث"
+          aria-label={t("بحث")}
           disabled={loading || !query.trim()}
         >
           {loading ? <span className="spinner"></span> : <Search size={20} aria-hidden="true" />}
@@ -262,7 +264,7 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
       {error && <div className="error-msg">{error}</div>}
 
       {hasSearched && !loading && results.length === 0 && !error && (
-        <div className="no-results">لا توجد نتائج لهذا البحث</div>
+        <div className="no-results">{t("لا توجد نتائج لهذا البحث")}</div>
       )}
 
       {results.length > 0 && (
@@ -279,12 +281,12 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
                 {item.grade || "غير محدد"}
               </span>
               <div className="result-meta">
-                {item.mohdith && <span><strong>المحدث:</strong> {item.mohdith}</span>}
-                {item.source && <span> — <strong>المصدر:</strong> {item.source}</span>}
+                {item.mohdith && <span><strong>{t("المحدث:")}</strong> {item.mohdith}</span>}
+                {item.source && <span> — <strong>{t("المصدر:")}</strong> {item.source}</span>}
                 {item.ref && <span> ({item.ref})</span>}
               </div>
               {item.rawi && item.rawi !== "-" && (
-                <div className="result-meta"><strong>الراوي:</strong> {item.rawi}</div>
+                <div className="result-meta"><strong>{t("الراوي:")}</strong> {item.rawi}</div>
               )}
               {expanded !== idx && <div className="result-preview">{item.hadith}</div>}
               {expanded === idx && (
@@ -294,7 +296,7 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
                       event.stopPropagation()
                       openShare({ title: "الموسوعة الحديثية", text: item.hadith,
                         source: [item.rawi, item.mohdith, item.source, item.ref, item.grade, "الدرر السنية"].filter(Boolean).join(" · ") })
-                    }}>مشاركة الحديث</button>
+                    }}>{t("مشاركة الحديث")}</button>
                 </div>
               )}
             </div>
@@ -303,7 +305,7 @@ export function HadithSearch({ inputRef }: { inputRef?: React.Ref<HTMLInputEleme
       )}
 
       <div className="powered-by">
-        البيانات من <a href="https://dorar.net" target="_blank" rel="noopener noreferrer">الدرر السنية</a>
+        البيانات من <a href="https://dorar.net" target="_blank" rel="noopener noreferrer">{t("الدرر السنية")}</a>
       </div>
     </div>
   )

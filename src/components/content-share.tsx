@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import { useEffect, useRef, useState } from "react"
 import { ChevronLeft, ChevronRight, Copy, Download, Images, Share2, X } from "lucide-react"
 import { FloatingToast } from "@/components/floating-toast"
@@ -19,6 +20,7 @@ export function ContentShare() {
 }
 
 function Preview({ item, close }: { item: ShareContent; close: () => void }) {
+  const { t, dir } = useLanguage()
   const dialog = useRef<HTMLDialogElement>(null)
   const image = useRef<HTMLDivElement>(null)
   const [card, setCard] = useState<Awaited<ReturnType<typeof prepareCard>>>()
@@ -74,22 +76,22 @@ function Preview({ item, close }: { item: ShareContent; close: () => void }) {
     } finally { setBusy(false) }
   }
   return (
-    <dialog ref={dialog} dir="rtl" className={s.sheet} aria-label="مشاركة من طمأنينة"
+    <dialog ref={dialog} dir={dir} className={s.sheet} aria-label={t("مشاركة من طمأنينة")}
       onCancel={e => { e.preventDefault(); close() }} onClick={e => { if (e.target === e.currentTarget) close() }}>
       <section>
-        <header><Share2 size={19} /><strong>مشاركة</strong><button onClick={close} aria-label="إغلاق المشاركة"><X /></button></header>
+        <header><Share2 size={19} /><strong>{t("مشاركة")}</strong><button onClick={close} aria-label={t("إغلاق المشاركة")}><X /></button></header>
         <div className={s.paper} ref={image} />
-        {failed ? <p role="status">تعذّر تجهيز الصورة. يمكنك نسخ النص كاملًا.</p> : !card && <p role="status">جارٍ تجهيز الصورة…</p>}
-        {card && card.count > 1 && <nav aria-label="صور المشاركة">
-          <button disabled={busy || !page} onClick={() => setPage(page - 1)} aria-label="الصورة السابقة"><ChevronRight /></button>
-          <span aria-live="polite">الصورة {page + 1} من {card.count}</span>
-          <button disabled={busy || page === card.count - 1} onClick={() => setPage(page + 1)} aria-label="الصورة التالية"><ChevronLeft /></button>
+        {failed ? <p role="status">تعذّر تجهيز الصورة. يمكنك نسخ النص كاملًا.</p> : !card && <p role="status">{t("جارٍ تجهيز الصورة…")}</p>}
+        {card && card.count > 1 && <nav aria-label={t("صور المشاركة")}>
+          <button disabled={busy || !page} onClick={() => setPage(page - 1)} aria-label={t("الصورة السابقة")}><ChevronRight /></button>
+          <span aria-live="polite">{t("الصورة")} {page + 1} من {card.count}</span>
+          <button disabled={busy || page === card.count - 1} onClick={() => setPage(page + 1)} aria-label={t("الصورة التالية")}><ChevronLeft /></button>
         </nav>}
         <div className={s.actions}>
-          <button disabled={!ready} onClick={() => act("share")}><Share2 />مشاركة الصورة</button>
-          <button disabled={busy} onClick={() => act("text")}><Copy />نسخ النص</button>
-          <button disabled={!ready} onClick={() => act("image")}><Images />نسخ الصورة</button>
-          <button disabled={!ready} onClick={() => act("save")}><Download />حفظ الصورة</button>
+          <button disabled={!ready} onClick={() => act("share")}><Share2 />{t("مشاركة الصورة")}</button>
+          <button disabled={busy} onClick={() => act("text")}><Copy />{t("نسخ النص")}</button>
+          <button disabled={!ready} onClick={() => act("image")}><Images />{t("نسخ الصورة")}</button>
+          <button disabled={!ready} onClick={() => act("save")}><Download />{t("حفظ الصورة")}</button>
         </div>
         <FloatingToast message={notice.message} variant={notice.error ? "error" : "success"}
           isVisible={!!notice.message} onClose={() => setNotice({ message: "", error: false })} />

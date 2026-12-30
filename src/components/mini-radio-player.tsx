@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language-provider"
 import { useListening } from "@/components/use-listening"
 import * as React from "react"
 import { Timer, Volume2 } from "lucide-react"
@@ -32,6 +33,7 @@ const RADIOS = [
 ]
 
 export function MiniRadioPlayer({ hideWhenIdle = false, dedicatedPlayer = false, openCalendar }: { hideWhenIdle?: boolean; dedicatedPlayer?: boolean; openCalendar?: () => void }) {
+  const { t } = useLanguage()
     const [isPlaying, setIsPlaying] = React.useState(false)
     const [volume, setVolume] = React.useState(0.7)
     const [audioError, setAudioError] = React.useState(false)
@@ -265,7 +267,7 @@ export function MiniRadioPlayer({ hideWhenIdle = false, dedicatedPlayer = false,
                 aria-pressed={currentRadioIndex === index}
                 onClick={() => selectRadio(index)}
             >
-                {radio.shortName}
+                {t(radio.shortName)}
             </button>
         ))
     )
@@ -424,19 +426,19 @@ export function MiniRadioPlayer({ hideWhenIdle = false, dedicatedPlayer = false,
             {recovered ? (
                 <NowListening key={recovered.owner} track={recovered} onError={() => setToast({ message: "تعذّر التحكم في الصوت", variant: "warning" })} />
             ) : !dedicatedPlayer && (!hideWhenIdle || engaged) && (
-                <CompactPlayer title={currentRadio.name} live engaged={engaged} playing={active} time={countdown}
-                    status={audioError ? "تعذّر الاتصال، حاول مجددًا" : isBuffering ? "جارٍ الاتصال…" : isPlaying ? "بث مباشر" : engaged ? "متوقف مؤقتًا" : "إذاعات طمأنينة"}
+                <CompactPlayer title={t(currentRadio.name)} live engaged={engaged} playing={active} time={countdown}
+                    status={audioError ? t("تعذّر الاتصال، حاول مجددًا") : isBuffering ? t("جارٍ الاتصال…") : isPlaying ? t("بث مباشر") : engaged ? t("متوقف مؤقتًا") : t("إذاعات طمأنينة")}
                     toggle={togglePlay} close={close}>
                     <div className={s.stations}>{renderRadioButtons()}</div>
                     <div className={s.radioFooter}>
-                        <button type="button" aria-label="مؤقت الإذاعة السريعة" aria-expanded={timerOpen}
+                        <button type="button" aria-label={t("مؤقت الإذاعة السريعة")} aria-expanded={timerOpen}
                             onClick={() => setTimerOpen(!timerOpen)} data-counting={!!countdown}>
-                            <Timer size={16} /><bdi>{countdown || "المؤقّت"}</bdi>
+                            <Timer size={16} /><bdi>{countdown || t("المؤقّت")}</bdi>
                         </button>
                         <label>
                             <Volume2 size={16} aria-hidden="true" />
                             <input type="range" min="0" max="1" step="0.05" value={volume}
-                                onChange={e => setVolume(e.currentTarget.valueAsNumber)} aria-label="مستوى الصوت" />
+                                onChange={e => setVolume(e.currentTarget.valueAsNumber)} aria-label={t("مستوى الصوت")} />
                         </label>
                     </div>
                     {timerOpen && (
@@ -446,22 +448,22 @@ export function MiniRadioPlayer({ hideWhenIdle = false, dedicatedPlayer = false,
                             if (Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440) setTimer(minutes)
                         }}>
                             <div>
-                                <span>إيقاف بعد</span>
+                                <span>{t("إيقاف بعد")}</span>
                                 {[5, 15, 30, 60].map(n => (
-                                    <button type="button" key={n} aria-label={n + " دقيقة"} onClick={() => setTimer(n)}>{n}</button>
+                                    <button type="button" key={n} aria-label={n + " " + t("دقيقة")} onClick={() => setTimer(n)}>{n}</button>
                                 ))}
-                                <span>دقيقة</span>
+                                <span>{t("دقيقة")}</span>
                             </div>
                             <div>
                                 <input name="minutes" type="number" inputMode="numeric" min={1} max={1440} required
-                                    placeholder="دقائق" aria-label="مدة المؤقت بالدقائق" />
-                                <button type="submit">تأكيد</button>
-                                {deadline > 0 && <button type="button" onClick={() => setTimer(0)}>إلغاء المؤقّت</button>}
+                                    placeholder={t("دقائق")} aria-label={t("مدة المؤقت بالدقائق")} />
+                                <button type="submit">{t("تأكيد")}</button>
+                                {deadline > 0 && <button type="button" onClick={() => setTimer(0)}>{t("إلغاء المؤقّت")}</button>}
                             </div>
                         </form>
                     )}
                     {!hideWhenIdle && (
-                        <button type="button" className={s.calendarLink} onClick={openCalendar} aria-label="فتح التقويم" disabled={!openCalendar}>
+                        <button type="button" className={s.calendarLink} onClick={openCalendar} aria-label={t("فتح التقويم")} disabled={!openCalendar}>
                             <Today className="text-white/85" />
                         </button>
                     )}
@@ -469,7 +471,7 @@ export function MiniRadioPlayer({ hideWhenIdle = false, dedicatedPlayer = false,
             )}
 
             <FloatingToast
-                message={toast?.message || ''}
+                message={t(toast?.message || "")}
                 variant={toast?.variant || 'info'}
                 isVisible={toast !== null}
                 onClose={handleCloseToast}
