@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
-import { returnToList, useAndroidBack, useBackStep } from "./use-back-step"
+import { afterClosingStep, returnToList, useAndroidBack, useBackStep } from "./use-back-step"
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -49,4 +49,16 @@ it("reuses a parent list entry and replaces a deep link otherwise", () => {
   expect(replace).not.toHaveBeenCalled()
   returnToList("adhkar-list", { replace })
   expect(replace).toHaveBeenCalledWith("?view=adhkar-list")
+})
+
+it("waits for browser overlay cleanup before following an assistant result", async () => {
+  const hook = renderHook(() => useBackStep(true, () => {}))
+  await Promise.resolve()
+  const navigate = vi.fn()
+  afterClosingStep(navigate)
+  expect(navigate).not.toHaveBeenCalled()
+  hook.unmount()
+  await vi.waitFor(() => expect(navigate).toHaveBeenCalledOnce())
+  afterClosingStep(navigate)
+  expect(navigate).toHaveBeenCalledTimes(2)
 })

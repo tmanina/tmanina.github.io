@@ -118,6 +118,7 @@ export function AudioQuran({ request, consume, library, onBack, visible, onOpen,
   const [remaining, setRemaining] = React.useState(0)
   const [timerEndTime, setTimerEndTime] = React.useState<number | null>(null)
   const [lessons, showLessons] = React.useState(false)
+  const [lessonStart, setLessonStart] = React.useState<{ id: number; revision: number }>()
   const [lesson, setLesson] = React.useState<Lesson | null>(null)
   const series = lesson ? seriesFor(lesson.course) : null
   const [likes, setLikes] = React.useState<number[]>(() => {
@@ -272,7 +273,16 @@ export function AudioQuran({ request, consume, library, onBack, visible, onOpen,
 
   const [pickSurah, setPickSurah] = React.useState<number>()
   React.useEffect(() => {
-    if (!request || !fetchReaders || loading) return
+    if (!request || !fetchReaders) return
+    if ("courseId" in request) {
+      setOptions(false)
+      setLessonStart(prev => ({ id: request.courseId, revision: (prev?.revision ?? 0) + 1 }))
+      showLessons(true)
+      consume?.()
+      window.scrollTo(0, 0)
+      return
+    }
+    if (loading) return
     setOptions(false)
     showLessons(false)
     setPanel("readers")
@@ -293,17 +303,17 @@ export function AudioQuran({ request, consume, library, onBack, visible, onOpen,
       : minshawi
     if (!chosen) {
       consume?.()
-      setSearchQuery(matches.length ? request.reader : "")
+      setSearchQuery(request.reader)
       setPickSurah(request.surah)
-      setMessage(matches.length ? "اختر القارئ المقصود" : "اختر قارئًا متاحًا لتشغيل السورة")
+      setMessage(matches.length ? "اختر القارئ المقصود" : "القارئ غير متاح حاليًا. تحقق من الإنترنت أو غيّر البحث.")
       return
     }
     // Start after resetting the old search and its pending network request.
-    const frame = requestAnimationFrame(() => { consume?.(); void browse(chosen.row, request.surah) })
+    const frame = requestAnimationFrame(() => { consume?.(); void browse(chosen.row, request.surah, true) })
     return () => cancelAnimationFrame(frame)
   }, [request, fetchReaders, loading])
 
-  async function browse(r: Reciter | null, requested?: number) {
+  async function browse(r: Reciter | null, requested?: number, fromAssistant = false) {
     if (r) listPosition.current = window.scrollY
     readerRequest.current?.abort()
     cancelTrack()
@@ -345,13 +355,13 @@ export function AudioQuran({ request, consume, library, onBack, visible, onOpen,
       await handleSurahSelect(requested, recording, r)
       return
     }
-    const matches = r?.moshaf.filter(m => matchesRecording(describeEdition(m),filters)) ?? []
+    const matches = r?.moshaf.filter(m => matchesRecording(describeEdition(m), fromAssistant ? defaults : filters)) ?? []
     if (r && !matches.length) {
       setMessage(r.moshaf.length ? "تغيّرت تسجيلات القارئ. جرّب تعديل التصفية." : "لا توجد تسجيلات متاحة حاليًا.")
       return
     }
     setReader(r)
-    setEdition(matches.find(m => recordingQuery(m.name,searchQuery)) ?? matches[0] ?? null)
+    setEdition(matches.find(m => recordingQuery(m.name, fromAssistant ? "" : searchQuery)) ?? matches[0] ?? null)
     setQuery("")
     if (r) window.scrollTo(0, 0)
     else requestAnimationFrame(() => window.scrollTo({ top: listPosition.current, behavior: "instant" }))
@@ -727,7 +737,7 @@ export function AudioQuran({ request, consume, library, onBack, visible, onOpen,
               <Headphones size={18} />
               {t("القرآن الكريم")}
             </button>
-            <button aria-pressed={lessons} onClick={() => showLessons(true)}>
+            <button aria-pressed={lessons} onClick={() => { if (!lessons) setLessonStart(undefined); showLessons(true) }}>
               <BookOpen size={18} />
               {t("الدروس")}
             </button>
@@ -873,6 +883,8 @@ export function AudioQuran({ request, consume, library, onBack, visible, onOpen,
         )}
         {visible && !library && lessons && (
           <AudioLessons
+            key={lessonStart?.revision}
+            initialCourseId={lessonStart?.id}
             active={companion ? null : lesson}
             playing={isPlaying}
             onSelect={selectLesson}

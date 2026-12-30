@@ -29,6 +29,23 @@ function popped() {
   setTimeout(arm, 0)
 }
 
+// Closing the last browser overlay pops its temporary entry asynchronously.
+// Wait for that pop before pushing a destination so it cannot undo navigation.
+export function afterClosingStep(navigate: () => void) {
+  if (isAndroidTest() || steps.size !== 1 || protectedUrl !== location.href || !history.state?.[marker]) {
+    navigate()
+    return
+  }
+  const origin = location.href
+  const finish = () => {
+    window.removeEventListener("popstate", finish)
+    window.clearTimeout(timer)
+    if (location.href === origin) navigate()
+  }
+  const timer = window.setTimeout(finish, 1000)
+  window.addEventListener("popstate", finish, { once: true })
+}
+
 export function useBackStep(active: boolean, back: () => void, priority = 0) {
   const callback = useRef(back)
   callback.current = back

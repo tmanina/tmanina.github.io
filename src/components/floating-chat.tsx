@@ -1,13 +1,14 @@
 "use client"
 
 import { parseCommand, type Recitation } from "./assistant-commands"
+import { selection, type Choice } from "./assistant-search"
 import { controlPlayer } from "./assistant-player"
 import { FloatingToast } from "./floating-toast"
 import { localVoice } from "./local-voice"
 import { useTheme } from "./theme-provider"
 import { Mic, Square, Headphones, Compass } from "lucide-react"
 import { useLanguage } from "@/components/language-provider"
-import { useBackStep } from "@/components/use-back-step"
+import { afterClosingStep, useBackStep } from "@/components/use-back-step"
 import ed from "./library-edition.module.css"
 import ui from "./daily.module.css"
 import * as React from "react"
@@ -103,6 +104,7 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
   const panel = React.useRef<HTMLDivElement>(null)
   const [isOpen, setIsOpen] = React.useState(false)
   useBackStep(isOpen, () => setIsOpen(false), 10)
+  const [choices, setChoices] = React.useState<Choice[]>([])
   const [messages, setMessages] = React.useState<ChatMessage[]>([
     {
       sender: "bot",
@@ -118,6 +120,7 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
 
   React.useEffect(() => {
     if (!isOpen) {
+      setChoices([])
       setCheckService(false)
       setOnline(false)
       setAvailable(false)
@@ -270,9 +273,23 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
     if (!text || busy) return
     setInput("")
     setVoiceHint("")
-    if (!topic && !spoken && online && available) return void sendQuestion(text)
-    const cmd = !topic && parseCommand(text)
+    const selected = !topic && choices.length ? selection(text, choices) : undefined
+    setChoices([])
+    if (selected === null) return reply(text, en ? "Okay. What should I look for?" : "تمام، تحب أدوّر على إيه؟")
+    const cmd = selected
+      ? "view" in selected.request
+        ? { kind: "open" as const, ...selected.request }
+        : { kind: "browse" as const, request: selected.request }
+      : !topic && parseCommand(text)
+    if (!cmd && !topic && !spoken && online && available) return void sendQuestion(text)
     if (cmd) {
+      if (cmd.kind === "suggest") {
+        setChoices(cmd.choices)
+        const label = cmd.choices[0].label
+        return reply(text, cmd.choices.length === 1
+          ? en ? `Did you mean ${label}?` : `تقصد ${label}؟`
+          : en ? "Which one do you mean?" : "تقصد أنهي واحد؟")
+      }
       if (cmd.kind === "answer") return reply(text, cmd.text)
       if (cmd.kind === "theme") {
         setTheme(cmd.theme)
@@ -306,7 +323,7 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
               : "جارٍ التشغيل…",
         )
       }
-      if (cmd.kind === "audio" && !navigator.onLine)
+      if ((cmd.kind === "audio" || (cmd.kind === "browse" && "surah" in cmd.request)) && !navigator.onLine)
         return reply(
           text,
           en
@@ -315,9 +332,11 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
         )
       if (spoken) setTranscript(text)
       setIsOpen(false)
-      if (cmd.kind === "audio") recite(cmd.request)
-      else if (cmd.kind === "page") readPage(cmd.page)
-      else navigate(cmd.view, cmd.id)
+      afterClosingStep(() => {
+        if (cmd.kind === "audio" || cmd.kind === "browse") recite(cmd.request)
+        else if (cmd.kind === "page") readPage(cmd.page)
+        else navigate(cmd.view, cmd.id)
+      })
       return
     }
     const query = normalizeArabic(text)
@@ -330,7 +349,7 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
         topic: match,
         text:
           match?.text ??
-          "أساعدك في استخدام التطبيق فقط. اسألني عن التذكيرات أو نشاطك أو اختر قسمًا من الاختصارات. للمسائل الشرعية يُرجى سؤال أهل العلم.",
+          (en ? "Try a reader, a lesson, or a section such as prayer times." : "أساعدك في استخدام التطبيق فقط. اسألني عن التذكيرات أو نشاطك أو اختر قسمًا من الاختصارات. للمسائل الشرعية يُرجى سؤال أهل العلم."),
       },
     ])
     setInput("")
@@ -467,9 +486,10 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
                             type="button"
                             className={ed.tag + " mt-2 min-h-10"}
                             onClick={() => {
-                              if (!msg.topic) return
+                              const topic = msg.topic
+                              if (!topic) return
                               setIsOpen(false)
-                              navigate(msg.topic.view, msg.topic.id)
+                              afterClosingStep(() => navigate(topic.view, topic.id))
                             }}
                           >
                             فتح {msg.topic.label} <ChevronLeft size={16} />
@@ -478,10 +498,25 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
                       </div>
                     </div>
                   ))}
+                  {choices.length > 0 && (
+                    <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={en ? "Suggestions" : "اقتراحات"}>
+                      {choices.map((item,i) => (
+                        <Button key={item.label} type="button" variant="outline" disabled={busy || listening}
+                          className="h-auto min-h-11 whitespace-normal rounded-2xl border-primary/30 bg-primary/5 px-4 py-2 text-start"
+                          onClick={() => ask(String(i+1))}>
+                          {choices.length === 1 ? (en ? "Yes" : "أيوه") : `${i+1} · ${item.label}`}
+                          <ChevronLeft className="ltr:rotate-180" size={16}/>
+                        </Button>
+                      ))}
+                      <Button variant="ghost" type="button" disabled={busy || listening} onClick={() => ask(en ? "No" : "لا")}>
+                        {en ? "No" : "لا"}
+                      </Button>
+                    </div>
+                  )}
                   {messages.length === 1 && !online && !listening && (
                     <div className={ui.examples}>
                       {(en
-                        ? ["Open page 250", "Stop after 30 minutes", "Open prayer times"]
+                        ? ["Show me Islam Sobhi", "Shaarawi lessons", "Open prayer times"]
                         : ["فاضل كام على المغرب؟", "فين وصلت في الختمة؟", "وقف الصوت بعد نص ساعة"]
                       ).map((example) => (
                         <button key={example} type="button" onClick={() => ask(example)}>

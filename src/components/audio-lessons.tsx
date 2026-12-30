@@ -105,11 +105,13 @@ export const courses = [
 ]
 export type Lesson = { course: number; index: number }
 export function AudioLessons({
+  initialCourseId,
   active,
   playing,
   onSelect,
   back,
 }: {
+  initialCourseId?: number
   active: Lesson | null
   playing: boolean
   onSelect: (item: Lesson) => void
@@ -126,7 +128,11 @@ export function AudioLessons({
         c.category === filter ||
         (filter === "إسلام هاوس" && c.source.startsWith("https://islamhouse.com/")),
     )
-  const [selected, choose] = useState<number | null>(active?.course ?? null)
+  const [selected, choose] = useState<number | null>(() => {
+    if (initialCourseId === undefined) return active?.course ?? null
+    const i = courses.findIndex(c => c.id === initialCourseId)
+    return i < 0 ? null : i
+  })
   const [query, search] = useState("")
   const [likes, setLikes] = useState<number[]>(() => {
     try {
