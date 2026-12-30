@@ -1241,3 +1241,52 @@
   top: auto;
   bottom: calc(env(safe-area-inset-bottom) + 12px);
 }
+
+.styleButton, .stylePanel button {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font:600 13px/1.6 var(--font-cairo), sans-serif;
+  color:var(--accent);
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:6px 10px;
+}
+.styleShade {
+  position:absolute;
+  inset:0;
+  z-index:1000;
+  display:flex;
+  justify-content:center;
+  align-items:end;
+  background:#0e201e70;
+  backdrop-filter:blur(3px);
+}
+.stylePanel {
+  width:min(100%,500px);
+  max-height:92%;
+  overflow:auto;
+  padding:12px 18px max(22px,env(safe-area-inset-bottom));
+  background:var(--panel);
+  color:var(--ink);
+  border-radius:25px 25px 0 0;
+  font:14px/1.7 var(--font-cairo),sans-serif;
+}
+.stylePanel::before {
+  display:block;
+  content:"";
+  margin:0 auto 12px;
+  width:42px;
+  height:4px;
+  border-radius:2px;
+  background:var(--border);
+}
+.stylePanel div {display:flex;align-items:center;justify-content:space-between;font-size:20px}
+.stylePanel p {font-size:13px;color:var(--muted);margin:10px 0}
+.stylePanel > button {width:100%;border-radius:16px;padding:13px;gap:13px;margin-top:10px;text-align:right;font-size:15px;background:var(--paper)}
+.stylePanel button span {flex:1}
+.stylePanel button small {display:block;font-weight:400;color:var(--muted)}
+.stylePanel button[aria-pressed=true] {border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--paper))}
+.stylePanel button.resume {background:var(--bar);color:white;justify-content:center}
+.sheet[data-light] .word { white-space: pre; }

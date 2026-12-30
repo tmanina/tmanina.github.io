@@ -1,5 +1,7 @@
 "use client"
 
+import { isAndroidTest } from "@/lib/android-test"
+import { lightSearchIndex } from "./light-mushaf"
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
   Bookmark,
@@ -26,7 +28,7 @@ import {
   type QuarterIndexItem,
 } from "./mushaf-index"
 import {
-  searchQuranVerses,
+  matchVersesLocally, searchQuranVerses,
   type OfflineStatus,
   type QuranSearchMatch,
 } from "./mushaf-cache"
@@ -200,7 +202,9 @@ export function MushafDrawer({
       setSearching(true)
       setSearchError(false)
       try {
-        const { results, total } = await searchQuranVerses(trimmed, controller.signal)
+        const { results, total } = isAndroidTest()
+          ? matchVersesLocally(await lightSearchIndex(), trimmed)
+          : await searchQuranVerses(trimmed, controller.signal)
         if (!controller.signal.aborted) {
           setSearchResults(results)
           setSearchTotal(total)
@@ -258,11 +262,11 @@ export function MushafDrawer({
             <div className={styles.offlineTitleRow}>
               {isFullyOffline ? (
                 <span className={styles.offlineDoneLabel}>
-                  <CheckCircle2 size={15} /> المصحف محفوظ بالكامل ويعمل أوفلاين
+                  <CheckCircle2 size={15} /> {isAndroidTest() ? "مصحف المدينة" : "المصحف"} محفوظ بالكامل ويعمل أوفلاين
                 </span>
               ) : (
                 <span className={styles.offlineCountLabel}>
-                  المحفوظ أوفلاين: {toArabicNumeral(offlineStatus.cachedPages)} / {toArabicNumeral(offlineStatus.totalPages)} صفحة ({toArabicNumeral(offlinePercent)}٪)
+                  {isAndroidTest() ? "المدينة" : "المحفوظ أوفلاين"}: {toArabicNumeral(offlineStatus.cachedPages)} / {toArabicNumeral(offlineStatus.totalPages)} صفحة ({toArabicNumeral(offlinePercent)}٪)
                 </span>
               )}
               {!isFullyOffline && (
@@ -286,7 +290,7 @@ export function MushafDrawer({
             </div>
             {onRemoveOffline && !downloadingOffline && (
               <div className="flex flex-wrap items-center gap-2 py-1 text-xs">
-                {confirmRemoval && <span>هتحذف الصفحات والخطوط وفهرس البحث، وهتفضل علاماتك وآخر قراءة.</span>}
+                {confirmRemoval && <span>سيُحذف تنزيل المدينة فقط. سيبقى المصحف الخفيف وعلاماتك وآخر قراءة.</span>}
                 <button type="button" disabled={removing} className="min-h-10 font-bold underline"
                   onClick={async () => {
                     if (!confirmRemoval) return setConfirmRemoval(true)
@@ -294,7 +298,7 @@ export function MushafDrawer({
                     try { await onRemoveOffline() }
                     finally { setRemoving(false); setConfirmRemoval(false) }
                   }}>
-                  {removing ? "جارٍ الحذف…" : confirmRemoval ? "تأكيد الحذف" : "حذف تنزيل المصحف"}
+                  {removing ? "جارٍ الحذف…" : confirmRemoval ? "تأكيد الحذف" : "حذف تنزيل المدينة"}
                 </button>
                 {confirmRemoval && <button type="button" disabled={removing} className="min-h-10 px-2" onClick={() => setConfirmRemoval(false)}>إلغاء</button>}
               </div>
@@ -485,7 +489,7 @@ export function MushafDrawer({
                 <div className={styles.quickSuggestions}>
                   <p className={styles.suggestionLabel}>
                     <Sparkles size={14} /> عمليات بحث سريعة{" "}
-                    {offlineStatus.searchIndexCached && <small className={styles.offlinePill}>يعمل أوفلاين ✓</small>}
+                    {(isAndroidTest() || offlineStatus.searchIndexCached) && <small className={styles.offlinePill}>يعمل أوفلاين ✓</small>}
                   </p>
                   <div className={styles.suggestionRow}>
                     {QUICK_SEARCH_TERMS.map(term => (

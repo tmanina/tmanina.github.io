@@ -1,3 +1,4 @@
+import { isGlyphFont } from "./light-mushaf"
 import { isAndroidTest } from "@/lib/android-test"
 import { copyPng } from "@/lib/copy-image"
 import { cardInk, downloadBlob, drawCardFrame, drawCardDivider } from "@/lib/share-image"
@@ -15,7 +16,7 @@ export function renderVerseCanvas(
   const ctx = canvas.getContext("2d")
   if (!ctx || !rows.length) throw new Error("Cannot render verse image")
   const width = 1440
-  const qcf = family !== "HafsPreview"
+  const qcf = isGlyphFont(family)
 
   // Preserve the printed lines. Separate non-adjacent verses and different surahs.
   const groups: { chapter: number; first: number; last: number; lines: string[][] }[] = []

@@ -5,12 +5,16 @@ import { useMushafWakeLock } from "./hooks/use-mushaf-wake-lock"
 import { useBackStep } from "@/components/use-back-step"
 import { useMushafTheme } from "@/components/use-appearance"
 import { isAndroidTest } from "@/lib/android-test"
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import dynamic from "next/dynamic"
 import {
   ArrowRight,
   Bookmark,
   BookOpenText,
+  ChevronDown,
+  Feather,
+  CheckCircle2,
+  Download,
   BookmarkCheck,
   Copy,
   Heart,
@@ -23,6 +27,7 @@ import {
   X,
 } from "lucide-react"
 import { FloatingToast } from "@/components/floating-toast"
+import { lightFont, isGlyphFont, loadLightPage } from "./light-mushaf"
 import type { Verse } from "./types"
 import type { PageWord } from "./verse-image"
 import { getJuzNumber, surahNames, surahPages, TOTAL_PAGES, toArabicNumeral } from "./utils"
@@ -105,15 +110,17 @@ const printedLine: Record<string, number> = {
   "36:52:10": 13,
 }
 
-async function readPage(page: number, signal: AbortSignal) {
+async function readPage(page: number, signal: AbortSignal, light = false) {
   const sources = [page]
   if (includeNext.has(page)) sources.push(page + 1)
   if (includePrevious.has(page)) sources.unshift(page - 1)
-  const [responses, loadedFamily] = await Promise.all([
-    Promise.all(sources.map(n => fetchPageVersesCached(n, signal))),
-    loadPageFontCached(page),
-    document.fonts.load("32px HafsPreview").catch(() => []),
-  ])
+  const [responses, loadedFamily] = light
+    ? [[await loadLightPage(page)], lightFont] as const
+    : await Promise.all([
+        Promise.all(sources.map(n => fetchPageVersesCached(n, signal))),
+        loadPageFontCached(page),
+        document.fonts.load("32px HafsPreview").catch(() => []),
+      ])
   const verses = responses.flat().filter(v => v.page_number === page)
   if (!verses.length) throw new Error()
   const rows: Row[] = Array.from({ length: 15 }, () => ({ words: [] }))
@@ -142,8 +149,8 @@ async function readPage(page: number, signal: AbortSignal) {
       if (position === "13:37:8" && line === 7) {
         const parts = word.text_uthmani.split(" ")
         const glyphs = Array.from(word.code_v2 || "")
-        if (parts.length === 2 && glyphs.length === 2) {
-          parts.forEach((text, i) => rows[5 + i].words.push({ ...word, text_uthmani: text, code_v2: glyphs[i] }))
+        if (parts.length === 2 && (light || glyphs.length === 2)) {
+          parts.forEach((text, i) => rows[5 + i].words.push({ ...word, text_uthmani: text, code_v2: glyphs[i] ?? "" }))
           continue
         }
       }
@@ -155,22 +162,27 @@ async function readPage(page: number, signal: AbortSignal) {
   if (page > 2 && !rows[14].words.length && surahPages[nextChapter] === page + 1) {
     rows[14].title = nextChapter
   }
-  const family = matched ? loadedFamily : "HafsPreview"
+  const family = light ? lightFont : matched ? loadedFamily : "HafsPreview"
   return { rows: rows.filter(r => r.title || r.basmala || r.words.length), chapters, family }
 }
 
 type Page = Awaited<ReturnType<typeof readPage>>
 const renderedPageCache = new Map<number, Page>()
 
-async function loadPassage(key: string, signal: AbortSignal) {
+const modeKey = "tmanina-android-test-mushaf-style"
+function preference() {
+  try { return localStorage.getItem(modeKey) } catch { return null }
+}
+
+async function loadPassage(key: string, signal: AbortSignal, light: boolean) {
   const target = getPageForVerse(key)
-  const page = renderedPageCache.get(target) ?? await readPage(target, signal)
+  const page = light ? await readPage(target, signal, true) : renderedPageCache.get(target) ?? await readPage(target, signal)
   const words = page.rows.flatMap(row => row.words).filter(word => word.verseKey === key)
   if (!words.length || signal.aborted) throw new Error()
-  renderedPageCache.set(target, page)
+  if (!light) renderedPageCache.set(target, page)
   return {
     family: page.family,
-    glyphs: page.family === "HafsPreview" ? "" : words.map(w => w.code_v2).join(" "),
+    glyphs: !isGlyphFont(page.family) ? "" : words.map(w => w.code_v2).join(" "),
     text: words.map(w => w.text_uthmani).join(" "),
   }
 }
@@ -200,7 +212,7 @@ function Sheet({
   highlightedVerse: string
 }) {
   const sheet = useRef<HTMLDivElement>(null)
-  const qcf = data.family !== "HafsPreview"
+  const qcf = isGlyphFont(data.family)
 
   useLayoutEffect(() => {
     const el = sheet.current!
@@ -209,7 +221,16 @@ function Sheet({
       const width = el.clientWidth
       if (!width) return
       const lines = Array.from(el.querySelectorAll<HTMLElement>("[data-line]"))
-      // One scale for the entire page. Short lines retain their natural size.
+      // Unicode words have variable widths. Fit each line with a size cap
+      // so the longest line cannot shrink an entire page.
+      if (data.family === lightFont) {
+        const widths = lines.map(line => line.offsetWidth)
+        lines.forEach((line, i) => {
+          line.parentElement!.style.setProperty("--page-scale", String((width - 2) / Math.max(widths[i], page <= 2 ? 390 : 466)))
+        })
+        return
+      }
+      // QCF uses a single scale for the printed page.
       const widest = Math.max(...lines.map(line => line.offsetWidth))
       const scale = (width - 1) / Math.max(widest, page <= 2 ? 390 : 502)
       const words = Array.from(el.querySelectorAll<HTMLElement>("[data-glyph]"))
@@ -227,7 +248,7 @@ function Sheet({
   }, [data, page])
 
   return (
-    <div ref={sheet} className={styles.sheet} style={{ gridTemplateRows: `repeat(${data.rows.length}, 1fr)` }}>
+    <div key={data.family} ref={sheet} className={styles.sheet} data-light={data.family === lightFont || undefined} style={{ gridTemplateRows: `repeat(${data.rows.length}, 1fr)` }}>
       {data.rows.map((row, i) => (
         <div className={styles.row} key={i}>
           {row.title && <SurahHeading chapter={row.title} />}
@@ -304,7 +325,19 @@ export default function TextMushaf({
       ? initialPage
       : loadLastPage()
   const [page, setPage] = useState<number>(startPage)
-  const [data, setData] = useState<Page | undefined>(() => renderedPageCache.get(startPage))
+  const hybrid = isAndroidTest()
+  const [light, setLight] = useState(() => hybrid && preference() !== "madina")
+  const [picker, setPicker] = useState(false)
+  const [data, setData] = useState<Page | undefined>(() => light ? undefined : renderedPageCache.get(startPage))
+  const usingLight = data?.family === lightFont
+  const passage = useCallback((key: string, signal: AbortSignal) => loadPassage(key, signal, usingLight), [usingLight])
+  function selectStyle(next: boolean) {
+    try { localStorage.setItem(modeKey, next ? "light" : "madina") } catch { /* session only */ }
+    setLight(next)
+    setPicker(false)
+    setAttempt(a => a + 1)
+    setError(false)
+  }
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const { night, setMode } = useMushafTheme()
@@ -357,6 +390,7 @@ export default function TextMushaf({
   const wordCount = useMemo(() => {
     if (!reciting || !data) return 0
     const words = data.rows.flatMap(row => row.words).filter(w => w.verseKey === reciting && w.char_type_name === "word")
+    if (reciting === "15:7" && data.family === lightFont) return words.length + 1
     // A token split across two printed lines (13:37) keeps its API id and position.
     const distinct = words.filter((w, i) => !i || w.id !== words[i - 1].id)
     return distinct.every((w, i) => w.position === i + 1) ? distinct.length : 0
@@ -384,10 +418,10 @@ export default function TextMushaf({
     if (!pageKeys.includes(key)) {
       const next = page + 1
       if (next > TOTAL_PAGES) throw new Error("End of mushaf")
-      current = renderedPageCache.get(next) ?? await readPage(next, signal)
+      current = hybrid ? await readPage(next, signal, true) : renderedPageCache.get(next) ?? await readPage(next, signal)
       if (signal.aborted) return
       if (!current.rows.some(row => row.words.some(word => word.verseKey === key))) throw new Error("Page mismatch")
-      renderedPageCache.set(next, current)
+      if (!hybrid) renderedPageCache.set(next, current)
       setData(current)
       setPage(next)
     }
@@ -407,7 +441,7 @@ export default function TextMushaf({
   // visible reading on the page — never interrupts calm reading with per-page popups.
   useEffect(() => {
     pageElapsedMs.current = 0
-    if (!data || drawerTab || verse) return
+    if (!data || drawerTab || verse || picker) return
     let counted = false
     const STEP_MS = 1000
 
@@ -439,7 +473,7 @@ export default function TextMushaf({
     }, STEP_MS)
 
     return () => window.clearInterval(interval)
-  }, [page, data, drawerTab, verse])
+  }, [page, data, drawerTab, verse, picker])
 
   function dismissKhushu() {
     window.clearTimeout(khushuTimer.current)
@@ -475,7 +509,10 @@ export default function TextMushaf({
   useEffect(() => {
     let active = true
     getOfflineCacheStatus().then(status => {
-      if (active) setOfflineStatus(status)
+      if (active) {
+        setOfflineStatus(status)
+        if (hybrid && status.cachedPages === TOTAL_PAGES && !preference()) setLight(false)
+      }
     })
     if (isAndroidTest()) return () => { active = false }
     const warmTimer = window.setTimeout(() => {
@@ -686,6 +723,29 @@ export default function TextMushaf({
   }, [])
 
   useEffect(() => {
+    if (hybrid) {
+      const controller = new AbortController()
+      const { signal } = controller
+      // Keep the player mounted and the current page visible while switching.
+      async function showPage() {
+        if (!light) {
+          try {
+            const printed = renderedPageCache.get(page) ?? await readPage(page, signal)
+            if (signal.aborted) return
+            if (isGlyphFont(printed.family)) {
+              renderedPageCache.set(page, printed)
+              setData(printed)
+              return
+            }
+          } catch { if (signal.aborted) return }
+          notify("تعذّر تحميل خط المدينة. نعرض هذه الصفحة بالخط الخفيف.", true)
+        }
+        const local = await readPage(page, signal, true)
+        if (!signal.aborted) setData(local)
+      }
+      showPage().catch(() => { if (!signal.aborted) setError(true) })
+      return () => controller.abort()
+    }
     const cached = renderedPageCache.get(page)
     if (cached) {
       setData(cached)
@@ -707,7 +767,7 @@ export default function TextMushaf({
       if (!controller.signal.aborted) setError(true)
     })
     return () => controller.abort()
-  }, [page, attempt])
+  }, [page, attempt, hybrid, light])
 
   useEffect(() => {
     if (!drawerTab && !verse) {
@@ -745,11 +805,12 @@ export default function TextMushaf({
     cancelHold()
     setSelected([])
     setError(false)
-    setData(renderedPageCache.get(next))
+    setData(light ? undefined : renderedPageCache.get(next))
     setPage(next)
   }
 
   function back() {
+    if (picker) return setPicker(false)
     if (chapterView) setChapterView(false)
     else if (verse) setVerse("")
     else if (focusedReading) setFocusedReading(false)
@@ -776,6 +837,7 @@ export default function TextMushaf({
       className={night ? `${styles.reader} ${styles.night}` : styles.reader}
       onCancel={e => { e.preventDefault(); back() }}
       onKeyDown={e => {
+        if (picker) return
         if (selected.length) {
           if ((e.target as HTMLElement).matches("select")) return
           if (reciting && e.key === "Enter" && (e.target as HTMLElement).matches("[tabindex]")) {
@@ -902,12 +964,19 @@ export default function TextMushaf({
                   الجزء <bdi>{toArabicNumeral(getJuzNumber(page))}</bdi>
                   <small className={styles.headerQuarter}> · {getQuarterLabel(currentQuarter)}</small>
                 </span>
+                {hybrid && <button type="button" className={styles.styleButton}
+                  onPointerDown={event => event.stopPropagation()}
+                  onTouchStart={event => event.stopPropagation()}
+                  onClick={event => { event.stopPropagation(); setPicker(true) }}
+                  aria-label="نمط عرض المصحف">
+                  {usingLight ? "الخفيف" : "المدينة"} <ChevronDown size={14} />
+                </button>}
                 <span>{surahNames[Array.from(data.chapters.keys())[0]]}</span>
               </header>
               <Sheet
                 data={data}
                 page={page}
-                spoken={reciting ? spoken : null}
+                spoken={usingLight && reciting === "15:7" && spoken === 2 ? 1 : reciting ? spoken : null}
                 selected={reciting ? [reciting] : selected}
                 favoriteKeys={favoriteKeys}
                 highlightedVerse={highlightedVerse}
@@ -926,7 +995,7 @@ export default function TextMushaf({
       )}
 
       {verse && !chapterView && (
-        <VerseTafsir night={night} verse={verse} move={setVerse} close={back} load={loadPassage}
+        <VerseTafsir night={night} verse={verse} move={setVerse} close={back} load={passage}
           openChapter={() => setChapterView(true)}
           read={() => { setVerse(""); go(getPageForVerse(verse), verse) }}
           favorite={favoriteKeys.has(verse)}
@@ -1068,8 +1137,10 @@ export default function TextMushaf({
             if (downloadAbort.current) return
             try {
               await removeAndroidMushaf()
+              renderedPageCache.clear()
+              selectStyle(true)
               setOfflineStatus(await getOfflineCacheStatus())
-              notify("حُذف تنزيل المصحف وبقيت علاماتك وآخر قراءة.")
+              notify("حُذف تنزيل المدينة وبقي المصحف الخفيف وعلاماتك وآخر قراءة.")
             } catch {
               notify("تعذّر حذف التنزيل. حاول مرة أخرى.", true)
             }
@@ -1082,6 +1153,26 @@ export default function TextMushaf({
           onOpenTafsir={openTafsirForVerse}
           onCopyText={copyPlainText}
         />
+      )}
+      {picker && (
+        <div className={styles.styleShade} onClick={() => setPicker(false)}>
+          <section className={styles.stylePanel} role="dialog" aria-label="اختيار نمط العرض" onClick={e => e.stopPropagation()}>
+            <div><strong>نمط عرض المصحف</strong><button type="button" autoFocus onClick={() => setPicker(false)} aria-label="إغلاق"><X /></button></div>
+            <p>اختر الخط الأنسب لك. يُحفظ اختيارك تلقائيًا.</p>
+            <button type="button" aria-pressed={light} onClick={() => selectStyle(true)}>
+              <Feather /><span>المصحف الخفيف<small>جاهز للقراءة بدون إنترنت</small></span>{light && <CheckCircle2 />}
+            </button>
+            <button type="button" aria-pressed={!light} onClick={() => selectStyle(false)}>
+              <BookOpenText /><span>مصحف المدينة<small>{offlineStatus.cachedPages === TOTAL_PAGES ? "محفوظ بالكامل" : "تُحمّل الصفحات عند فتحها"}</small></span>{!light && <CheckCircle2 />}
+            </button>
+            {offlineStatus.cachedPages < TOTAL_PAGES && <button type="button" onClick={downloadingOffline ? pauseOfflineDownload : startOfflineDownload}>
+              <Download size={18} />{downloadingOffline ? "إيقاف التنزيل مؤقتًا" : "تنزيل مصحف المدينة كاملًا"}
+              <small>{toArabicNumeral(offlineStatus.cachedPages)} / ٦٠٤</small>
+            </button>}
+            <p>مكان القراءة والعلامات محفوظة في النمطين</p>
+            <button type="button" className={styles.resume} onClick={() => setPicker(false)}>متابعة القراءة</button>
+          </section>
+        </div>
       )}
     </dialog>
   )

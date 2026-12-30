@@ -12,6 +12,7 @@ for (const [file, resource] of [["takbir", "takbir"], ["takbir-fajr", "takbir_fa
 }
 rmSync("dist", { recursive: true, force: true })
 mkdirSync("dist")
+cpSync("hafs", "dist/hafs", { recursive: true })
 cpSync("audio/salawat.mp3", "dist/salawat.mp3")
 // Only package assets referenced by the local UI. Books and page-specific
 // resources remain on the existing TEST host until the reader opens them.
