@@ -1,0 +1,119 @@
+.card {
+  --page-color: #fffbf2;
+  --script: #231e17;
+  --rule: #d7bc84;
+  --accent: #245e57;
+  --soft: #f0f7f5;
+}
+:global(.dark) .card {
+  --page-color: #26231e;
+  --script: #faf1dc;
+  --rule: #886e45;
+  --accent: #9bd9c7;
+  --soft: #192c2a;
+}
+.repeat {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.scripture,
+.tradition {
+  padding: 14px clamp(12px, 3.5vw, 26px);
+  border-radius: 16px;
+  margin-inline: -5px;
+  overflow-wrap: normal;
+  text-align: justify;
+  text-align-last: center;
+  font-synthesis: none;
+}
+.scripture {
+  background: var(--page-color);
+  border: 1px solid color-mix(in srgb, var(--rule) 55%, transparent);
+  color: var(--script);
+}
+.passage {
+  max-width: 36rem;
+  margin-inline: auto;
+}
+.passage + .passage {
+  margin-top: 14px;
+}
+.card .divider {
+  font:
+    700 1rem/1.7 var(--type-amiri),
+    serif;
+  justify-content: center;
+  color: var(--gilt);
+  margin-bottom: 6px;
+  text-align: center;
+  text-align-last: center;
+}
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 5px;
+  background:
+    linear-gradient(90deg, transparent, var(--rule)) center / 100% 1px no-repeat,
+    linear-gradient(45deg, var(--rule), var(--rule)) right center / 5px 5px no-repeat;
+  clip-path: polygon(
+    0 0,
+    calc(100% - 5px) 0,
+    calc(100% - 5px) 50%,
+    calc(100% - 2.5px) 0,
+    100% 50%,
+    calc(100% - 2.5px) 100%,
+    calc(100% - 5px) 50%,
+    calc(100% - 5px) 100%,
+    0 100%
+  );
+}
+.divider::before {
+  transform: scaleX(-1);
+}
+.ayat {
+  font:
+    400 1.28em/1.9 LibraryHafs,
+    var(--type-amiri),
+    serif;
+  letter-spacing: normal;
+  text-wrap: pretty;
+}
+.end {
+  color: var(--gilt);
+  white-space: nowrap;
+}
+.tradition {
+  background: var(--soft);
+  border-inline-start: 3px solid var(--accent);
+}
+.tradition blockquote {
+  font:
+    400 1.15em/2 var(--type-amiri),
+    serif;
+  max-width: 36rem;
+  margin-inline: auto;
+}
+.details {
+  display: grid;
+  gap: 8px;
+  text-align: start;
+}
+.note {
+  font:
+    400 17px/1.85 var(--type-amiri),
+    serif;
+}
+.reference {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: hsl(var(--muted-foreground));
+  font-size: 15px;
+  line-height: 1.75;
+}
+.reference svg {
+  color: var(--gilt);
+  transform: translateY(3px);
+}

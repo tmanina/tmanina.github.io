@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import { RuqyahReader } from "./ruqyah-reader"
 import { RuqyahPlayer } from "@/components/ruqyah-player"
-import { RUQYAH_DUA_COUNT, RUQYAH_QURAN_COUNT, RUQYAH_TOTAL_COUNT } from "./ruqyah-data"
+import { RUQYAH_ITEMS, RUQYAH_DUA_COUNT, RUQYAH_QURAN_COUNT, RUQYAH_TOTAL_COUNT } from "./ruqyah-data"
 
 function cardById(id: string): HTMLElement {
     const card = document.querySelector(`[data-testid="ruqyah-item"][data-id="${id}"]`)
@@ -27,6 +27,25 @@ function clickCounterTimes(id: string, times: number) {
 }
 
 describe("RuqyahReader", () => {
+    it("keeps verses inline in separate surahs without dropping words or numbers", () => {
+        render(<RuqyahReader />)
+        const group = within(cardById("quran-ikhlas-muawwidhatayn")).getByTestId("ruqyah-text")
+        expect(Array.from(group.querySelectorAll("h4"), h => h.textContent)).toEqual([
+            "سورة الإخلاص", "سورة الفلق", "سورة الناس",
+        ])
+        expect(Array.from(group.querySelectorAll("p"), p => p.querySelectorAll("span").length)).toEqual([4, 5, 6])
+        for (const item of RUQYAH_ITEMS) {
+            const text = within(cardById(item.id)).getByTestId("ruqyah-text")
+            const expected = item.text.split("\n\n").map(part =>
+                part.replace(/\s+\[([^\]]+)\]$/, "").replace(/﴿([٠-٩]+)﴾/g, "$1").replace(/[﴿﴾]/g, "")
+            )
+            expect(Array.from(text.querySelectorAll("p,blockquote"), p =>
+                p.textContent?.replace(/\u00a0/g, " ")
+            )).toEqual(expected)
+            expect(cardById(item.id)).toHaveTextContent(item.source)
+        }
+    })
+
     it("offers the first unfinished reading in the selected category", () => {
         render(<RuqyahReader />)
         expect(screen.queryByRole("button", { name: /متابعة القراءة/ })).toBeNull()

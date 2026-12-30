@@ -8,6 +8,7 @@ import { type ToastVariant } from "@/components/floating-toast"
 import { RotateCcw, Copy, Share2, BookOpen, Check, Plus, ArrowDown, Bookmark } from "lucide-react"
 import ed from "../library-edition.module.css"
 import ui from "../reading.module.css"
+import styles from "./ruqyah-reader.module.css"
 import {
   RUQYAH_DUA_COUNT,
   RUQYAH_ITEMS,
@@ -54,45 +55,36 @@ function buildShareText(item: RuqyahItem): string {
   return `${item.title}\n\n${item.text}\n\nالمصدر: ${item.source}`
 }
 
-function renderRuqyahText(text: string) {
-  // Split on ayah markers ﴿N﴾ keeping the marker
-  const segments = text.split(/(﴿[0-9٠-٩]+﴾)/g).filter(Boolean)
-  if (segments.length === 1) {
-    return <span>{text}</span>
-  }
+const shortSurahs = ["سورة الإخلاص", "سورة الفلق", "سورة الناس"]
 
-  // Reassemble into [verseText, markerNum] pairs and render each as its own line
-  const lines: React.ReactNode[] = []
-  let buffer = ""
-  let lineKey = 0
-
-  segments.forEach((seg) => {
-    const isMarker = /^﴿[0-9٠-٩]+﴾$/.test(seg.trim())
-    if (isMarker) {
-      // Flush buffer + marker as one line
-      const lineText = buffer.trim()
-      buffer = ""
-      lines.push(
-        <span key={lineKey++} className="block py-1">
-          {lineText && <span>{lineText} </span>}
-          <span className={ui.marker}>{seg.trim()}</span>
-        </span>,
-      )
-    } else {
-      buffer += seg
-    }
-  })
-
-  // Flush remaining text (shouldn't happen in valid Quran text but just in case)
-  if (buffer.trim()) {
-    lines.push(
-      <span key={lineKey++} className="block py-1">
-        {buffer.trim()}
-      </span>,
+function QuranPassages({ item }: { item: RuqyahItem }) {
+  return item.text.split(/\n\n/).map((paragraph, index) => {
+    const reference = paragraph.match(/\s+\[([^\]]+)\]$/)
+    const heading = item.id === "quran-ikhlas-muawwidhatayn" ? shortSurahs[index] : reference?.[1]
+    // Preserve partial quotations and keep their references separate from numbered verses.
+    let passage = reference ? paragraph.slice(0, reference.index) : paragraph
+    if (passage.startsWith("﴿") && passage.endsWith("﴾")) passage = passage.slice(1, -1)
+    return (
+      <section key={index} className={styles.passage}>
+        {heading && <h4 className={styles.divider}>{heading}</h4>}
+        <p className={styles.ayat}>
+          {passage.split(/(﴿[٠-٩0-9]+﴾)/).map((part, i) => {
+            if (i % 2 === 0) return part.trimEnd()
+            // KFGQPC Hafs shapes the digits into one ornament, including multi-digit numbers.
+            const number = part.slice(1, -1)
+            return (
+              <React.Fragment key={i}>
+                {"\u00a0"}
+                <span className={styles.end} aria-label={`الآية ${number}`}>
+                  {number}
+                </span>
+              </React.Fragment>
+            )
+          })}
+        </p>
+      </section>
     )
-  }
-
-  return <>{lines}</>
+  })
 }
 
 export function RuqyahReader() {
@@ -116,7 +108,9 @@ export function RuqyahReader() {
   const completedIds = React.useMemo(
     () =>
       new Set(
-        RUQYAH_ITEMS.filter((item) => (counts[item.id] ?? 0) >= item.targetCount).map((item) => item.id),
+        RUQYAH_ITEMS.filter((item) => (counts[item.id] ?? 0) >= item.targetCount).map(
+          (item) => item.id,
+        ),
       ),
     [counts],
   )
@@ -160,9 +154,13 @@ export function RuqyahReader() {
     }
   }
 
-  const shareItem = (item: RuqyahItem) => openShare({
-    title: item.title, text: item.text, source: item.source, copyText: buildShareText(item),
-  })
+  const shareItem = (item: RuqyahItem) =>
+    openShare({
+      title: item.title,
+      text: item.text,
+      source: item.source,
+      copyText: buildShareText(item),
+    })
 
   const filterTabs: Array<{ id: CategoryFilter; label: string; badge: number }> = [
     { id: "all", label: "الكل", badge: RUQYAH_TOTAL_COUNT },
@@ -206,7 +204,11 @@ export function RuqyahReader() {
               </button>
             ))}
           </div>
-          <button className={ui.reset} onClick={resetAll} disabled={!Object.values(counts).some(Boolean)}>
+          <button
+            className={ui.reset}
+            onClick={resetAll}
+            disabled={!Object.values(counts).some(Boolean)}
+          >
             <RotateCcw size={15} />
             إعادة ضبط الكل
           </button>
@@ -237,11 +239,12 @@ export function RuqyahReader() {
         </p>
       )}
       {filteredItems.map((item) => {
+        const quran = item.category === "quran" || item.id === "dua-hasbunallah"
         const count = counts[item.id] ?? 0
         const complete = completedIds.has(item.id)
         return (
           <article
-            className={ui.paper}
+            className={`${ui.paper} ${styles.card}`}
             key={item.id}
             ref={item === nextReading ? nextRef : null}
             tabIndex={-1}
@@ -252,18 +255,28 @@ export function RuqyahReader() {
             <div className={ui.between}>
               <span className={ed.tag}>
                 <BookOpen size={16} />
-                {item.category === "quran" ? "من القرآن الكريم" : "دعاء نبوي"}
+                {quran ? "من القرآن الكريم" : "دعاء نبوي"}
               </span>
-              <span className={ui.muted}>
+              <span className={styles.repeat}>
                 {item.targetCount === 1 ? "مرة واحدة" : item.targetCount + " مرات"}
               </span>
             </div>
             <h3 className={ui.title}>{item.title}</h3>
-            <div data-testid="ruqyah-text" className={ui.verse + " " + FONT_SIZE_CLASSES[fontSize]}>
-              {renderRuqyahText(item.text)}
+            <div
+              data-testid="ruqyah-text"
+              lang="ar"
+              dir="rtl"
+              className={`${quran ? styles.scripture : styles.tradition} ${FONT_SIZE_CLASSES[fontSize]}`}
+            >
+              {quran ? <QuranPassages item={item} /> : <blockquote>{item.text}</blockquote>}
             </div>
-            {item.note && <p className={ui.hint}>{item.note}</p>}
-            <p className={ui.muted}>{item.source}</p>
+            <div className={styles.details}>
+              {item.note && <p className={styles.note}>{item.note}</p>}
+              <p className={styles.reference}>
+                <BookOpen size={15} aria-hidden />
+                {item.source}
+              </p>
+            </div>
             {item.repeatBasis === "reading-guide" && (
               <p className={ui.notice}>عدد التكرار إرشادي وليس مأثورًا بعينه.</p>
             )}
