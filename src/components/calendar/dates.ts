@@ -1,5 +1,5 @@
 import { getEgyptDateKey, calculatePrayerTimings } from "@/lib/prayer-timings"
-import { egyptCities, type City } from "@/lib/egypt-prayer-cities"
+import { resolvePlace, type PrayerCity } from "@/lib/qibla"
 
 // Integer civil days avoid DST gaps when stepping through a month.
 const dayMs = 86400000
@@ -39,8 +39,8 @@ const formatter = new Intl.DateTimeFormat("en-GB-u-ca-islamic-umalqura", {
   year: "numeric",
 })
 export const civil = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d) / dayMs
-export function egyptToday() {
-  const [d, m, y] = getEgyptDateKey(new Date()).split("-").map(Number)
+export function egyptToday(zone = "Africa/Cairo") {
+  const [d, m, y] = getEgyptDateKey(new Date(), zone).split("-").map(Number)
   return civil(y, m, d)
 }
 export function parts(n: number, hijri = true) {
@@ -90,10 +90,10 @@ export function month(n: number, hijri = true) {
   }
 }
 export const prayers = ["الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"]
-export function row(n: number, city: City) {
+export function row(n: number, city: PrayerCity) {
   const g = parts(n, false),
     h = parts(n)
-  const values = calculatePrayerTimings([g.d, g.m, g.y].join("-"), egyptCities[city])
+  const values = calculatePrayerTimings([g.d, g.m, g.y].join("-"), resolvePlace(city))
   return {
     n,
     day: weekday(n),
@@ -104,6 +104,7 @@ export function row(n: number, city: City) {
 }
 export type Row = ReturnType<typeof row>
 export function clock(value: string) {
+  if (value === "--:--") return value
   const [h, m] = value.split(":")
   return (Number(h) % 12 || 12) + ":" + m + (Number(h) < 12 ? " ص" : " م")
 }

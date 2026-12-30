@@ -2,18 +2,20 @@
 
 import * as React from "react"
 import { CloudSun, Compass, MapPin, MoonStar, Sun, Sunrise, Sunset } from "lucide-react"
-import { egyptCities, type City } from "@/lib/egypt-prayer-cities"
-import { getEgyptClock, getEgyptDateKey, loadPrayerTimings } from "@/lib/prayer-timings"
+import { usePrayerPlace } from "./use-prayer-place"
+import { adjacentDay, prayerInstant } from "@/lib/prayer-night"
+import { calculatePrayerTimings, getEgyptClock, getEgyptDateKey, loadPrayerTimings } from "@/lib/prayer-timings"
 
 type PrayerKey = "fajr" | "dhuhr" | "asr" | "maghrib" | "isha"
 
 interface PrayerInfo {
   name: string
   time: string
+  tomorrow?: boolean
   key: PrayerKey
 }
 
-const PRAYER_CITY_STORAGE_KEY = "selectedPrayerCity"
+
 const prayerLabels: Record<PrayerKey, string> = {
   fajr: "الفجر",
   dhuhr: "الظهر",
@@ -29,30 +31,20 @@ function parsePrayerMinutes(time: string) {
   return (hours || 0) * 60 + (minutes || 0)
 }
 
-function getStoredCity() {
-  if (typeof window === "undefined") return egyptCities.cairo
-
-  try {
-    const value = window.localStorage.getItem(PRAYER_CITY_STORAGE_KEY) || "cairo"
-    return Object.prototype.hasOwnProperty.call(egyptCities, value) ? egyptCities[value as City] : egyptCities.cairo
-  } catch {
-    return egyptCities.cairo
-  }
-}
-
-function getNextPrayer(prayers: Record<PrayerKey, string>, now: Date): PrayerInfo {
-  const { hour, minute } = getEgyptClock(now)
+function getNextPrayer(prayers: Record<PrayerKey, string>, now: Date, zone: string): PrayerInfo {
+  const { hour, minute } = getEgyptClock(now,zone)
   const currentMinutes = hour * 60 + minute
   const ordered = Object.entries(prayers) as Array<[PrayerKey, string]>
-  const next = ordered.find(([, time]) => currentMinutes < parsePrayerMinutes(time)) || ordered[0]
+  const next = ordered.find(([, time]) => currentMinutes < parsePrayerMinutes(time))
+  if (!next) return {name: prayerLabels.fajr, key: "fajr", time: prayers.fajr, tomorrow: true}
   return { name: prayerLabels[next[0]], time: next[1], key: next[0] }
 }
 
-function getRemainingText(prayer: PrayerInfo, now: Date) {
-  const { hour, minute } = getEgyptClock(now)
-  const currentMinutes = hour * 60 + minute
-  let remaining = parsePrayerMinutes(prayer.time) - currentMinutes
-  if (remaining < 0) remaining += 24 * 60
+function getRemainingText(prayer: PrayerInfo, now: Date, zone: string) {
+  if (prayer.time === "--:--") return {text:"--"}
+  const day = getEgyptDateKey(now,zone)
+  const due = prayerInstant(prayer.tomorrow ? adjacentDay(day,1) : day, prayer.time,zone)
+  const remaining = Math.max(0, Math.ceil((due - now.getTime()) / 60000))
   const hours = Math.floor(remaining / 60)
   const minutes = remaining % 60
   if (hours > 0) return { hours, minutes, text: `${hours} س ${minutes} د` }
@@ -61,12 +53,12 @@ function getRemainingText(prayer: PrayerInfo, now: Date) {
 
 export function NextPrayerWidget({ onQibla }: { onQibla?: () => void }) {
   const [now, setNow] = React.useState(new Date())
-  const [city, setCity] = React.useState(() => getStoredCity())
+  const city = usePrayerPlace()
   const [prayers, setPrayers] = React.useState<Record<PrayerKey, string> | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState(false)
   const [retryToken, setRetryToken] = React.useState(0)
-  const egyptDateKey = getEgyptDateKey(now)
+  const egyptDateKey = getEgyptDateKey(now,city.timeZone)
 
   React.useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 30000)
@@ -75,15 +67,14 @@ export function NextPrayerWidget({ onQibla }: { onQibla?: () => void }) {
 
   React.useEffect(() => {
     const controller = new AbortController()
-    const selectedCity = getStoredCity()
-    setCity(selectedCity)
+
     setPrayers(null)
     setError(false)
     setLoading(true)
 
     const loadTimings = async () => {
       try {
-        const timings = await loadPrayerTimings(egyptDateKey, selectedCity, controller.signal)
+        const timings = await loadPrayerTimings(egyptDateKey, city, controller.signal)
 
         if (!controller.signal.aborted) {
           setPrayers({
@@ -103,14 +94,17 @@ export function NextPrayerWidget({ onQibla }: { onQibla?: () => void }) {
 
     loadTimings()
     return () => controller.abort()
-  }, [egyptDateKey, retryToken])
+  }, [city, egyptDateKey, retryToken])
 
   const unavailablePrayers: Record<PrayerKey, string> = {
     fajr: "--:--", dhuhr: "--:--", asr: "--:--", maghrib: "--:--", isha: "--:--",
   }
-  const nextPrayer = prayers ? getNextPrayer(prayers, now) : { name: "غير متاح", time: "--:--", key: "fajr" as PrayerKey }
+  const nextPrayer: PrayerInfo = prayers ? getNextPrayer(prayers, now,city.timeZone) : { name: "غير متاح", time: "--:--", key: "fajr" as PrayerKey }
   const NextIcon = prayerIcons[nextPrayer.key]
-  const remaining = prayers ? getRemainingText(nextPrayer, now) : { text: "--" }
+  if (nextPrayer.tomorrow && !city.cityKey) {
+    nextPrayer.time = calculatePrayerTimings(adjacentDay(egyptDateKey,1), city).fajr
+  }
+  const remaining = prayers ? getRemainingText(nextPrayer, now,city.timeZone) : { text: "--" }
   const allPrayers = Object.entries(prayers || unavailablePrayers) as Array<[PrayerKey, string]>
 
   return (
@@ -266,14 +260,14 @@ export function NextPrayerWidget({ onQibla }: { onQibla?: () => void }) {
           <div className="prayer-time-big">{nextPrayer.time}</div>
           <div className="prayer-countdown">
             <span className="countdown-dot" />
-            {prayers ? `بعد ${remaining.text}` : loading ? "جاري التحديث..." : "المواقيت غير متاحة"}
+            {prayers && nextPrayer.time !== "--:--" ? `بعد ${remaining.text}` : loading ? "جاري التحديث..." : "المواقيت غير متاحة"}
           </div>
         </div>
       </div>
 
       <div className="prayer-city">
         <MapPin size={14} aria-hidden="true" />
-        {city.name} {loading ? "• جاري التحديث..." : ""}
+        {city.label} {loading ? "• جاري التحديث..." : ""}
         {error && (
           <button type="button" className="ms-2 rounded border border-current px-2 py-1 text-xs" onClick={() => setRetryToken((token) => token + 1)}>
             إعادة المحاولة

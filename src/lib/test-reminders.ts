@@ -1,7 +1,7 @@
-import { CalculationMethod, Coordinates, PrayerTimes } from "adhan"
+import { Coordinates, PrayerTimes } from "adhan"
 import { isAndroidTest } from "@/lib/android-test"
-import { egyptCities, type City } from "@/lib/egypt-prayer-cities"
-import { getEgyptClock, getEgyptDateKey, type PrayerTimings } from "@/lib/prayer-timings"
+import { loadInitialQiblaLocation, resolvePlace, type PrayerCity } from "@/lib/qibla"
+import { prayerMethod, getEgyptClock, getEgyptDateKey, type PrayerTimings } from "@/lib/prayer-timings"
 import { createDefaultTakbirSettings, loadTakbirSettings, TAKBIR_PRAYER_ORDER, type TakbirSettings } from "@/lib/prayer-takbir"
 
 export type SalawatOptions = { salawatMinutes: number; salawatVoice: boolean; salawatSilent: boolean }
@@ -30,29 +30,25 @@ export function saveExtras(value: ExtraReminders) {
   window.localStorage.setItem(key, JSON.stringify(value))
 }
 
-export function selectedPrayerCity(): City {
-  try {
-    const city = window.localStorage.getItem("selectedPrayerCity")
-    if (city && Object.prototype.hasOwnProperty.call(egyptCities, city)) return city as City
-  } catch { /* Storage unavailable */ }
-  return "cairo"
-}
+export const selectedPrayerCity = loadInitialQiblaLocation
 
 // Each entry is an absolute UTC minute followed by the prayer index. No coordinates leave the device.
-export function prayerCalendar(city: City, settings: TakbirSettings, days: number, now: Date, today?: PrayerTimings) {
+export function prayerCalendar(city: PrayerCity, settings: TakbirSettings, days: number, now: Date, today?: PrayerTimings) {
   const entries: number[] = []
   if (!settings.enabled || !TAKBIR_PRAYER_ORDER.some(k => settings.prayers[k])) return entries
-  const [day, month, year] = getEgyptDateKey(now).split("-").map(Number)
-  const { latitude, longitude } = egyptCities[city]
+  const place = resolvePlace(city)
+  const [day, month, year] = getEgyptDateKey(now, place.timeZone).split("-").map(Number)
+  const { latitude, longitude } = place
   const coords = new Coordinates(latitude, longitude)
-  const params = CalculationMethod.Egyptian()
+  const params = prayerMethod(place.countryCode)
   for (let i = 0; i < days; i++) {
     const times = new PrayerTimes(coords, new Date(year, month - 1, day + i, 12), params)
     TAKBIR_PRAYER_ORDER.forEach((name, index) => {
       if (!settings.prayers[name]) return
       let minute = Math.floor(times[name].getTime() / 60000)
-      if (i === 0 && today) {
-        const clock = getEgyptClock(times[name])
+      if (!Number.isFinite(minute)) return
+      if (i === 0 && today && today[name] !== "--:--") {
+        const clock = getEgyptClock(times[name], place.timeZone)
         const [hour, min] = today[name].split(":").map(Number)
         minute += (hour - clock.hour) * 60 + min - clock.minute
       }
@@ -101,7 +97,7 @@ export async function syncNativeAlarms(today?: PrayerTimings) {
   if (!hasNativeAlarms()) return
   const city = selectedPrayerCity()
   const now = new Date()
-  const dayKey = city + getEgyptDateKey(now)
+  const dayKey = [city.latitude,city.longitude,city.countryCode,city.timeZone,getEgyptDateKey(now,city.timeZone)].join("/")
   if (today) current = { key: dayKey, timings: today }
   const { audible, salawat, night, time, salawatMinutes, salawatVoice, salawatSilent } = readExtras()
   const [hour, minute] = time.split(":").map(Number)

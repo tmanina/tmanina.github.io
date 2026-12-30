@@ -21,8 +21,8 @@ import {
 } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { FloatingToast } from "@/components/floating-toast"
-import { selectedPrayerCity } from "@/lib/test-reminders"
-import { egyptCities, type City } from "@/lib/egypt-prayer-cities"
+import { usePrayerPlace } from "./use-prayer-place"
+import { PrayerPlacePicker } from "./prayer-place-picker"
 import {
   clock,
   egyptToday,
@@ -50,18 +50,23 @@ const icons = [SunDim, Sunrise, Sun, CloudSun, Sunset, Moon]
 
 export function IslamicCalendar({ close, mode }: { close?: () => void; mode?:"events"|"graph"|null }) {
   const scroller = useRef<HTMLElement>(null)
-  const [today, setToday] = useState(egyptToday)
+  const city = usePrayerPlace()
+  const [today, setToday] = useState(() => egyptToday(city.timeZone))
   const [active, setActive] = useState(today)
   const [hijri, setHijri] = useState(true)
   const [tab, setTab] = useState(mode==="graph"?2:mode==="events"?1:0)
   const [detail, setDetail] = useState<number>()
-  const [city, setCity] = useState<City>("cairo")
   const [toast, notify] = useState("")
   useEffect(() => {
-    setCity(selectedPrayerCity())
-    const timer = setInterval(() => setToday(egyptToday()), 60000)
+    const update = () => {
+      const next = egyptToday(city.timeZone)
+      setActive(n => n === today ? next : n)
+      setToday(next)
+    }
+    update()
+    const timer = setInterval(update, 60000)
     return () => clearInterval(timer)
-  }, [])
+  }, [city.timeZone, today])
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = 0
   }, [tab])
@@ -219,24 +224,7 @@ export function IslamicCalendar({ close, mode }: { close?: () => void; mode?:"ev
               </>
             ) : (
               <>
-                <div className={s.line}>
-                  <label className={s.city}>
-                    <MapPin size={17} />
-                    <select
-                      aria-label="مدينة المواقيت"
-                      value={city}
-                      onChange={(e) => setCity(e.target.value as City)}
-                    >
-                      {Object.entries(egyptCities).map(([key, v]) => (
-                        <option key={key} value={key}>
-                          {v.name}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown size={14} />
-                  </label>
-                  <small>مصر · الحساب المصري</small>
-                </div>
+                <PrayerPlacePicker />
                 {attribution}
                 <Timetable initialGraph={mode==="graph"}
                   rows={period.days.map((n) => source.apply(row(n, city)))}
@@ -277,7 +265,7 @@ export function IslamicCalendar({ close, mode }: { close?: () => void; mode?:"ev
                 {weekday(details.n)} · {label(details.n)}
               </DialogTitle>
               <DialogDescription className="text-center">
-                {label(details.n, false)} · {egyptCities[city].name}، مصر
+                {label(details.n, false)} · {city.label}
               </DialogDescription>
               {attribution}
               {related.map((e) => (

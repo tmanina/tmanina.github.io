@@ -1,0 +1,181 @@
+.picker {
+  margin: 14px 0;
+  padding: 12px;
+  border-radius: 20px;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--border));
+  text-align: start;
+  line-height: 1.5;
+  min-width: 0;
+  font-size: 16px;
+  box-shadow: 0 5px 18px #0718280a;
+}
+.picker button,
+.line,
+.panel form,
+.compass header,
+.compass h2,
+.compass header span,
+.instrument button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.picker button {
+  min-height: 40px;
+  font-weight: 700;
+}
+.picker button:disabled {
+  opacity: 0.55;
+}
+.picker svg {
+  flex: none;
+}
+.place,
+.place span,
+.panel input {
+  flex: 1;
+  min-width: 0;
+}
+.place {
+  text-align: start;
+}
+.place strong,
+.picker small,
+.instrument small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.picker small,
+.results bdi {
+  font: 500 12px/1.65 system-ui;
+  color: hsl(var(--muted-foreground));
+}
+.picker .gps,
+.instrument button {
+  background: linear-gradient(120deg, #ffe4a7, #eac47d);
+  color: #162b41;
+  justify-content: center;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.picker .gps {
+  font-size: 14px;
+}
+.picker .searchToggle {
+  margin: 9px auto -6px;
+  justify-content: center;
+  width: 100%;
+  border-top: 1px solid hsl(var(--border));
+  padding-top: 5px;
+  font-size: 15px;
+  color: hsl(var(--primary));
+}
+.panel form,
+.help {
+  margin: 10px 0;
+}
+.panel input,
+.panel form button,
+.help {
+  background: hsl(var(--muted));
+  padding: 10px;
+  border-radius: 12px;
+}
+.panel form button,
+.help {
+  font-size: 14px;
+}
+.results {
+  max-height: 220px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-block: 9px;
+}
+.results button {
+  width: 100%;
+  border-bottom: 1px solid hsl(var(--border));
+  padding: 9px 3px;
+  text-align: start;
+  flex-wrap: wrap;
+}
+.results button:hover {
+  background: hsl(var(--muted));
+}
+.results bdi {
+  margin-inline-start: auto;
+}
+.panel a {
+  text-decoration: underline;
+}
+.compass {
+  max-width: 550px;
+  margin: 10px auto 36px;
+}
+.compass header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.compass h2 {
+  font-size: 25px;
+  font-weight: bold;
+}
+.compass header span {
+  font-size: 14px;
+  color: hsl(var(--muted-foreground));
+}
+.instrument {
+  --gold: #ffdc97;
+  text-align: center;
+  color: #f5f7fb;
+  background: radial-gradient(ellipse at top, #28506a, #102c46 54%, #091b30);
+  border-radius: 28px;
+  padding: 18px 12px;
+  box-shadow:
+    inset 0 0 0 1px #dcb77166,
+    0 12px 28px #071f341e;
+}
+.instrument[data-aligned="true"] {
+  --gold: #83f4ca;
+  background: radial-gradient(ellipse at top, #196354, #0c2738);
+}
+.instrument > svg {
+  width: min(100%, 300px, 39vh);
+  margin: auto;
+}
+.instrument h3 {
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 24px;
+}
+.instrument p {
+  margin: 3px 0 14px;
+  font-size: 17px;
+}
+.instrument button {
+  margin: 0 auto 12px;
+  width: min(94%, 310px);
+  font-size: 18px;
+  font-weight: bold;
+}
+.instrument small {
+  font-size: 14px;
+  color: #c9d6e2;
+}
+@media (max-width: 365px) {
+  .picker {
+    padding: 9px;
+  }
+  .picker .gps,
+  .panel form button {
+    padding: 8px;
+    font-size: 13px;
+  }
+  .place > svg:first-child {
+    display: none;
+  }
+  .compass h2 {
+    font-size: 21px;
+  }
+}

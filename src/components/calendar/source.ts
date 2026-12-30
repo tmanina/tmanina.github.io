@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { egyptCities, type City } from "@/lib/egypt-prayer-cities"
+import { resolvePlace, type PrayerCity } from "@/lib/qibla"
 import { civil, parts, type Row } from "./dates"
 type RemoteDay = {
   timings: Record<string, string>
@@ -11,9 +11,9 @@ const stamp = (n: number, hijri: boolean) => {
   const { d, m, y } = parts(n, hijri)
   return [String(d).padStart(2, "0"), String(m).padStart(2, "0"), y].join("-")
 }
-export function checkedTimes(data: unknown, n: number, city: City) {
+export function checkedTimes(data: unknown, n: number, city: PrayerCity) {
   const r = data as RemoteDay
-  const loc = egyptCities[city]
+  const loc = resolvePlace(city)
   if (
     r?.meta?.timezone !== "Africa/Cairo" ||
     r.meta.method?.id !== 5 ||
@@ -28,8 +28,8 @@ export function checkedTimes(data: unknown, n: number, city: City) {
     throw Error("Invalid timings")
   return { times, match: r.date.hijri.date === stamp(n, true) }
 }
-async function fetchMonth(key: string, city: City, signal: AbortSignal) {
-  const { latitude, longitude } = egyptCities[city]
+async function fetchMonth(key: string, city: PrayerCity, signal: AbortSignal) {
+  const { latitude, longitude } = resolvePlace(city)
   const r = await fetch(
     "https://api.aladhan.com/v1/calendar/" +
       key +
@@ -45,8 +45,8 @@ async function fetchMonth(key: string, city: City, signal: AbortSignal) {
   if (data?.code !== 200 || !Array.isArray(data.data)) throw Error("Invalid calendar")
   return data.data as unknown[]
 }
-export function useCalendarSource(first: number, last: number, city: City) {
-  const id = [first, last, city].join("/")
+export function useCalendarSource(first: number, last: number, city: PrayerCity) {
+  const id = [first, last, JSON.stringify(city)].join("/")
   const [result, setResult] = useState<{
     id: string
     times?: Map<number, string[]>
@@ -56,7 +56,7 @@ export function useCalendarSource(first: number, last: number, city: City) {
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 10000)
     async function load() {
-      if (!navigator.onLine) throw Error("offline")
+      if (!resolvePlace(city).cityKey || !navigator.onLine) throw Error("offline")
       const values = new Map<number, string[]>()
       let match = true
       for (let n = first; n <= last; ) {
@@ -90,7 +90,7 @@ export function useCalendarSource(first: number, last: number, city: City) {
   return {
     remote: !!current?.times,
     loading: !current,
-    description: !current
+    description: !resolvePlace(city).cityKey ? "حساب محلي حسب الموقع · تقويم أم القرى" : !current
       ? "حساب محلي · جارٍ التحقق من AlAdhan"
       : !current.times
         ? "حساب محلي · تعذّر الاتصال أو التحقق من البيانات"

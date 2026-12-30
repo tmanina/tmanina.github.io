@@ -166,7 +166,7 @@ function sheet(rows: Row[], title: string, pdf: boolean) {
   })
   ctx.fillStyle = "#15314c"
   ctx.font = "32px sans-serif"
-  ctx.fillText("توقيت مصر   ·   الحساب المصري   ·   تقويم أم القرى", 800, 2194)
+  ctx.fillText("التوقيت المحلي للمدينة   ·   تقويم أم القرى", 800, 2194)
   return canvas.toDataURL("image/jpeg", 0.94)
 }
 export async function saveSchedule(rows: Row[], title: string, pdf: boolean, share: boolean) {

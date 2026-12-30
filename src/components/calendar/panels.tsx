@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react"
 import { isAndroidTest } from "@/lib/android-test"
-import { egyptCities, type City } from "@/lib/egypt-prayer-cities"
+import { resolvePlace, type PrayerCity } from "@/lib/qibla"
 import {
   clock,
   groups,
@@ -280,7 +280,7 @@ export function Timetable({
   period: ReturnType<typeof month>
   rows: Row[]
   remote: boolean
-  city: City
+  city: PrayerCity
   today: number
 }) {
   const [graph, setGraph] = useState(initialGraph)
@@ -288,7 +288,7 @@ export function Timetable({
   const [picked, pick] = useState(today)
 
   const title =
-    period.title + " · " + egyptCities[city].name + (remote ? " · AlAdhan" : " · حساب محلي")
+    period.title + " · " + resolvePlace(city).label + (remote ? " · AlAdhan" : " · حساب محلي")
   const values = rows.map((r) => {
     const [h, m] = r.times[series].split(":").map(Number)
     return h * 60 + m
@@ -371,7 +371,7 @@ export function Timetable({
               {prayers[series]} · {clock(selected.times[series])}
             </b>
           </div>
-          <svg
+          {values.every(Number.isFinite) ? <svg
             viewBox="0 0 320 152"
             role="img"
             aria-label={"تغيّر موعد " + prayers[series] + " خلال الشهر"}
@@ -407,7 +407,7 @@ export function Timetable({
                 )}
               </g>
             ))}
-          </svg>
+          </svg> : <p>المخطط غير متاح لغياب بعض المواقيت في هذا الشهر. راجع الجهة المحلية.</p>}
           <input
             dir="ltr"
             aria-label="اختيار يوم المخطط"
@@ -458,7 +458,7 @@ export function Timetable({
         </>
       )}
       <p className={s.note}>
-        المواقيت حسب إحداثيات {egyptCities[city].name} وتوقيت مصر. قد تختلف دقائق عن الأذان المحلي.
+        المواقيت حسب إحداثيات {resolvePlace(city).label} والتوقيت المحلي. قد تختلف دقائق عن الأذان المحلي.
       </p>
     </>
   )

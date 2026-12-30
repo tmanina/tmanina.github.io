@@ -5,23 +5,30 @@ function noon(key: string) {
   return Date.UTC(y, m - 1, d, 12)
 }
 export function adjacentDay(key: string, offset: number) {
-  return getEgyptDateKey(new Date(noon(key) + offset * 86400000))
+  return getEgyptDateKey(new Date(noon(key) + offset * 86400000), "UTC")
 }
-// Prayer times in Egypt are away from the clock change at midnight. Resolve
-// each endpoint separately so a daylight-saving transition changes night length.
-export function prayerInstant(key: string, clock: string) {
+export function prayerInstant(key: string, clock: string, zone?: string) {
+  if (clock === "--:--") return NaN
   const [h, m] = clock.split(":").map(Number)
   const guess = noon(key) + (h - 12) * 3600000 + m * 60000
-  const local = getEgyptClock(new Date(guess))
-  const shift = (local.hour * 60 + local.minute - h * 60 - m + 1440) % 1440
-  return guess - shift * 60000
+  // Resolve the signed offset on the target date, including western time zones and DST.
+  let instant = guess
+  for (let i = 0; i < 3; i++) {
+    const at = new Date(instant)
+    const local = getEgyptClock(at, zone)
+    const represented = noon(getEgyptDateKey(at, zone)) + (local.hour - 12) * 3600000 + local.minute * 60000
+    if (represented === guess) break
+    instant += guess - represented
+  }
+  return instant
 }
-export function nightTimes(evening: string, maghrib: string, fajr: string) {
-  const start = prayerInstant(evening, maghrib)
-  const end = prayerInstant(adjacentDay(evening, 1), fajr)
+export function nightTimes(evening: string, maghrib: string, fajr: string, zone?: string) {
+  const start = prayerInstant(evening, maghrib, zone)
+  const end = prayerInstant(adjacentDay(evening, 1), fajr, zone)
+  if (!Number.isFinite(start + end)) return { middle: "--:--", third: "--:--" }
   function part(fraction: number) {
     const instant = Math.round((start + (end - start) * fraction) / 60000) * 60000
-    const { hour, minute } = getEgyptClock(new Date(instant))
+    const { hour, minute } = getEgyptClock(new Date(instant), zone)
     return [hour, minute].map((n) => String(n).padStart(2, "0")).join(":")
   }
   return { middle: part(0.5), third: part(2 / 3) }

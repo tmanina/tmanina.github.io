@@ -5,7 +5,7 @@ import { Volume2, X } from "lucide-react"
 import { hasNativeAlarms, listenForPrayer, syncNativeAlarms } from "@/lib/test-reminders"
 import { listenForDailyNotice } from "@/lib/android-test"
 import { FloatingToast } from "@/components/floating-toast"
-import { egyptCities, type City } from "@/lib/egypt-prayer-cities"
+import { usePrayerPlace } from "./use-prayer-place"
 import {
   getEgyptClock,
   getEgyptDateKey,
@@ -24,26 +24,11 @@ import {
   type TakbirSettings,
 } from "@/lib/prayer-takbir"
 
-const PRAYER_CITY_STORAGE_KEY = "selectedPrayerCity"
-
-function readSelectedCity(): City {
-  if (typeof window === "undefined") return "cairo"
-  try {
-    const raw = window.localStorage.getItem(PRAYER_CITY_STORAGE_KEY)
-    if (raw && Object.prototype.hasOwnProperty.call(egyptCities, raw)) {
-      return raw as City
-    }
-  } catch {
-    // ignore
-  }
-  return "cairo"
-}
-
 export function PrayerTakbirWatcher() {
   const [settings, setSettings] = React.useState<TakbirSettings>(() => loadTakbirSettings())
-  const [city, setCity] = React.useState<City>(() => readSelectedCity())
-  const [schedule, setSchedule] = React.useState<{ day: string; city: City; times: PrayerTimings } | null>(null)
-  const [day, setDay] = React.useState(() => getEgyptDateKey(new Date()))
+  const city = usePrayerPlace()
+  const [schedule, setSchedule] = React.useState<{ day: string; city: typeof city; times: PrayerTimings } | null>(null)
+  const [day, setDay] = React.useState(() => getEgyptDateKey(new Date(), city.timeZone))
   const [activeAlert, setActiveAlert] = React.useState<{
     prayerName: string
     cityName: string
@@ -60,7 +45,7 @@ export function PrayerTakbirWatcher() {
   React.useEffect(() => {
     const syncAll = () => {
       setSettings(loadTakbirSettings())
-      setCity(readSelectedCity())
+      setDay(getEgyptDateKey(new Date(),city.timeZone))
     }
     window.addEventListener(TAKBIR_EVENT, syncAll)
     window.addEventListener("tmanina-city-updated", syncAll)
@@ -71,7 +56,7 @@ export function PrayerTakbirWatcher() {
       window.removeEventListener("storage", syncAll)
       window.clearTimeout(dismissTimer.current)
     }
-  }, [])
+  }, [city])
 
   React.useEffect(() => {
     if (!hasNativeAlarms()) return
@@ -84,12 +69,13 @@ export function PrayerTakbirWatcher() {
     return () => document.removeEventListener("visibilitychange", refresh)
   }, [city, settings, day])
 
-  // Fetch timings for the chosen Egyptian governorate only while Takbir alerts are enabled
+  // Fetch timings for the chosen location only while Takbir alerts are enabled
   React.useEffect(() => {
     setSchedule(null)
     if (!settings.enabled) return
     const controller = new AbortController()
-    loadPrayerTimings(day, egyptCities[city], controller.signal)
+    if (day !== getEgyptDateKey(new Date(), city.timeZone)) { setDay(getEgyptDateKey(new Date(), city.timeZone)); return }
+    loadPrayerTimings(day, city, controller.signal)
       .then(times => {
         if (controller.signal.aborted) return
         if (hasNativeAlarms()) void syncNativeAlarms(times).catch(() => setAlarmError(true))
@@ -105,14 +91,14 @@ export function PrayerTakbirWatcher() {
 
     const checkNow = async () => {
       const now = new Date()
-      const dateKey = getEgyptDateKey(now)
+      const dateKey = getEgyptDateKey(now,city.timeZone)
       if (dateKey !== day) {
         setDay(dateKey)
         return
       }
       if (schedule?.day !== day || schedule.city !== city) return
       const timings = schedule.times
-      const clock = getEgyptClock(now)
+      const clock = getEgyptClock(now,city.timeZone)
       const currentHHMM = `${String(clock.hour).padStart(2, "0")}:${String(clock.minute).padStart(2, "0")}`
       const latestSettings = loadTakbirSettings()
       if (!latestSettings.enabled) return
@@ -129,7 +115,7 @@ export function PrayerTakbirWatcher() {
         setSettings(updated)
 
         const meta = TAKBIR_PRAYER_META[key]
-        const cityName = egyptCities[city].name
+        const cityName = city.label
         const started = await playTakbirAudio(key === "fajr" ? "fajr" : "regular")
 
         setActiveAlert({

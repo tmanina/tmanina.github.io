@@ -1,3 +1,4 @@
+import { loadInitialQiblaLocation } from "@/lib/qibla"
 import { toArabicNumeral } from "@/components/quran-reader/utils"
 
 export const RAMADAN_STORAGE_KEY = "tmanina_ramadan_prep_v1"
@@ -138,17 +139,17 @@ export const RAMADAN_DAILY_TASKS: readonly RamadanTaskItem[] = [
   },
 ]
 
-function createHijriFormatter() {
+function createHijriFormatter(zone: string) {
   try {
     return new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {
-      timeZone: "Africa/Cairo",
+      timeZone: zone,
       day: "numeric",
       month: "numeric",
       year: "numeric",
     })
   } catch {
     return new Intl.DateTimeFormat("en-u-ca-islamic", {
-      timeZone: "Africa/Cairo",
+      timeZone: zone,
       day: "numeric",
       month: "numeric",
       year: "numeric",
@@ -156,14 +157,8 @@ function createHijriFormatter() {
   }
 }
 
-const hijriFormatter = createHijriFormatter()
-const cairoWeekdayFormatter = new Intl.DateTimeFormat("en-US", {
-  timeZone: "Africa/Cairo",
-  weekday: "short",
-})
-
 export function getHijriParts(date: Date): HijriDateParts {
-  const parts = hijriFormatter.formatToParts(date)
+  const parts = createHijriFormatter(loadInitialQiblaLocation().timeZone).formatToParts(date)
   const map = Object.fromEntries(parts.map(p => [p.type, p.value]))
   return {
     day: Number(map.day) || 1,
@@ -174,7 +169,7 @@ export function getHijriParts(date: Date): HijriDateParts {
 
 export function getCairoDateKey(date = new Date()): string {
   const fmt = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Africa/Cairo",
+    timeZone: loadInitialQiblaLocation().timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -194,7 +189,7 @@ export function getRamadanSeason(date = new Date()): RamadanSeasonInfo {
   const hijriMonthName = HIJRI_MONTH_NAMES[hijri.month] || ""
   const hijriFormatted = `${toArabicNumeral(hijri.day)} ${hijriMonthName} ${toArabicNumeral(hijri.year)} هـ`
 
-  const weekdayShort = cairoWeekdayFormatter.format(date)
+  const weekdayShort = new Intl.DateTimeFormat("en-US", { timeZone: loadInitialQiblaLocation().timeZone, weekday: "short" }).format(date)
   const isSunnahFastingWeekday = weekdayShort === "Mon" || weekdayShort === "Thu"
   const isWhiteDay = hijri.day === 13 || hijri.day === 14 || hijri.day === 15
 

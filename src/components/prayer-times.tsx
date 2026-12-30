@@ -11,7 +11,6 @@ import {
   Compass,
   ChevronDown,
   Loader2,
-  LocateFixed,
   MapPin,
   Moon,
   RefreshCw,
@@ -32,7 +31,9 @@ import { syncPushRemindersWithServer } from "@/lib/web-push"
 import { TestReminders } from "@/components/test-reminders"
 import { FloatingToast } from "@/components/floating-toast"
 import type { ToastVariant } from "@/components/floating-toast"
-import { egyptCities, type City, type CityInfo } from "@/lib/egypt-prayer-cities"
+import { usePrayerPlace } from "./use-prayer-place"
+import { PrayerPlacePicker } from "./prayer-place-picker"
+import { calculateQiblaBearing } from "@/lib/qibla"
 import {
   getEgyptClock,
   getEgyptDateKey,
@@ -50,11 +51,6 @@ import {
   type TakbirSettings,
 } from "@/lib/prayer-takbir"
 
-const PRAYER_CITY_STORAGE_KEY = "selectedPrayerCity"
-const DEFAULT_CITY: City = "cairo"
-
-const cityOptions = Object.entries(egyptCities) as Array<[City, CityInfo]>
-
 interface PrayerTimesProps {
   openCenter?:boolean
   onReminderNavigate?: (tab: string) => void
@@ -64,76 +60,7 @@ interface PrayerTimesProps {
   city: string
 }
 
-const normalizeCity = (value: string) => value.trim().toLowerCase().replace(/\s+/g, "-")
-
-const resolveCity = (city: string): City => {
-  const normalizedCity = normalizeCity(city)
-  const cityEntry = cityOptions.find(([cityKey, cityInfo]) => {
-    return cityKey === normalizedCity || normalizeCity(cityInfo.englishName) === normalizedCity
-  })
-
-  return cityEntry?.[0] ?? DEFAULT_CITY
-}
-
-const getStoredCity = (): City | null => {
-  if (typeof window === "undefined") return null
-
-  try {
-    const savedCity = window.localStorage.getItem(PRAYER_CITY_STORAGE_KEY)
-    if (savedCity && Object.prototype.hasOwnProperty.call(egyptCities, savedCity)) {
-      return savedCity as City
-    }
-  } catch {
-    return null
-  }
-
-  return null
-}
-
-const saveCity = (city: City) => {
-  if (typeof window === "undefined") return
-
-  try {
-    window.localStorage.setItem(PRAYER_CITY_STORAGE_KEY, city)
-    window.dispatchEvent(new Event("tmanina-city-updated"))
-  } catch {
-    // localStorage may be unavailable in private browsing or restricted contexts.
-  }
-}
-
-const getDistanceInKm = (
-  first: Pick<CityInfo, "latitude" | "longitude">,
-  second: Pick<CityInfo, "latitude" | "longitude">
-) => {
-  const earthRadiusKm = 6371
-  const toRadians = (degrees: number) => (degrees * Math.PI) / 180
-  const latitudeDiff = toRadians(second.latitude - first.latitude)
-  const longitudeDiff = toRadians(second.longitude - first.longitude)
-  const firstLatitude = toRadians(first.latitude)
-  const secondLatitude = toRadians(second.latitude)
-
-  const distance =
-    Math.sin(latitudeDiff / 2) ** 2 +
-    Math.cos(firstLatitude) * Math.cos(secondLatitude) * Math.sin(longitudeDiff / 2) ** 2
-
-  return 2 * earthRadiusKm * Math.atan2(Math.sqrt(distance), Math.sqrt(1 - distance))
-}
-
-const findNearestCity = (latitude: number, longitude: number): City => {
-  return cityOptions.reduce<{ city: City; distance: number }>(
-    (nearest, [cityKey, cityInfo]) => {
-      const distance = getDistanceInKm(
-        { latitude, longitude },
-        { latitude: cityInfo.latitude, longitude: cityInfo.longitude }
-      )
-
-      return distance < nearest.distance ? { city: cityKey, distance } : nearest
-    },
-    { city: DEFAULT_CITY, distance: Number.POSITIVE_INFINITY }
-  ).city
-}
-
-export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminderNavigate }: PrayerTimesProps) {
+export function PrayerTimes({ openCenter, qiblaRef, onOpenQibla, onReminderNavigate }: PrayerTimesProps) {
   const [battery,setBattery]=React.useState(false)
   const [neighbor,setNeighbor]=React.useState<{key:string;times:PrayerTimings}>()
   const [scheduled,setScheduled]=React.useState<Awaited<ReturnType<typeof reminderStatus>>>()
@@ -149,20 +76,18 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
     return ()=>window.removeEventListener("focus",check)
   },[])
   const [currentTime, setCurrentTime] = React.useState(new Date())
-  const [selectedCity, setSelectedCity] = React.useState<City>(() => {
-    return getStoredCity() ?? resolveCity(city)
-  })
+  const cityData = usePrayerPlace()
+  const zone = cityData.timeZone
   const [prayerTimesData, setPrayerTimesData] = React.useState<PrayerTimings | null>(null)
   const [qiblaDirection, setQiblaDirection] = React.useState<number | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [timingsError, setTimingsError] = React.useState(false)
   const [retryToken, setRetryToken] = React.useState(0)
-  const [detectingLocation, setDetectingLocation] = React.useState(false)
   const [isClient, setIsClient] = React.useState(false)
   const [takbirSettings, setTakbirSettings] = React.useState<TakbirSettings>(() => loadTakbirSettings())
   const [playingPreview, setPlayingPreview] = React.useState<"regular" | "fajr" | null>(null)
   const [toast, setToast] = React.useState<{ message: string; variant: ToastVariant } | null>(null)
-  const egyptDateKey = getEgyptDateKey(currentTime)
+  const egyptDateKey = getEgyptDateKey(currentTime, zone)
 
   React.useEffect(() => {
     return () => stopTakbirAudio()
@@ -190,7 +115,7 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
     setTakbirSettings(next)
     saveTakbirSettings(next)
     if (next.enabled) {
-      showToast(`تم تفعيل تنبيه التكبير لمواقيت محافظة ${egyptCities[selectedCity].name}`, "success")
+      showToast(`تم تفعيل تنبيه التكبير لمواقيت ${cityData.label}`, "success")
     } else {
       stopTakbirAudio()
       setPlayingPreview(null)
@@ -222,37 +147,9 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
     }
   }
 
-  const handleCityChange = (newCity: City) => {
-    setSelectedCity(newCity)
-    saveCity(newCity)
-    syncWebPrayer()
-  }
-
-  const handleUseCurrentLocation = () => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      showToast("متصفحك لا يدعم تحديد الموقع. اختر المحافظة يدويًا.", "warning")
-      return
-    }
-
-    setDetectingLocation(true)
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const nearestCity = findNearestCity(position.coords.latitude, position.coords.longitude)
-        handleCityChange(nearestCity)
-        showToast(`تم اختيار أقرب محافظة: ${egyptCities[nearestCity].name}`, "success")
-        setDetectingLocation(false)
-      },
-      () => {
-        showToast("تعذر تحديد موقعك. يمكنك اختيار المحافظة من القائمة.", "warning")
-        setDetectingLocation(false)
-      },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 1000 * 60 * 30 }
-    )
-  }
-
   React.useEffect(() => {
     const controller = new AbortController()
-    const cityInfo = egyptCities[selectedCity]
+    const cityInfo = cityData
     setPrayerTimesData(null)
     setTimingsError(false)
     setLoading(true)
@@ -273,6 +170,10 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
     }
 
     const fetchQibla = async () => {
+      if (!cityInfo.cityKey) {
+        setQiblaDirection(Math.round(calculateQiblaBearing(cityInfo.latitude, cityInfo.longitude)))
+        return
+      }
       try {
         const qiblaResponse = await fetch(
           `https://api.aladhan.com/v1/qibla/${cityInfo.latitude}/${cityInfo.longitude}`,
@@ -293,7 +194,7 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
     fetchPrayerTimes()
     fetchQibla()
     return () => controller.abort()
-  }, [selectedCity, egyptDateKey, retryToken, showToast])
+  }, [cityData, egyptDateKey, retryToken, showToast])
 
   React.useEffect(() => {
     const timer = setInterval(() => {
@@ -303,7 +204,7 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
     return () => clearInterval(timer)
   }, [])
 
-  const cityData = egyptCities[selectedCity]
+
 
   const unavailablePrayerTimes: PrayerTimings = {
     fajr: "--:--",
@@ -325,7 +226,7 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
     { name: "العشاء", time: times.isha, Icon: Moon, subtitle: "سكون الليل" },
   ]
 
-  const { hour: currentHour, minute: currentMinute } = getEgyptClock(currentTime)
+  const { hour: currentHour, minute: currentMinute } = getEgyptClock(currentTime, zone)
   const upcomingPrayers = prayerTimes.filter((prayer) => prayer.name !== "الشروق")
 
   const getCurrentPrayerIndex = () => {
@@ -345,7 +246,7 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
   const beforeDawn=nextPrayerIndex===0 && currentHour<12
   const tomorrow=nextPrayerIndex===0&&!beforeDawn
   const otherDay=adjacentDay(egyptDateKey,beforeDawn?-1:1)
-  const key=selectedCity+otherDay
+  const key=JSON.stringify([cityData,otherDay])
   React.useEffect(()=>{
     if (!prayerTimesData)return
     const controller=new AbortController()
@@ -356,12 +257,12 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
   },[key,otherDay,cityData,prayerTimesData])
   const other=neighbor?.key===key?neighbor.times:undefined
   const night=React.useMemo(()=>!other||!prayerTimesData?null:beforeDawn?
-    nightTimes(otherDay,other.maghrib,prayerTimesData.fajr):
-    nightTimes(egyptDateKey,prayerTimesData.maghrib,other.fajr),
-    [other,prayerTimesData,beforeDawn,otherDay,egyptDateKey])
+    nightTimes(otherDay,other.maghrib,prayerTimesData.fajr,zone):
+    nightTimes(egyptDateKey,prayerTimesData.maghrib,other.fajr,zone),
+    [other,prayerTimesData,beforeDawn,otherDay,egyptDateKey,zone])
   const nextPrayer=upcomingPrayers[nextPrayerIndex]||{name:"غير متاح",time:"--:--"}
   const nextTime=tomorrow?other?.fajr:prayerTimesData?nextPrayer.time:undefined
-  const seconds=nextTime?Math.max(0,Math.ceil((prayerInstant(tomorrow?otherDay:egyptDateKey,nextTime)-currentTime.getTime())/1000)):null
+  const seconds=nextTime&&nextTime!=="--:--"?Math.max(0,Math.ceil((prayerInstant(tomorrow?otherDay:egyptDateKey,nextTime,zone)-currentTime.getTime())/1000)):null
   const count=takbirSettings.enabled?TAKBIR_PRAYER_ORDER.filter(k=>takbirSettings.prayers[k]).length:0
   const deadline=scheduled?.nextAlarm
   const due=!!deadline&&deadline<=currentTime.getTime()
@@ -375,7 +276,7 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
   const nextAlert=openCenter&&count&&prayerTimesData ? [0,1].flatMap(offset=>{
     const values=offset?(beforeDawn?undefined:other):prayerTimesData
     if(!values)return []
-    return TAKBIR_PRAYER_ORDER.filter(k=>takbirSettings.prayers[k]&&prayerInstant(adjacentDay(egyptDateKey,offset),values[k])>currentTime.getTime())
+    return TAKBIR_PRAYER_ORDER.filter(k=>takbirSettings.prayers[k]&&prayerInstant(adjacentDay(egyptDateKey,offset),values[k],zone)>currentTime.getTime())
       .map(k=>(offset?"غدًا · ":"")+TAKBIR_PRAYER_META[k].name+" · "+prayerClock(values[k]))
   })[0]:null
   const navigate=(tab:string)=>onReminderNavigate?.(tab)
@@ -393,42 +294,15 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
             {loading && <Loader2 className="size-4 animate-spin" aria-label="تحميل المواقيت" />}
           </h2>
           <time className="font-mono text-base font-bold tabular-nums sm:text-xl" dir="ltr">
-            {isClient ? currentTime.toLocaleTimeString("en-GB", { timeZone: "Africa/Cairo", hour12: false }) : "--:--:--"}
+            {isClient ? currentTime.toLocaleTimeString("en-GB", { timeZone: zone, hour12: false }) : "--:--:--"}
           </time>
         </div>
         <p className="mt-1 text-sm text-white/85">
           {isClient && currentTime.toLocaleDateString("ar-EG-u-nu-latn", {
-            timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long", year: "numeric",
+            timeZone: zone, weekday: "long", day: "numeric", month: "long", year: "numeric",
           })}
         </p>
-        <div className="my-4 flex flex-wrap items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <MapPin className="pointer-events-none absolute right-3 top-3.5 size-4" aria-hidden="true" />
-            <select
-              className="h-11 w-full appearance-none rounded-xl border border-white/25 bg-black/10 pl-7 pr-9 text-sm font-bold focus-visible:outline-white"
-              value={selectedCity}
-              onChange={(e) => handleCityChange(e.target.value as City)}
-              aria-label="اختيار محافظة مواقيت الصلاة"
-            >
-              {cityOptions.map(([cityKey, cityInfo]) => (
-                <option key={cityKey} value={cityKey} className="bg-[hsl(var(--card))] text-[hsl(var(--foreground))]">
-                  {cityInfo.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute left-2 top-3.5 size-4" aria-hidden="true" />
-          </div>
-          <button
-            type="button"
-            onClick={handleUseCurrentLocation}
-            disabled={detectingLocation}
-            aria-label={detectingLocation ? "جارٍ تحديد الموقع" : "استخدم موقعي بإذن"}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-3 text-sm font-bold hover:bg-white/20"
-          >
-            {detectingLocation ? <Loader2 className="size-4 animate-spin" /> : <LocateFixed className="size-4" />}
-            <span>موقعي</span>
-          </button>
-        </div>
+        <PrayerPlacePicker />
         <div className={styles.countdown}>
           <div><span>الصلاة القادمة{tomorrow?" · غدًا":""}</span><div><strong>{loading?"…":nextPrayer.name}</strong> <bdi>{nextTime?prayerClock(nextTime):"—"}</bdi></div></div>
           <div><span>الوقت المتبقي</span><b dir="ltr">{seconds===null?"--:--:--":[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,"0")).join(":")}</b></div>
@@ -444,6 +318,7 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
 
       {battery&&<div className={styles.battery}><ShieldAlert size={24}/><span>قد يؤخّر توفير البطارية التنبيهات. افتح إعدادات طمأنينة واختر استخدام البطارية بلا قيود إن كان الخيار متاحًا.</span>
       <button onClick={()=>void openReminderSettings().catch(()=>showToast("افتح إعدادات التطبيق من الهاتف","warning"))}>الإعدادات</button></div>}
+      {prayerTimesData && prayerTimes.some(p => p.time === "--:--") && <p>تعذّر حساب بعض المواقيت لهذا الموقع. راجع الجهة المحلية.</p>}
       <ul className={styles.board} aria-label="مواقيت اليوم">
        {prayerTimes.map(({name,time,Icon})=>{
         const key=TAKBIR_PRAYER_ORDER.find(k=>TAKBIR_PRAYER_META[k].name===name)
@@ -468,7 +343,7 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
       </>}
       {openCenter&&<div className={ed.edition}><div className={ui.center}>
         <header className={ed.hero}>
-          <div className={ed.kicker}><BellRing size={18}/>{egyptCities[selectedCity].name}</div>
+          <div className={ed.kicker}><BellRing size={18}/>{cityData.label}</div>
           <div className="flex justify-between items-center gap-1">
             <h2>تذكيرات</h2>
             <button className={ui.soft} onClick={()=>navigate("prayer-times")}>المواقيت<ChevronLeft size={16}/></button>
@@ -501,7 +376,7 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
                 تكبير الأذان عند دخول وقت الصلاة
               </h4>
               <p className="m-0 mt-0.5 text-xs text-[hsl(var(--muted-foreground))]">
-                مربوط تلقائيًا بمواقيت محافظة <strong>{egyptCities[selectedCity].name}</strong>
+                مربوط تلقائيًا بمواقيت <strong>{cityData.label}</strong>
               </p>
             </div>
           </div>
@@ -600,7 +475,7 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
             <p className="m-0 mt-1 text-lg font-extrabold text-[hsl(var(--foreground))]">
               {isClient
                 ? currentTime.toLocaleDateString("ar-SA-u-ca-islamic-umalqura", {
-                    timeZone: "Africa/Cairo",
+                    timeZone: zone,
                     day: "numeric",
                     month: "long",
                     year: "numeric",
@@ -642,7 +517,7 @@ export function PrayerTimes({ openCenter,city, qiblaRef, onOpenQibla, onReminder
             </button>
           ) : (
             <span className="rounded-full bg-[var(--tint)] px-3 py-1 text-xs font-bold text-[var(--ink)] dark:bg-[hsl(var(--primary)/0.16)] dark:text-[hsl(var(--primary))]">
-              {cityData.name}
+              {cityData.label}
             </span>
           )}
         </div>
