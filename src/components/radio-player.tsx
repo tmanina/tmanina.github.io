@@ -1,5 +1,7 @@
 "use client"
 
+import { usePlayerCommands } from "./assistant-player"
+
 import { useLanguage } from "@/components/language-provider"
 import { useListening } from "@/components/use-listening"
 import { createPortal } from "react-dom"
@@ -280,6 +282,8 @@ export function RadioPlayer({ onBack, visible, onTrack, onOpen }: RadioPlayerPro
       setIsPlaying(true)
     }
   }
+
+  usePlayerCommands(!!playingRadio && activeRadioId === owner, isPlaying, togglePlayPause, setTimer)
 
   const stopRadio = (release = true) => {
     setTimer(0)

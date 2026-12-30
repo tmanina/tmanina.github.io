@@ -1,5 +1,7 @@
 "use client"
 
+import { usePlayerCommands } from "./assistant-player"
+
 import { useLanguage } from "@/components/language-provider"
 import { useListening } from "@/components/use-listening"
 import * as React from "react"
@@ -258,6 +260,12 @@ export function MiniRadioPlayer({ hideWhenIdle = false, dedicatedPlayer = false,
                 }
             })
     }
+
+    usePlayerCommands(activeRadioId === currentRadio.id, wantsPlaybackRef.current, togglePlay, setTimer, index => {
+        if (!RADIOS[index]) return
+        if (index !== currentRadioIndex) selectRadio(index)
+        else if (!wantsPlaybackRef.current) togglePlay()
+    })
 
     const renderRadioButtons = () => (
         RADIOS.map((radio, index) => (

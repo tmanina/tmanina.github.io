@@ -1,5 +1,9 @@
 "use client"
 
+import type { Recitation } from "./assistant-commands"
+
+import { usePlayerCommands } from "./assistant-player"
+
 import { useLanguage } from "@/components/language-provider"
 import { useBackStep } from "@/components/use-back-step"
 import { useRadioContext, VERSE_PLAYER_ID } from "@/contexts/radio-context"
@@ -63,6 +67,8 @@ export type StoryControls = {
 const sahabaCourse = -1
 const seriesFor = (id: number) => (id === sahabaCourse ? sahabaSeries : courses[id])
 interface AudioQuranProps {
+  request?: Recitation
+  consume?: () => void
   library?: (player: StoryControls) => React.ReactNode
   visible: boolean
   onOpen: (section: string) => void
@@ -70,7 +76,7 @@ interface AudioQuranProps {
   onBack: () => void
 }
 
-export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQuranProps) {
+export function AudioQuran({ request, consume, library, onBack, visible, onOpen, onTrack }: AudioQuranProps) {
   const { t, language } = useLanguage()
   const { activeIsPlaying, activeRadioId, setActiveRadio } = useRadioContext()
   const [reciters, setReciters] = React.useState<Reciter[]>([])
@@ -264,7 +270,40 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
   useBackStep(fetchReaders && !lessons && (!!reader || opening !== undefined), () => void browse(null))
   useBackStep(fetchReaders && showTimerDropdown, () => setShowTimerDropdown(false), 5)
 
-  async function browse(r: Reciter | null) {
+  const [pickSurah, setPickSurah] = React.useState<number>()
+  React.useEffect(() => {
+    if (!request || !fetchReaders || loading) return
+    setOptions(false)
+    showLessons(false)
+    setPanel("readers")
+    setFilters(defaults)
+    setReader(null)
+    setEdition(null)
+    setPickSurah(undefined)
+    setSearchQuery("")
+    setMini(false)
+    const key = readerKey(request.reader)
+    const favorite = favoriteReciters[0]
+    const exact = index.find(item => item.key === key)
+    const minshawi = index.find(item => item.key === readerKey("محمد صديق المنشاوي"))
+    const matches = key ? index.filter(item => item.key.includes(key)) : []
+    const chosen = key
+      ? exact ?? (key === "المنشاوي" && minshawi ? minshawi : matches.length === 1 ? matches[0] : undefined)
+      : favorite != null ? index.find(item => item.row.id === favorite)
+      : minshawi
+    if (!chosen) {
+      consume?.()
+      setSearchQuery(matches.length ? request.reader : "")
+      setPickSurah(request.surah)
+      setMessage(matches.length ? "اختر القارئ المقصود" : "اختر قارئًا متاحًا لتشغيل السورة")
+      return
+    }
+    // Start after resetting the old search and its pending network request.
+    const frame = requestAnimationFrame(() => { consume?.(); void browse(chosen.row, request.surah) })
+    return () => cancelAnimationFrame(frame)
+  }, [request, fetchReaders, loading])
+
+  async function browse(r: Reciter | null, requested?: number) {
     if (r) listPosition.current = window.scrollY
     readerRequest.current?.abort()
     cancelTrack()
@@ -286,6 +325,25 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
         clearTimeout(timeout)
         if (readerRequest.current === request) setOpening(undefined)
       }
+    }
+    if (r && requested) {
+      const available = r.moshaf.filter(m => getSurahList(m).includes(requested))
+      const recording = available.find(m => m.name.includes("حفص") && m.name.includes("مرتل"))
+        ?? available.find(m => m.name.includes("حفص")) ?? available[0]
+      setQuery("")
+      setReader(r)
+      setEdition(recording ?? r.moshaf[0] ?? null)
+      setPickSurah(undefined)
+      if (!recording) {
+        setMessage("هذه السورة غير متاحة لهذا القارئ")
+        return
+      }
+      if (selectedReciter?.id === r.id && selectedMoshaf?.id === recording.id && selectedSurah === requested && audioUrl) {
+        if (!isPlaying) togglePlayPause()
+        return
+      }
+      await handleSurahSelect(requested, recording, r)
+      return
     }
     const matches = r?.moshaf.filter(m => matchesRecording(describeEdition(m),filters)) ?? []
     if (r && !matches.length) {
@@ -436,6 +494,8 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
     setRemaining(minutes * 60)
     setShowTimerDropdown(false)
   }
+  usePlayerCommands(!!audioUrl && (activeRadioId === -2 || activeRadioId === null), isPlaying, togglePlayPause, setTimer)
+
   function close() {
     cancelTrack()
     setTimer(0)
@@ -853,6 +913,10 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                 <span className={s.wave}><AudioLines size={30}/></span>
               </div>
             )}
+            {!reader && pickSurah && <div className={s.sectionTitle}>
+              <h2>اختر قارئًا لسورة {surahNames[pickSurah]}</h2>
+              <button onClick={() => setPickSurah(undefined)}>{t("إغلاق")}</button>
+            </div>}
             <div className={s.find}>
               <label className={s.search}>
                 <Search />
@@ -935,7 +999,7 @@ export function AudioQuran({ library, onBack, visible, onOpen, onTrack }: AudioQ
                     const fav = favoriteReciters.includes(r.id)
                     return (
                       <article key={r.id} data-fav={fav}>
-                        <button className={s.item} onClick={() => browse(r)}>
+                        <button className={s.item} onClick={() => browse(r, pickSurah)}>
                           <span className={s.symbol}>{r.name.trim()[0]}</span>
                           <div className={s.copy}>
                             <h3>{r.name}</h3>

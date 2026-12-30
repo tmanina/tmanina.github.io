@@ -1,5 +1,7 @@
 "use client"
 
+import type { Recitation } from "./assistant-commands"
+
 import { LanguageWelcome } from "./language-choice"
 import { useLanguage } from "@/components/language-provider"
 import { useTextMushaf } from "@/components/quran-reader/use-text-mushaf"
@@ -70,11 +72,13 @@ export function HomeClient() {
   const [center,setCenter]=React.useState(false)
   const [target, setTarget] = React.useState<"reminders" | "hadith-search" | null>(null)
   const currentTab = moreOpen ? "more" : activeTab
+  const [recitation, setRecitation] = React.useState<Recitation>()
   const [hasTrack, setHasTrack] = React.useState(false)
   const [hasRadio,setHasRadio] = React.useState(false)
   const radioPage=activeTab==="media" && sectionId==="radio"
   const stories = activeTab==="media" && (sectionId==="sahaba"||sectionId==="prophets")
   const audioPage = activeTab === "media" && sectionId === "audio"
+  React.useEffect(() => { if (!audioPage) setRecitation(undefined) }, [audioPage])
   const compact = activeTab==="about" || (activeTab==="media" && !sectionId) || radioPage || hasRadio || activeTab==="dashboard" || (activeTab === "media" && ["dua", "asmaa", "ruqyah", "sunnah"].includes(sectionId ?? "")) || stories || activeTab === "prayer-times" || hasTrack || moreOpen || activeTab === "calendar" || (activeTab === "adhkar-list" && !sectionId) || activeTab === "qibla" ||
     (activeTab === "media" && (sectionId === "live" || sectionId === "audio"))
   const [showLibraryBadge, setShowLibraryBadge] = React.useState(false)
@@ -204,11 +208,10 @@ export function HomeClient() {
   ], [])
 
   const [currentAyah, setCurrentAyah] = React.useState(randomAyahs[0])
-  const [showAIFirst, setShowAIFirst] = React.useState(false)
+  const [assistantSlot, setAssistantSlot] = React.useState<HTMLDivElement | null>(null)
 
   React.useEffect(() => {
     setCurrentAyah(randomAyahs[Math.floor(Math.random() * randomAyahs.length)])
-    setShowAIFirst(Math.random() > 0.5)
   }, [randomAyahs])
 
   React.useEffect(() => {
@@ -290,7 +293,11 @@ export function HomeClient() {
   return (
     <RadioProvider>
     <div className="min-h-screen flex flex-col">
-      <InterfaceUpdates>{activeTab !== "calendar" && <Header activeTab={currentTab} sectionId={sectionId} navigate={setActiveTab} />}</InterfaceUpdates>
+      <InterfaceUpdates>{activeTab !== "calendar" && <Header
+        assistantSlot={currentTab === "home" && !widgetsOpen ? assistantSlot : null}
+        readPage={page => widgetReader.openReader({ page })}
+        recite={request => { setRecitation(request); setActiveTab("media", "audio") }}
+        activeTab={currentTab} sectionId={sectionId} navigate={setActiveTab} />}</InterfaceUpdates>
       {settingsOpen && <AppSettings close={() => setSettingsOpen(false)} />}
       {widgetReader.reader}
       <OpeningReminder home={!widgetReader.reader && currentTab==="home" && !target && !widgetsOpen} blocked={install.visible}/>
@@ -319,11 +326,7 @@ export function HomeClient() {
                   </h1>
                   <p lang="ar" dir="rtl" className="home-verse">{currentAyah.ayah}</p>
                   <p lang="ar" dir="rtl" className="verse-source">{currentAyah.source}</p>
-                  <p className="mt-3 max-w-[76%] text-balance text-xs leading-relaxed text-[var(--ink)] md:text-sm dark:text-[var(--on-ink)]">
-                    {showAIFirst
-                      ? t("مع مساعد طمأنينة الذكي للرد على جميع أسئلتك الدينية")
-                      : t("تقرّب إلى الله بالأذكار والعبادات، في مكان واحد")}
-                  </p>
+                  <div ref={setAssistantSlot} className="mt-3 flex min-h-11 items-center justify-center" />
                 </section>
 
                 <section className="daily-shortcuts lg:col-span-3">
@@ -408,7 +411,7 @@ export function HomeClient() {
             )}
 
             {(audioPage || stories || hasTrack) && (
-              <AudioQuran visible={(audioPage||stories) && !moreOpen} library={stories?player=><MediaPage player={player}/>:undefined} onTrack={setHasTrack}
+              <AudioQuran request={recitation} consume={() => setRecitation(undefined)} visible={(audioPage||stories) && !moreOpen} library={stories?player=><MediaPage player={player}/>:undefined} onTrack={setHasTrack}
                 onOpen={section => setActiveTab("media",section)} onBack={() => returnToList("media", router)} />
             )}
             {(radioPage || hasRadio) && <RadioPlayer visible={radioPage && !moreOpen} onTrack={setHasRadio}

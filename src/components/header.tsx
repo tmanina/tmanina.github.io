@@ -1,5 +1,7 @@
 "use client"
 
+import type { Recitation } from "./assistant-commands"
+
 import { useLanguage } from "@/components/language-provider"
 import { useBackStep } from "@/components/use-back-step"
 import * as React from "react"
@@ -17,12 +19,15 @@ const FloatingChat = dynamic(() => import("@/components/floating-chat").then(m =
 type AdhkarPeriod = "morning" | "evening" | "sleep" | null
 
 interface HeaderProps {
+  assistantSlot: HTMLDivElement | null
+  recite: (request: Recitation) => void
+  readPage: (page?: number) => void
   activeTab: string
   sectionId: string | null
   navigate: Navigate
 }
 
-export function Header({ activeTab, sectionId, navigate }: HeaderProps) {
+export function Header({ activeTab, sectionId, navigate, recite, readPage, assistantSlot }: HeaderProps) {
   const { t } = useLanguage()
   const title = activeTab === "more" ? "المزيد" : activeTab === "adhkar-list" && !sectionId ? "الأذكار" : null
   const [scrolled, setScrolled] = React.useState(false)
@@ -212,7 +217,7 @@ export function Header({ activeTab, sectionId, navigate }: HeaderProps) {
                 </div>
               )}
             </div>}
-            <FloatingChat navigate={navigate} compact={!!title} />
+            <FloatingChat assistantSlot={assistantSlot} recite={recite} readPage={readPage} navigate={navigate} compact={!!title} />
             <NavigationMenu activeTab={activeTab} sectionId={sectionId} navigate={navigate} />
           </div>
         </div>

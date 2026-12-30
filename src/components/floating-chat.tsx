@@ -1,5 +1,11 @@
 "use client"
 
+import { parseCommand, type Recitation } from "./assistant-commands"
+import { controlPlayer } from "./assistant-player"
+import { FloatingToast } from "./floating-toast"
+import { localVoice } from "./local-voice"
+import { useTheme } from "./theme-provider"
+import { Mic, Square, Headphones, Compass } from "lucide-react"
 import { useLanguage } from "@/components/language-provider"
 import { useBackStep } from "@/components/use-back-step"
 import ed from "./library-edition.module.css"
@@ -76,23 +82,46 @@ type ChatMessage = {
   sources?: string[]
 }
 
-export function FloatingChat({ compact = false, navigate }: { compact?: boolean; navigate: Navigate }) {
-  const { t } = useLanguage()
+type ChatProps = {
+  assistantSlot: HTMLDivElement | null
+  compact?: boolean
+  navigate: Navigate
+  recite: (request: Recitation) => void
+  readPage: (page?: number) => void
+}
+
+export function FloatingChat({ assistantSlot, compact = false, navigate, recite, readPage }: ChatProps) {
+  const { language, dir, t } = useLanguage()
+  const { setTheme } = useTheme()
+  const en = language === "en"
+  const [transcript, setTranscript] = React.useState("")
+  const [listening, setListening] = React.useState(false)
+  const voiceSession = React.useRef(0)
+  const voice = localVoice()
   const panel = React.useRef<HTMLDivElement>(null)
   const [isOpen, setIsOpen] = React.useState(false)
   useBackStep(isOpen, () => setIsOpen(false), 10)
   const [messages, setMessages] = React.useState<ChatMessage[]>([
     {
       sender: "bot",
-      text: "السلام عليكم ورحمة الله وبركاته.\nأقدر أساعدك توصل لأقسام طمأنينة. جرّب «إزاي أضبط مؤقت الراديو؟»",
+      text: en
+        ? "What would you like to do? Try “Play surah 18” or “Open morning adhkar”."
+        : "السلام عليكم، تحب أعمل لك إيه؟ جرّب «شغّل الكهف بصوت المنشاوي» أو «افتح المصحف صفحة ٢٥٠».",
     },
   ])
   const [available, setAvailable] = React.useState(false)
+  const [checkService, setCheckService] = React.useState(false)
   const [online, setOnline] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
 
   React.useEffect(() => {
-    if (!isOpen || document.documentElement.dataset.pushEnv !== "testing") return
+    if (!isOpen) {
+      setCheckService(false)
+      setOnline(false)
+      setAvailable(false)
+      return
+    }
+    if (!checkService || document.documentElement.dataset.pushEnv !== "testing") return
     const controller = new AbortController()
     fetch(endpoint, { signal: controller.signal, cache: "no-store", referrerPolicy: "no-referrer" })
       .then((response) => (response.ok ? response.json() : null))
@@ -101,7 +130,7 @@ export function FloatingChat({ compact = false, navigate }: { compact?: boolean;
         if (!controller.signal.aborted) setAvailable(false)
       })
     return () => controller.abort()
-  }, [isOpen])
+  }, [isOpen, checkService])
 
   const [input, setInput] = React.useState("")
   const messagesEndRef = React.useRef<HTMLDivElement | null>(null)
@@ -110,7 +139,7 @@ export function FloatingChat({ compact = false, navigate }: { compact?: boolean;
   const wasOpen = React.useRef(false)
 
   const scrollToBottom = () => {
-    if (messagesEndRef.current) {
+    if (messages.length > 1 && messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" })
     }
   }
@@ -226,11 +255,68 @@ export function FloatingChat({ compact = false, navigate }: { compact?: boolean;
     }
   }
 
-  function ask(question: string, topic?: (typeof topics)[number]) {
+  function reply(text: string, response: string) {
+    setMessages((prev) => [
+      ...prev.slice(-18),
+      ...(text ? [{ sender: "user" as const, text }] : []),
+      { sender: "bot", text: response },
+    ])
+  }
+
+  function ask(question: string, topic?: (typeof topics)[number], spoken = false) {
     const text = question.trim()
     if (!text || busy) return
-    if (!topic) inputRef.current?.focus({ preventScroll: true })
-    if (!topic && online && available) return void sendQuestion(text)
+    setInput("")
+    if (!topic && !spoken && online && available) return void sendQuestion(text)
+    const cmd = !topic && parseCommand(text)
+    if (cmd) {
+      if (cmd.kind === "answer") return reply(text, cmd.text)
+      if (cmd.kind === "theme") {
+        setTheme(cmd.theme)
+        return reply(text, en ? "Appearance updated." : "تم تغيير مظهر التطبيق.")
+      }
+      if (cmd.kind === "control") {
+        const action = cmd.action
+        if (typeof action === "object" && "station" in action && !navigator.onLine)
+          return reply(text, en ? "Live radio needs internet." : "البث المباشر يحتاج اتصالًا بالإنترنت.")
+        if (!controlPlayer(action))
+          return reply(text, en ? "Start a recitation or radio station first." : "شغّل تلاوة أو إذاعة أولًا.")
+        if (typeof action === "object" && "minutes" in action)
+          return reply(
+            text,
+            action.minutes
+              ? en
+                ? `Sleep timer · ${action.minutes} min`
+                : `هوقف الصوت بعد ${action.minutes} دقيقة.`
+              : en
+                ? "Timer cancelled."
+                : "ألغيت المؤقّت.",
+          )
+        return reply(
+          text,
+          action === "pause"
+            ? en
+              ? "Paused."
+              : "تم الإيقاف مؤقتًا."
+            : en
+              ? "Starting playback…"
+              : "جارٍ التشغيل…",
+        )
+      }
+      if (cmd.kind === "audio" && !navigator.onLine)
+        return reply(
+          text,
+          en
+            ? "Streaming recitations requires internet."
+            : "التلاوات في المشغّل تحتاج إنترنت. تقدر تفتح السورة للقراءة بدون نت.",
+        )
+      if (spoken) setTranscript(text)
+      setIsOpen(false)
+      if (cmd.kind === "audio") recite(cmd.request)
+      else if (cmd.kind === "page") readPage(cmd.page)
+      else navigate(cmd.view, cmd.id)
+      return
+    }
     const query = normalizeArabic(text)
     const match = topic ?? topics.find((item) => item.pattern.test(query))
     setMessages((prev) => [
@@ -247,15 +333,86 @@ export function FloatingChat({ compact = false, navigate }: { compact?: boolean;
     setInput("")
   }
 
+  function cancelVoice() {
+    voiceSession.current++
+    setListening(false)
+    void voice?.cancel().catch(() => {})
+  }
+
+  React.useEffect(() => {
+    if (!isOpen) return
+    return () => {
+      voiceSession.current++
+      void localVoice()
+        ?.cancel()
+        .catch(() => {})
+      setListening(false)
+    }
+  }, [isOpen])
+
+  async function dictate() {
+    if (!voice || online) return
+    if (listening) return cancelVoice()
+    const session = ++voiceSession.current
+    setListening(true)
+    try {
+      const result = await voice.listen({ language })
+      if (session === voiceSession.current && result.text.trim()) ask(result.text, undefined, true)
+    } catch (error) {
+      if (session !== voiceSession.current) return
+      const reason = error instanceof Error ? error.message : ""
+      if (reason === "cancelled") return
+      reply(
+        "",
+        reason === "denied"
+          ? en
+            ? "Microphone permission denied. Type a command instead."
+            : "إذن الميكروفون غير متاح. تقدر تكتب الأمر."
+          : reason === "retry" || reason === "timeout"
+            ? en
+              ? "Please try speaking again."
+              : "ما سمعتش الأمر بوضوح، جرّب تاني."
+            : en
+              ? "On-device speech unavailable. Check your offline language pack."
+              : "التعرّف المحلي غير متاح. تأكّد من دعم الجهاز وتنزيل لغة الصوت، أو اكتب الأمر.",
+      )
+    } finally {
+      if (session === voiceSession.current) setListening(false)
+    }
+  }
+
+  const morning = new Date().getHours() < 12
+  const shortcuts = [
+    [
+      BookOpen,
+      en ? "Adhkar" : "الأذكار",
+      en
+        ? morning
+          ? "Open morning adhkar"
+          : "Open evening adhkar"
+        : morning
+          ? "افتح أذكار الصباح"
+          : "افتح أذكار المساء",
+    ],
+    [RadioTower, en ? "Radio" : "الراديو", en ? "Play radio" : "شغل الراديو"],
+    [Headphones, en ? "Al-Kahf" : "الكهف", en ? "Play surah 18" : "شغل سورة الكهف"],
+    [Compass, en ? "Qibla" : "القبلة", en ? "Open qibla" : "افتح القبلة"],
+  ] as const
+
   return (
     <>
+      {transcript &&
+        createPortal(
+          <FloatingToast message={transcript} isVisible variant="info" onClose={() => setTranscript("")} />,
+          document.body,
+        )}
       {/* نافذة الدردشة */}
       {isOpen &&
         createPortal(
           <div
             ref={panel}
             className={ui.chat + " " + ed.edition}
-            dir="rtl"
+            dir={dir}
             role="dialog"
             aria-modal="true"
             aria-label={t("المساعد الديني")}
@@ -269,7 +426,9 @@ export function FloatingChat({ compact = false, navigate }: { compact?: boolean;
                   <p>
                     {online && available
                       ? t("إجابات آلية · تحقّق من المصادر واسأل أهل العلم")
-                      : t("دليل محلي للأقسام · لا يقدّم فتاوى")}
+                      : en
+                        ? "On-device commands · No fatwas"
+                        : "أوامر محلية · لا يقدّم فتاوى"}
                   </p>
                 </div>
                 <button
@@ -288,12 +447,9 @@ export function FloatingChat({ compact = false, navigate }: { compact?: boolean;
                 {/* الرسائل */}
                 <div role="log" aria-live="polite" className={ui.messages}>
                   {messages.map((msg, index) => (
-                    <div
-                      key={index}
-                      className={msg.sender === "user" ? "flex justify-end mb-2" : "flex mb-2"}
-                    >
+                    <div key={index} className={msg.sender === "user" ? "flex justify-end mb-2" : "flex mb-2"}>
                       <div className={ui.bubble} data-user={msg.sender === "user"}>
-                        <p>{msg.text}</p>
+                        <p dir="auto">{msg.text}</p>
                         {msg.sources?.map((url, index) => (
                           <a
                             key={index}
@@ -321,44 +477,90 @@ export function FloatingChat({ compact = false, navigate }: { compact?: boolean;
                       </div>
                     </div>
                   ))}
+                  {messages.length === 1 && !online && !listening && (
+                    <div className={ui.examples}>
+                      {(en
+                        ? ["Open page 250", "Stop after 30 minutes", "Open prayer times"]
+                        : ["فاضل كام على المغرب؟", "فين وصلت في الختمة؟", "وقف الصوت بعد نص ساعة"]
+                      ).map((example) => (
+                        <button key={example} type="button" onClick={() => ask(example)}>
+                          {example}
+                          <ChevronLeft size={15} className="ltr:rotate-180" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   {busy && <p role="status">{t("جارٍ تحضير الإجابة…")}</p>}
                   <div ref={messagesEndRef} />
                 </div>
 
                 {/* أزرار سريعة */}
                 <div className="border-t border-border px-2.5 pb-1 pt-2 md:px-3">
-                  {available && (
-                    <label className="flex gap-2 items-center pb-2 text-xs">
-                      <input
-                        type="checkbox"
-                        checked={online}
-                        disabled={busy}
-                        onChange={(e) => setOnline(e.target.checked)}
-                      />
-                      {t("إرسال سؤالي إلى Dahl للإجابة الآلية")}
-                    </label>
+                  {listening ? (
+                    <div role="status" className={ui.listening}>
+                      <span aria-hidden="true">
+                        <i />
+                        <i />
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                      {en ? "Listening on this device…" : "بسمعك على الجهاز…"}
+                    </div>
+                  ) : (
+                    <>
+                      {!online && (
+                        <div className={ui.quick}>
+                          {shortcuts.map(([Icon, label, command]) => (
+                            <Button
+                              key={label}
+                              variant="outline"
+                              disabled={busy}
+                              size="sm"
+                              onClick={() => ask(command)}
+                            >
+                              <Icon aria-hidden />
+                              <small>{label}</small>
+                            </Button>
+                          ))}
+                        </div>
+                      )}
+                      {document.documentElement.dataset.pushEnv === "testing" &&
+                        (available ? (
+                          <label className="flex gap-2 items-center py-2 text-xs">
+                            <input
+                              type="checkbox"
+                              checked={online}
+                              disabled={busy}
+                              onChange={(e) => setOnline(e.target.checked)}
+                            />
+                            {t("إرسال سؤالي إلى Dahl للإجابة الآلية")}
+                          </label>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={checkService}
+                            className="block mx-auto text-xs text-muted-foreground py-2"
+                            onClick={() => setCheckService(true)}
+                          >
+                            {checkService
+                              ? en
+                                ? "Using local commands"
+                                : "الأوامر المحلية مفعّلة"
+                              : en
+                                ? "Check online Q&A availability"
+                                : "تحقّق من توفر الإجابات عبر الإنترنت"}
+                          </button>
+                        ))}
+                    </>
                   )}
-                  <div className={ui.quick}>
-                    {topics.slice(0, 4).map((topic) => (
-                      <Button
-                        key={topic.label}
-                        variant="outline"
-                        disabled={busy}
-                        size="sm"
-                        onClick={() => ask(topic.label, topic)}
-                      >
-                        <topic.icon aria-hidden />
-                        <small>{topic.label}</small>
-                      </Button>
-                    ))}
-                  </div>
                 </div>
 
                 {/* إدخال الرسائل */}
                 <form
                   onSubmit={(event) => {
                     event.preventDefault()
-                    ask(input)
+                    if (!listening) ask(input)
                   }}
                   className="flex items-center gap-2 border-t border-border px-2.5 py-2 md:px-3"
                 >
@@ -367,16 +569,37 @@ export function FloatingChat({ compact = false, navigate }: { compact?: boolean;
                     type="text"
                     aria-label={t("اكتب سؤالك")}
                     className="flex h-11 min-w-0 w-full rounded-2xl border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                    placeholder={available && online ? t("اكتب سؤالك…") : t("ابحث عن قسم أو ميزة…")}
+                    disabled={listening}
+                    placeholder={available && online ? t("اكتب سؤالك…") : en ? "Type a command…" : "اكتب أمرًا…"}
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     maxLength={300}
                   />
+                  {voice && !online && (
+                    <button
+                      type="button"
+                      aria-pressed={listening}
+                      className={ui.mic}
+                      aria-label={
+                        listening
+                          ? en
+                            ? "Cancel listening"
+                            : "إلغاء الاستماع"
+                          : en
+                            ? "Voice command"
+                            : "أمر صوتي"
+                      }
+                      disabled={busy}
+                      onClick={dictate}
+                    >
+                      {listening ? <Square size={18} fill="currentColor" /> : <Mic size={21} />}
+                    </button>
+                  )}
                   <Button
                     type="submit"
                     variant="default"
                     size="lg"
-                    disabled={busy || !input.trim()}
+                    disabled={busy || listening || !input.trim()}
                     className="h-11 min-w-11 rounded-2xl px-3"
                     aria-label={t("إرسال السؤال")}
                   >
@@ -389,16 +612,33 @@ export function FloatingChat({ compact = false, navigate }: { compact?: boolean;
           document.body,
         )}
 
-      <button
-        ref={toggleBtnRef}
-        type="button"
-        onClick={handleToggle}
-        className={`size-10 items-center justify-center rounded-full outline-offset-2 outline-[hsl(var(--primary))] hover:brightness-95 xl:fixed xl:left-5 xl:bottom-[90px] xl:size-14 ${compact ? "text-[hsl(var(--primary))] xl:bg-[var(--tint)]" : "bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] shadow-sm"} ${isOpen ? "hidden" : "flex"}`}
-        aria-label={t("المساعد الديني")}
-        aria-expanded={isOpen}
-      >
-        <MessageCircleMore className="size-5 xl:size-7" strokeWidth={1.9} aria-hidden="true" />
-      </button>
+      {assistantSlot ? (
+        createPortal(
+          <button
+            ref={toggleBtnRef}
+            type="button"
+            className={ui.askTmanina}
+            onClick={handleToggle}
+            aria-expanded={isOpen}
+            aria-haspopup="dialog"
+          >
+            <MessageCircleMore size={20} strokeWidth={1.9} aria-hidden="true" />
+            <span>{t("اسأل طمأنينة")}</span>
+          </button>,
+          assistantSlot,
+        )
+      ) : (
+        <button
+          ref={toggleBtnRef}
+          type="button"
+          onClick={handleToggle}
+          className={`size-10 items-center justify-center rounded-full outline-offset-2 outline-[hsl(var(--primary))] hover:brightness-95 xl:fixed xl:left-5 xl:bottom-[90px] xl:size-14 ${compact ? "text-[hsl(var(--primary))] xl:bg-[var(--tint)]" : "bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] shadow-sm"} ${isOpen ? "hidden" : "flex"}`}
+          aria-label={t("المساعد الديني")}
+          aria-expanded={isOpen}
+        >
+          <MessageCircleMore className="size-5 xl:size-7" strokeWidth={1.9} aria-hidden="true" />
+        </button>
+      )}
     </>
   )
 }
