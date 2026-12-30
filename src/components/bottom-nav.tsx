@@ -45,7 +45,7 @@ export function BottomNav({ activeTab, onTabChange, hasLibraryBadge = false, onI
         <div className="flex items-center justify-around h-[68px] px-1 max-w-lg mx-auto">
           {MAIN_ITEMS.map((item) => {
             const Icon = item.icon
-            const isActive = activeTab === item.id
+            const isActive = activeTab === item.id || (item.id === "more" && activeTab === "widgets")
             return (
               <Button
                 key={item.id}

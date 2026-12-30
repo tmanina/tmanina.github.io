@@ -1,5 +1,7 @@
 "use client"
 
+import { connectWidgets, homeWidgets } from "@/lib/home-widgets"
+import { useTheme } from "@/components/theme-provider"
 import { returnToList, useAndroidBack } from "./use-back-step"
 import { useInterfaceFont } from "@/components/use-appearance"
 import { InterfaceUpdates } from "@/components/interface-updates"
@@ -32,6 +34,7 @@ const MediaPage = dynamic(() => import("@/components/media-page").then(m => m.Me
 const RadioPlayer = dynamic(() => import("./radio-player").then(m => m.RadioPlayer), { loading: L })
 const MiniRadioPlayer = dynamic(() => import("@/components/mini-radio-player").then(m => m.MiniRadioPlayer), { loading: L })
 const QuranCompletionPlan = dynamic(() => import("@/components/quran-completion-plan").then(m => m.QuranCompletionPlan), { loading: L })
+const WidgetGallery = dynamic(() => import("@/components/widget-gallery").then(m => m.WidgetGallery), { loading: L })
 const KhatmaPage = dynamic(() => import("@/components/khatma-page").then(m => m.KhatmaPage), { loading: L })
 const RamadanBanner = dynamic(() => import("@/components/ramadan-banner").then(m => m.RamadanBanner), { loading: () => null })
 const RamadanPage = dynamic(() => import("@/components/ramadan-page").then(m => m.RamadanPage), { loading: L })
@@ -56,6 +59,7 @@ export function HomeClient() {
   const activeTab = searchParams.get("view") || "home"
   const sectionId = searchParams.get("id")
   const [moreOpen, setMoreOpen] = React.useState(false)
+  const [widgetsOpen, setWidgetsOpen] = React.useState(false)
   const [settingsOpen, setSettingsOpen] = React.useState(false)
   const [calendarMode,setCalendarMode]=React.useState<"events"|"graph"|null>(null)
   const [center,setCenter]=React.useState(false)
@@ -91,6 +95,7 @@ export function HomeClient() {
   React.useEffect(() => {
     const restorePanel = () => {
       setMoreOpen(window.location.hash === "#more")
+      setWidgetsOpen(window.location.hash === "#widgets" && !!homeWidgets())
       setCenter(window.location.hash === "#reminders")
     }
     restorePanel()
@@ -129,6 +134,14 @@ export function HomeClient() {
   }, [])
 
   const setActiveTab = (tab: string, id?: string) => {
+    setWidgetsOpen(false)
+    if (tab === "widgets" && homeWidgets()) {
+      window.history.pushState(null, "", "#widgets")
+      setMoreOpen(false)
+      setWidgetsOpen(true)
+      window.scrollTo(0, 0)
+      return
+    }
     if (tab === "settings") { setSettingsOpen(true); return }
     if (tab === "more") {
       if (!moreOpen) {
@@ -149,7 +162,7 @@ export function HomeClient() {
     setTarget(shortcut)
     setMoreOpen(false)
     if (activeTab === view && sectionId === (id ?? null)) {
-      if (showCenter !== center || (moreOpen && showCenter)) {
+      if (showCenter !== center || (moreOpen && showCenter) || widgetsOpen) {
         const url=window.location.pathname+window.location.search+(showCenter?"#reminders":"")
         if(moreOpen)window.history.replaceState(window.history.state,"",url)
         else window.history.pushState(window.history.state,"",url)
@@ -161,6 +174,14 @@ export function HomeClient() {
     }
     if (!shortcut) window.scrollTo({ top: 0, behavior: "instant" })
   }
+
+  const { theme } = useTheme()
+  React.useEffect(() => {
+    void homeWidgets()?.configure({ dark: theme === "dark" }).catch(() => {})
+  }, [theme])
+  const widgetNavigate = React.useRef(setActiveTab)
+  widgetNavigate.current = setActiveTab
+  React.useEffect(() => connectWidgets((tab, id) => widgetNavigate.current(tab, id)), [])
 
   const randomAyahs = React.useMemo(() => [
     { ayah: "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", source: "(الرعد: 28)" },
@@ -254,7 +275,7 @@ export function HomeClient() {
     <div className="min-h-screen flex flex-col">
       <InterfaceUpdates>{activeTab !== "calendar" && <Header activeTab={currentTab} sectionId={sectionId} navigate={setActiveTab} />}</InterfaceUpdates>
       {settingsOpen && <AppSettings close={() => setSettingsOpen(false)} />}
-      <OpeningReminder home={currentTab==="home" && !target} blocked={install.visible}/>
+      <OpeningReminder home={currentTab==="home" && !target && !widgetsOpen} blocked={install.visible}/>
       <UpdateNotification />
       <PrayerTakbirWatcher />
 
@@ -264,12 +285,13 @@ export function HomeClient() {
           zIndex: activeTab === "media" && searchParams.get("id") === "quran" ? 12000 : undefined,
           position: activeTab === "media" && searchParams.get("id") === "quran" ? 'relative' : undefined
         }}>
-          <MiniRadioPlayer openCalendar={() => setActiveTab("calendar")} hideWhenIdle={compact} dedicatedPlayer={hasRadio || hasTrack} />
+          <MiniRadioPlayer openCalendar={() => setActiveTab("calendar")} hideWhenIdle={compact || widgetsOpen} dedicatedPlayer={hasRadio || hasTrack} />
           {activeTab !== "calendar" && <BottomNav onInstall={install.phase === "standalone" ? undefined : () => { setInstallFromMenu(true); install.show() }}
             installLabel={install.phase === "installed" ? "فتح التطبيق" : install.phase === "installing" ? "جاري التثبيت…" : "تثبيت التطبيق"}
-            activeTab={currentTab} onTabChange={setActiveTab} hasLibraryBadge={showLibraryBadge} />}
+            activeTab={widgetsOpen ? "widgets" : currentTab} onTabChange={setActiveTab} hasLibraryBadge={showLibraryBadge} />}
 
-          <div className="tab-content" hidden={moreOpen}>
+          {widgetsOpen && <WidgetGallery back={() => window.history.back()} />}
+          <div className="tab-content" hidden={moreOpen || widgetsOpen}>
             {activeTab === "home" && (
               <div className="home-layout grid grid-cols-1 gap-4 animate-fade-in lg:grid-cols-3">
                 <section className="home-hero-card relative isolate flex flex-col items-center justify-center overflow-hidden text-center lg:col-span-2">

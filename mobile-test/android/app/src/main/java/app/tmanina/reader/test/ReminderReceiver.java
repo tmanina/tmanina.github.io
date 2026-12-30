@@ -15,7 +15,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
     private static final String PREFS = "local_reminders_v1";
     private static final String ACTION = "app.tmanina.reader.test.ALARM";
     private static final int PRAYER = 801, NIGHT = 802, SALAWAT = 803, MORNING = 804, EVENING = 805;
-    private static final String[] NAMES = {"الفجر", "الظهر", "العصر", "المغرب", "العشاء"};
+    static final String[] NAMES = {"الفجر", "الظهر", "العصر", "المغرب", "العشاء"};
 
     // Only the recurring reminder needs to be available before first unlock.
     private static Context bootContext(Context c) {
@@ -169,6 +169,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
             Context boot = bootContext(c);
             boolean beforeUnlock = locked(c);
             String action = intent.getAction();
+            if (!beforeUnlock && !ACTION.equals(action)) WidgetBoard.refresh(c);
             if (ACTION.equals(action)) {
                 boolean prayerDue = false;
                 for (int id = beforeUnlock ? SALAWAT : PRAYER; id <= SALAWAT; id++) {

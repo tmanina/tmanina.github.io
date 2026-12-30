@@ -1,3 +1,4 @@
+import { homeWidgets } from "@/lib/home-widgets"
 import { Coordinates, PrayerTimes } from "adhan"
 import { isAndroidTest } from "@/lib/android-test"
 import { loadInitialQiblaLocation, resolvePlace, type PrayerCity } from "@/lib/qibla"
@@ -101,6 +102,11 @@ export async function syncNativeAlarms(today?: PrayerTimings) {
   if (today) current = { key: dayKey, timings: today }
   const { audible, salawat, night, time, salawatMinutes, salawatVoice, salawatSilent } = readExtras()
   const [hour, minute] = time.split(":").map(Number)
+  const widgets = homeWidgets()
+  if (widgets) {
+    const times = prayerCalendar(city, { ...createDefaultTakbirSettings(), enabled: true }, 370, now, current?.key === dayKey ? current.timings : undefined)
+    void widgets.schedule({ times, zone: city.timeZone, city: city.label }).catch(() => {})
+  }
   await bridge()!.PrayerAlarms.update({
     audible, salawat, salawatMinutes, salawatVoice, salawatSilent, night: night ? hour * 60 + minute : -1,
     times: prayerCalendar(city, loadTakbirSettings(), 370, now, current?.key === dayKey ? current.timings : undefined),

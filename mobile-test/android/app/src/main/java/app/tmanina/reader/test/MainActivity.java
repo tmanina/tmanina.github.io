@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle state) {
         registerPlugin(PrayerAlarms.class);
+        registerPlugin(HomeWidgets.class);
         registerPlugin(PrayerLocation.class);
         registerPlugin(Listening.class);
         registerPlugin(CalendarFiles.class);

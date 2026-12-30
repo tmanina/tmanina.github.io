@@ -1,5 +1,7 @@
 "use client"
 
+import { homeWidgets } from "@/lib/home-widgets"
+import { LayoutGrid } from "lucide-react"
 import { InterfaceUpdateCard } from "@/components/interface-updates"
 import * as React from "react"
 import {
@@ -142,6 +144,7 @@ export function MoreShortcuts({ navigate, onInstall, installLabel }: { navigate:
     <section className="more-shortcuts">
       <ShortcutCard {...activity} onClick={() => navigate(activity.tab)} row className="w-full border-border bg-[var(--tint)] py-3.5 dark:border-[var(--action)] dark:bg-[#0a0906]" />
       <ShortcutCard {...settings} onClick={() => navigate(settings.tab)} row className="mt-2 w-full" />
+      {homeWidgets() && <ShortcutCard label="الويدجت" description="خصّص الشاشة الرئيسية وإشعار الصلاة" icon={LayoutGrid} tone="teal" onClick={() => navigate("widgets")} row className="mt-2 w-full" />}
       <h2 className="mb-2.5 mt-4 text-lg font-bold">اختصارات سريعة</h2>
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4">
         {shortcuts.map(item => (
@@ -232,14 +235,14 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
           {showApk && (
             <div className="mb-3">
             <a
-              href="/downloads/Tmanina-TEST-21.apk"
-              download="Tmanina-TEST-21.apk"
+              href="/downloads/Tmanina-TEST-22.apk"
+              download="Tmanina-TEST-22.apk"
               className="mb-2 flex min-h-14 items-center gap-2.5 rounded-xl border border-border bg-[var(--tint)] px-2 py-2 hover:text-[hsl(var(--primary))] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
             >
               <IconTile icon={Download} tone="teal" small />
               <span className="flex flex-col gap-0.5">
                 <span className="text-[15px] font-bold">تحميل التطبيق</span>
-                <span className="text-xs text-muted-foreground">أندرويد · <bdi dir="ltr">TEST 21 · APK</bdi></span>
+                <span className="text-xs text-muted-foreground">أندرويد · <bdi dir="ltr">TEST 22 · APK</bdi></span>
               </span>
             </a>
             <p className="px-1 text-xs leading-5 text-muted-foreground">
