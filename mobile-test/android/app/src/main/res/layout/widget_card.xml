@@ -1,28 +1,33 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/card" android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@drawable/widget_light" android:layoutDirection="rtl"
-    android:orientation="vertical" android:gravity="center_vertical" android:paddingHorizontal="16dp"
-    android:paddingLeft="16dp" android:paddingRight="16dp">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+    android:orientation="vertical" android:gravity="center_vertical" android:padding="8dp">
+    <LinearLayout android:id="@+id/header" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:paddingStart="6dp" android:paddingEnd="6dp">
         <TextView android:id="@+id/heading" android:layout_width="0dp" android:layout_weight="1"
-            android:layout_height="wrap_content" android:text="طمأنينة" android:textSize="15sp"
-            android:textColor="#3E709C" android:textStyle="bold" android:maxLines="1" />
+            android:layout_height="wrap_content" android:text="طمأنينة" android:textSize="13sp"
+            android:textColor="#345F89" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+        <TextClock android:id="@+id/clock" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="12sp" android:visibility="gone" android:format12Hour="hh:mm a" android:format24Hour="HH:mm"/>
+        <TextView android:id="@+id/extra" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:maxWidth="116dp" android:textSize="12sp" android:maxLines="1" android:ellipsize="end"/>
+    </LinearLayout>
+    <TextView android:id="@+id/city" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:visibility="gone" android:maxLines="1" android:ellipsize="end" android:textSize="11sp"
+        android:paddingStart="6dp" android:paddingEnd="6dp" />
+    <LinearLayout android:id="@+id/hero" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:layout_margin="2dp" android:gravity="center_vertical"
+        android:paddingLeft="10dp" android:paddingRight="10dp">
+        <TextView android:id="@+id/detail" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:textSize="16sp" android:textStyle="bold" android:gravity="center" />
         <Chronometer android:id="@+id/remaining" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:visibility="gone" android:textDirection="ltr" android:textColor="#3E709C"
-            android:textSize="17sp" android:background="@drawable/widget_chip" android:padding="6dp" />
+            android:visibility="gone" android:textDirection="ltr" android:textSize="19sp" android:textStyle="bold" />
     </LinearLayout>
-    <TextView android:id="@+id/detail" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="#233549" android:textSize="21sp" android:textStyle="bold" android:maxLines="1" />
     <ProgressBar android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="match_parent" android:layout_height="12dp" android:visibility="gone"
-        android:progressTint="#3E709C" android:progressBackgroundTint="#42869CB3" />
-    <LinearLayout android:id="@+id/choices" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:visibility="gone" android:layout_marginTop="6dp">
-        <TextView android:id="@+id/morning" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp"
-            android:text="الصباح" android:gravity="center" android:textStyle="bold" android:background="@drawable/widget_chip"
-            android:textColor="#3E709C" android:textSize="18sp" />
-        <TextView android:id="@+id/evening" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp"
-            android:text="المساء" android:gravity="center" android:textStyle="bold" android:background="@drawable/widget_chip"
-            android:layout_marginStart="8dp" android:textColor="#233549" android:textSize="18sp" />
-    </LinearLayout>
+        android:layout_width="match_parent" android:layout_height="10dp" android:visibility="gone"
+        android:progressTint="#6589A8" android:progressBackgroundTint="#42869CB3" />
+    <LinearLayout android:id="@+id/prayers" android:layout_width="match_parent" android:layout_height="54dp"
+        android:orientation="horizontal" android:visibility="gone" />
+    <LinearLayout android:id="@+id/actions" android:layout_width="match_parent" android:layout_height="46dp"
+        android:gravity="center_vertical" android:orientation="horizontal" />
 </LinearLayout>

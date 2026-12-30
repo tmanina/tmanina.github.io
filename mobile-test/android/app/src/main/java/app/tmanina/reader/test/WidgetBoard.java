@@ -4,8 +4,6 @@ import android.app.*;
 import android.appwidget.*;
 import android.content.*;
 import android.os.Build;
-import android.os.SystemClock;
-import android.view.View;
 import android.widget.RemoteViews;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -16,8 +14,8 @@ import org.json.*;
 public final class WidgetBoard extends BroadcastReceiver {
     private static final String CHANNEL = "upcoming_prayer";
     private static final int ID = 2205;
-    private static final Class<?>[] TYPES = {Prayer.class, Adhkar.class, Khatma.class};
-    private static final int[][] BACKGROUNDS = {
+    private static final Class<?>[] TYPES = {Prayer.class, Adhkar.class, Khatma.class, Quick.class, Counter.class, Radio.class};
+    static final int[][] BACKGROUNDS = {
         {R.drawable.widget_light, R.drawable.widget_light_square},
         {R.drawable.widget_dark, R.drawable.widget_dark_square}
     };
@@ -27,27 +25,56 @@ public final class WidgetBoard extends BroadcastReceiver {
 
     static final class Next {
         long at;
+        long midnight;
+        int index = -1;
+        String[] clocks = {"—","—","—","—","—"};
+        final TimeZone zone;
+        String date;
         String name = "", time = "";
         Next(SharedPreferences p) {
             long now = System.currentTimeMillis();
+            zone = TimeZone.getTimeZone(p.getString("zone", "Africa/Cairo"));
+            Calendar day = Calendar.getInstance(zone);
+            day.setTimeInMillis(now);
+            day.set(Calendar.HOUR_OF_DAY, 0);
+            day.set(Calendar.MINUTE, 0);
+            day.set(Calendar.SECOND, 0);
+            day.set(Calendar.MILLISECOND, 0);
+            long start = day.getTimeInMillis();
+            day.add(Calendar.DAY_OF_MONTH, 1);
+            midnight = day.getTimeInMillis();
+            SimpleDateFormat format = new SimpleDateFormat("EEE d MMM", new Locale("ar"));
+            format.setTimeZone(zone);
+            date = format.format(new Date(now));
+            if (Build.VERSION.SDK_INT >= 24) {
+                android.icu.text.SimpleDateFormat hijri = new android.icu.text.SimpleDateFormat("d MMMM y",
+                    new android.icu.util.ULocale("ar@calendar=islamic-umalqura"));
+                hijri.setTimeZone(android.icu.util.TimeZone.getTimeZone(zone.getID()));
+                date += " · " + hijri.format(new Date(now));
+            }
+            SimpleDateFormat digital = new SimpleDateFormat("HH:mm", Locale.US);
+            digital.setTimeZone(zone);
             try {
                 JSONArray entries = new JSONArray(p.getString("times", "[]"));
                 for (int i = 0; i < entries.length(); i++) {
                     long value = entries.getLong(i);
                     long instant = value / 10 * 60000L;
-                    if (instant <= now) continue;
+                    int prayer = (int)(value % 10);
+                    if (instant >= start && instant < midnight) clocks[prayer] = digital.format(new Date(instant));
+                    if (at > 0 && instant >= midnight) break;
+                    if (instant <= now || at > 0) continue;
+                    index = prayer;
                     at = instant;
                     name = ReminderReceiver.NAMES[(int)(value % 10)];
                     SimpleDateFormat clock = new SimpleDateFormat("hh:mm a", new Locale("ar"));
                     clock.setTimeZone(TimeZone.getTimeZone(p.getString("zone", "Africa/Cairo")));
                     time = clock.format(new Date(at));
-                    break;
                 }
             } catch (JSONException ignored) { /* Schedule is rebuilt on app resume. */ }
         }
     }
 
-    private static PendingIntent open(Context c, int target) {
+    static PendingIntent open(Context c, int target) {
         Intent intent = new Intent(c, MainActivity.class).putExtra("widgetTarget", target)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         return PendingIntent.getActivity(c, ID + target, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -60,7 +87,16 @@ public final class WidgetBoard extends BroadcastReceiver {
         return channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
     }
 
-    @Override public void onReceive(Context c, Intent intent) { refresh(c); }
+    @Override public void onReceive(Context c, Intent intent) {
+        String action = intent.getAction();
+        if (action == null) refresh(c);
+        else if (action.startsWith("radio")) WidgetRadio.control(c, action, goAsync());
+        else WidgetActions.perform(c, action);
+    }
+
+    static PendingIntent action(Context c, String name) {
+        return PendingIntent.getBroadcast(c, ID, new Intent(c, WidgetBoard.class).setAction(name), PendingIntent.FLAG_IMMUTABLE);
+    }
 
     static synchronized void refresh(Context c) {
         SharedPreferences p = prefs(c);
@@ -84,77 +120,58 @@ public final class WidgetBoard extends BroadcastReceiver {
             try { manager.notify(ID, notice.build()); } catch (SecurityException denied) { show = false; }
         } else manager.cancel(ID);
 
-        boolean installed = draw(c, 0);
+        boolean installed = draw(c, 0) | draw(c, 3);
+        draw(c, 1);
         AlarmManager alarms = c.getSystemService(AlarmManager.class);
         PendingIntent update = PendingIntent.getBroadcast(c, ID, new Intent(c, WidgetBoard.class), PendingIntent.FLAG_IMMUTABLE);
         if (next.at == 0 || (!show && !installed)) {
             alarms.cancel(update);
             return;
         }
-        // Only wake at a prayer boundary. System chronometers render the seconds.
+        // Refresh the date and the five columns at local midnight.
+        long boundary = installed ? Math.min(next.midnight, next.at) : next.at;
         if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
             try {
-                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.at, update);
+                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, boundary, update);
                 return;
             } catch (SecurityException ignored) { /* Permission changed while scheduling. */ }
         }
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.at, update);
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, boundary, update);
     }
 
     static boolean draw(Context c, int kind) {
         AppWidgetManager manager = AppWidgetManager.getInstance(c);
         int[] ids = manager.getAppWidgetIds(component(c, kind));
         if (ids.length == 0) return false;
-        SharedPreferences p = prefs(c);
-        RemoteViews card = new RemoteViews(c.getPackageName(), R.layout.widget_card);
-        int color = p.getInt("color" + kind, 0);
-        boolean dark = color == 0 ? p.getBoolean("dark", false) : color == 2;
-        int accent = dark ? 0xffe3c990 : 0xff345f89;
-        int text = dark ? 0xfff7f6f3 : 0xff233549;
-        card.setInt(R.id.card, "setBackgroundResource", BACKGROUNDS[dark ? 1 : 0][p.getInt("shape" + kind, 0)]);
-        card.setTextColor(R.id.heading, accent);
-        card.setTextColor(R.id.remaining, accent);
-        card.setTextColor(R.id.detail, text);
-        card.setTextColor(R.id.morning, text);
-        card.setTextColor(R.id.evening, text);
-        if (Build.VERSION.SDK_INT >= 31) {
-            card.setColorStateList(R.id.progress, "setProgressTintList", android.content.res.ColorStateList.valueOf(accent));
+        WidgetCard card = new WidgetCard(c, kind);
+        for (int id : ids) {
+            android.os.Bundle sizes = manager.getAppWidgetOptions(id);
+            int landscape = sizes.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
+            int portrait = sizes.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, landscape);
+            RemoteViews views = card.render(portrait);
+            if (kind == 0 && landscape != portrait) views = new RemoteViews(card.render(landscape), views);
+            manager.updateAppWidget(id, views);
         }
-        card.setOnClickPendingIntent(R.id.card, open(c, kind == 2 ? 3 : kind));
-        if (kind == 0) {
-            Next next = new Next(p);
-            card.setTextViewText(R.id.heading, "الصلاة القادمة");
-            card.setTextViewText(R.id.detail, next.at == 0 ? "افتح المواقيت للتحديث" : next.name + "  ·  " + next.time);
-            if (next.at > 0 && Build.VERSION.SDK_INT >= 24) {
-                card.setViewVisibility(R.id.remaining, View.VISIBLE);
-                card.setChronometerCountDown(R.id.remaining, true);
-                card.setChronometer(R.id.remaining, SystemClock.elapsedRealtime() + next.at - System.currentTimeMillis(), null, true);
-            }
-        } else if (kind == 1) {
-            card.setTextViewText(R.id.heading, "ورد الأذكار");
-            card.setViewVisibility(R.id.detail, View.GONE);
-            card.setViewVisibility(R.id.choices, View.VISIBLE);
-            card.setOnClickPendingIntent(R.id.morning, open(c, 1));
-            card.setOnClickPendingIntent(R.id.evening, open(c, 2));
-        } else {
-            int pages = p.getInt("pages", 0);
-            card.setTextViewText(R.id.heading, "ختمتي  ·  " + (pages * 100 / 604) + "٪");
-            card.setTextViewText(R.id.detail, pages == 604 ? "أتممت الختمة" : pages + " من 604 صفحة");
-            card.setViewVisibility(R.id.progress, View.VISIBLE);
-            card.setProgressBar(R.id.progress, 604, pages, false);
-        }
-        manager.updateAppWidget(ids, card);
         return true;
     }
 
-    public static class Prayer extends AppWidgetProvider {
-        @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { refresh(c); }
-        @Override public void onDisabled(Context c) { refresh(c); }
+    public abstract static class Provider extends AppWidgetProvider {
+        abstract int kind();
+        @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+            if (kind() == 0 || kind() == 3) refresh(c);
+            else draw(c, kind());
+        }
+        @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle options) {
+            draw(c, kind());
+        }
+        @Override public void onDisabled(Context c) {
+            if (kind() == 0 || kind() == 3) refresh(c);
+        }
     }
-    public static class Adhkar extends AppWidgetProvider {
-        @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { draw(c, 1); }
-    }
-    public static class Khatma extends AppWidgetProvider {
-        @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { draw(c, 2); }
-    }
+    public static final class Prayer extends Provider { int kind() { return 0; } }
+    public static final class Adhkar extends Provider { int kind() { return 1; } }
+    public static final class Khatma extends Provider { int kind() { return 2; } }
+    public static final class Quick extends Provider { int kind() { return 3; } }
+    public static final class Counter extends Provider { int kind() { return 4; } }
+    public static final class Radio extends Provider { int kind() { return 5; } }
 }

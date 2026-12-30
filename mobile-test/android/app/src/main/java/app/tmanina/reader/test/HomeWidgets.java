@@ -14,7 +14,7 @@ public final class HomeWidgets extends Plugin {
     private void open(Intent intent) {
         if (intent == null) return;
         int target = intent.getIntExtra("widgetTarget", -1);
-        if (target < 0 || target > 3) return;
+        if (target < 0 || target > 11) return;
         intent.removeExtra("widgetTarget");
         JSObject data = new JSObject();
         data.put("target", target);
@@ -49,8 +49,24 @@ public final class HomeWidgets extends Plugin {
             call.reject("Invalid progress");
             return;
         }
-        WidgetBoard.prefs(getContext()).edit().putInt("pages", pages).apply();
+        WidgetBoard.prefs(getContext()).edit().putInt("pages", pages)
+            .putString("reading", call.getString("reading", "")).apply();
         WidgetBoard.draw(getContext(), 2);
+        call.resolve();
+    }
+
+    @PluginMethod public void devotions(PluginCall call) {
+        SharedPreferences.Editor editor = WidgetBoard.prefs(getContext()).edit();
+        for (String slot : new String[]{"morning","evening"}) {
+            JSArray list = call.getArray(slot);
+            if (list == null || list.length() == 0 || list.length() > 200 || list.toString().length() > 100000) {
+                call.reject("Invalid selection");
+                return;
+            }
+            editor.putString(slot, list.toString());
+        }
+        editor.apply();
+        WidgetBoard.draw(getContext(), 1);
         call.resolve();
     }
 
@@ -60,12 +76,22 @@ public final class HomeWidgets extends Plugin {
         AppWidgetManager manager = AppWidgetManager.getInstance(c);
         int kind = call.getInt("kind", -1);
         boolean requested = false;
-        if (kind >= 0 && kind < 3) {
+        if (kind >= 0 && kind < 6) {
             int color = call.getInt("color", -1);
             int shape = call.getInt("shape", -1);
             if (color < 0 || color > 2 || shape < 0 || shape > 1) {
                 call.reject("Invalid style");
                 return;
+            }
+            String shortcuts = call.getString("shortcuts");
+            if (shortcuts != null) {
+                int length = kind == 3 ? 4 : 5;
+                if ((kind != 0 && kind != 3) || shortcuts.length() != length || !shortcuts.matches("[0-7]+")
+                        || shortcuts.matches(".*([0-7]).*\\1.*")) {
+                    call.reject("Invalid shortcuts");
+                    return;
+                }
+                p.edit().putString("shortcuts" + kind, shortcuts).apply();
             }
             p.edit().putInt("color" + kind, color).putInt("shape" + kind, shape).apply();
             WidgetBoard.draw(c, kind);
@@ -80,7 +106,7 @@ public final class HomeWidgets extends Plugin {
         Boolean dark = call.getBoolean("dark");
         if (dark != null && dark != p.getBoolean("dark", false)) {
             p.edit().putBoolean("dark", dark).apply();
-            for (int i = 0; i < 3; i++) WidgetBoard.draw(c, i);
+            for (int i = 0; i < 6; i++) WidgetBoard.draw(c, i);
         }
         Boolean enabled = call.getBoolean("enabled");
         if (enabled != null) {
@@ -89,14 +115,24 @@ public final class HomeWidgets extends Plugin {
         }
         JSObject result = new JSObject();
         JSArray styles = new JSArray();
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 6; i++) {
             JSObject item = new JSObject();
             item.put("color", p.getInt("color" + i, 0));
             item.put("shape", p.getInt("shape" + i, 0));
+            if (i == 0 || i == 3) item.put("shortcuts", p.getString("shortcuts" + i, i == 0 ? "01234" : "0123"));
             styles.put(item);
         }
         WidgetBoard.Next next = new WidgetBoard.Next(p);
         result.put("styles", styles);
+        result.put("city", p.getString("city",""));
+        result.put("date", next.date);
+        result.put("zone", next.zone.getID());
+        result.put("clocks", new org.json.JSONArray(java.util.Arrays.asList(next.clocks)));
+        result.put("reading", p.getString("reading",""));
+        result.put("counter", p.getInt("counter", 0));
+        result.put("station", WidgetRadio.name(p));
+        WidgetActions.Reading reading = new WidgetActions.Reading(p);
+        result.put("dhikr", reading.text.substring(reading.offset, reading.end));
         result.put("requested", requested);
         result.put("enabled", p.getBoolean("enabled", true));
         result.put("available", WidgetBoard.allowed(c));

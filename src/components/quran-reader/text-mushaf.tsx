@@ -572,6 +572,7 @@ export default function TextMushaf({
 
   useEffect(() => {
     saveLastPage(page)
+    window.dispatchEvent(new Event("widget-reading-page"))
   }, [page])
 
   function flashVerse(verseKey: string) {

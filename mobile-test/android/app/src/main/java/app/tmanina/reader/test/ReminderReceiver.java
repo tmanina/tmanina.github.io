@@ -170,6 +170,9 @@ public final class ReminderReceiver extends BroadcastReceiver {
             boolean beforeUnlock = locked(c);
             String action = intent.getAction();
             if (!beforeUnlock && !ACTION.equals(action)) WidgetBoard.refresh(c);
+            if (!beforeUnlock && (Intent.ACTION_MY_PACKAGE_REPLACED.equals(action) || Intent.ACTION_BOOT_COMPLETED.equals(action))) {
+                for (int kind : new int[]{2, 4, 5}) WidgetBoard.draw(c, kind);
+            }
             if (ACTION.equals(action)) {
                 boolean prayerDue = false;
                 for (int id = beforeUnlock ? SALAWAT : PRAYER; id <= SALAWAT; id++) {

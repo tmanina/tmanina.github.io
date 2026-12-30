@@ -1,5 +1,6 @@
 "use client"
 
+import { useTextMushaf } from "@/components/quran-reader/use-text-mushaf"
 import { connectWidgets, homeWidgets } from "@/lib/home-widgets"
 import { useTheme } from "@/components/theme-provider"
 import { returnToList, useAndroidBack } from "./use-back-step"
@@ -179,8 +180,15 @@ export function HomeClient() {
   React.useEffect(() => {
     void homeWidgets()?.configure({ dark: theme === "dark" }).catch(() => {})
   }, [theme])
+  const widgetReader = useTextMushaf()
   const widgetNavigate = React.useRef(setActiveTab)
-  widgetNavigate.current = setActiveTab
+  widgetNavigate.current = (tab, id) => {
+    if (tab === "widget-reader") {
+      setWidgetsOpen(false)
+      setMoreOpen(false)
+      widgetReader.openReader({ khatmaMode: id === "resume" })
+    } else setActiveTab(tab, id)
+  }
   React.useEffect(() => connectWidgets((tab, id) => widgetNavigate.current(tab, id)), [])
 
   const randomAyahs = React.useMemo(() => [
@@ -275,7 +283,8 @@ export function HomeClient() {
     <div className="min-h-screen flex flex-col">
       <InterfaceUpdates>{activeTab !== "calendar" && <Header activeTab={currentTab} sectionId={sectionId} navigate={setActiveTab} />}</InterfaceUpdates>
       {settingsOpen && <AppSettings close={() => setSettingsOpen(false)} />}
-      <OpeningReminder home={currentTab==="home" && !target && !widgetsOpen} blocked={install.visible}/>
+      {widgetReader.reader}
+      <OpeningReminder home={!widgetReader.reader && currentTab==="home" && !target && !widgetsOpen} blocked={install.visible}/>
       <UpdateNotification />
       <PrayerTakbirWatcher />
 

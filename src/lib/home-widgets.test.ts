@@ -29,15 +29,21 @@ it("supplies a complete independent prayer calendar even with adhan disabled", a
 })
 
 it("routes all widget taps and cleans up progress listeners", async () => {
+  const devotions = vi.fn().mockResolvedValue(undefined)
   const progress = vi.fn().mockResolvedValue(undefined)
   const remove = vi.fn()
   const addListener = vi.fn().mockResolvedValue({ remove })
   document.documentElement.dataset.pushEnv = "testing"
-  vi.stubGlobal("Capacitor", { getPlatform: () => "android", Plugins: { HomeWidgets: { progress, addListener } } })
+  vi.stubGlobal("Capacitor", { getPlatform: () => "android", Plugins: { HomeWidgets: { progress, addListener, devotions } } })
   const navigate = vi.fn()
   const stop = connectWidgets(navigate)
-  for (const target of [0, 1, 2, 3, 4]) addListener.mock.calls[0][1]({ target })
-  expect(navigate.mock.calls).toEqual([["prayer-times"], ["adhkar-list","morning"], ["adhkar-list","evening"], ["khatma"]])
+  for (const target of Array.from({length: 13}, (_, i) => i)) addListener.mock.calls[0][1]({ target })
+  expect(navigate.mock.calls).toEqual([["prayer-times"], ["adhkar-list","morning"], ["adhkar-list","evening"], ["khatma"],
+    ["adhkar-list"], ["widget-reader"], ["media"], ["media","radio"], ["tasbih"], ["calendar"], ["qibla"], ["widget-reader","resume"]])
+  await vi.waitFor(() => expect(devotions).toHaveBeenCalledOnce())
+  const { morning, evening } = devotions.mock.calls[0][0]
+  expect(morning.length).toBeGreaterThan(5)
+  expect(evening).not.toEqual(morning)
   await vi.waitFor(() => expect(progress).toHaveBeenCalledOnce())
   window.dispatchEvent(new Event(KHATMA_EVENT))
   stop?.()

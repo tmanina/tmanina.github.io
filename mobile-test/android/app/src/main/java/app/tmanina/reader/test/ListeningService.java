@@ -36,6 +36,11 @@ public final class ListeningService extends MediaSessionService {
         player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), true);
         player.setHandleAudioBecomingNoisy(true);
+        player.addListener(new Player.Listener() {
+            @Override public void onEvents(Player source, Player.Events events) {
+                WidgetRadio.sync(ListeningService.this, source);
+            }
+        });
         player.setWakeMode(C.WAKE_MODE_LOCAL);
         PendingIntent open = PendingIntent.getActivity(this, 926,
                 new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -61,6 +66,7 @@ public final class ListeningService extends MediaSessionService {
 
     @Override public void onDestroy() {
         running = null;
+        WidgetRadio.sync(this, null);
         timer.removeCallbacksAndMessages(null);
         if (session != null) {
             session.getPlayer().release();

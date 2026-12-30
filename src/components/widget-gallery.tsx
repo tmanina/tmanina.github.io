@@ -1,20 +1,32 @@
 "use client"
 
 import * as React from "react"
-import { ArrowRight, Bell, BookOpen, Clock, Moon, Plus, Sun } from "lucide-react"
+import { ArrowRight, Bell, BookOpen, Clock, MoonStar, Plus, Library, Radio, CircleDot, CalendarDays, Compass, LayoutGrid, Settings2, Timer, MapPin } from "lucide-react"
+import s from "./widget-gallery.module.css"
 import { useTheme } from "@/components/theme-provider"
 import { FloatingToast } from "@/components/floating-toast"
 import { reminderPermission } from "@/lib/android-test"
 import { homeWidgets, type WidgetState } from "@/lib/home-widgets"
 
 const themes = ["مثل التطبيق", "فاتح", "داكن"]
-const types = ["الصلاة", "الأذكار", "الختمة"]
+const types = ["الويدجت الشامل", "أذكار الصباح والمساء", "ختمتي", "التنقّل السريع", "المسبحة", "الإذاعة"]
+const shortcuts = ["الأذكار", "المصحف", "المكتبة", "الإذاعة", "التسبيح", "التقويم", "القبلة", "المواقيت"]
+const icons = [MoonStar, BookOpen, Library, Radio, CircleDot, CalendarDays, Compass, Clock]
+const prayers = ["الفجر","الظهر","العصر","المغرب","العشاء"]
+const tips = [
+  "اضغط على التاريخ للتقويم، وعلى الصلاة للمواقيت. كبّر البطاقة القديمة لإظهار الصفّين.",
+  "اضغط على اسم الفترة لفتح الأذكار أو بدّل الفترة. تابع الذكر الطويل على أجزاء ثم اضغط للعدّ.",
+  "استأنف من آخر صفحة فتحتها في المصحف أو افتح خطة الختمة.",
+  "اختر أربعة اختصارات، ويبقى العدّاد في الطرف.",
+  "اضغط للعدّ أو تراجع خطوة. للتصفير اضغط مرتين خلال أربع ثوانٍ.",
+  "تحكّم بمحطات القاهرة والمنشاوي والرقية. البث يحتاج اتصالًا بالإنترنت.",
+]
 const manual = "اضغط مطولًا على مساحة فارغة في الشاشة الرئيسية، ثم اختر الأدوات وابحث عن طمأنينة."
 
 export function WidgetGallery({ back }: { back: () => void }) {
   const [data, setData] = React.useState<WidgetState>()
-  const [kind, select] = React.useState(0)
-  const [hint, setHint] = React.useState("")
+  const [kind, select] = React.useState(-1)
+  const [hint, setHint] = React.useState<number | null>(null)
   const [message, setMessage] = React.useState("")
   const [busy, setBusy] = React.useState(false)
   const [failed, setFailed] = React.useState(false)
@@ -31,7 +43,7 @@ export function WidgetGallery({ back }: { back: () => void }) {
 
   const [now, setNow] = React.useState(Date.now)
   React.useEffect(() => {
-    if (kind !== 0 || !data?.at) return
+    if (!data?.at) return
     const timer = window.setInterval(() => {
       const current = Date.now()
       setNow(current)
@@ -41,14 +53,10 @@ export function WidgetGallery({ back }: { back: () => void }) {
       }
     }, 1000)
     return () => window.clearInterval(timer)
-  }, [data?.at, kind, plugin])
+  }, [data?.at, plugin])
 
   if (!plugin || failed) return <button onClick={back}>تعذّر فتح الويدجت · رجوع</button>
   if (!data) return <p role="status">جارٍ تحميل الأدوات…</p>
-  const style = data.styles[kind]
-  const dark = style.color === 0 ? theme === "dark" : style.color === 2
-  const accent = dark ? "#e3c990" : "#345f89"
-  const background = dark ? "linear-gradient(to right,#161616,#292929)" : "linear-gradient(to right,#fff,#dcecfb)"
   const seconds = Math.max(0, Math.ceil((data.at - now) / 1000))
   const enabled = data.enabled && data.available
   const change = async (options: Parameters<typeof plugin.configure>[0]) => {
@@ -61,84 +69,82 @@ export function WidgetGallery({ back }: { back: () => void }) {
       const updated = await plugin.configure(options)
       setData(updated)
       if (options.enabled && !updated.available) setMessage("فعّل قناة الصلاة القادمة في إعدادات إشعارات طمأنينة")
-      if (options.pin) setHint(updated.requested ? "أكّد الإضافة من نافذة الهاتف." : manual)
+      if (options.pin) setHint(updated.requested ? null : options.kind ?? null)
     } catch {
       setMessage(options.pin ? manual : "تعذّر حفظ الاختيار، حاول مرة أخرى")
     } finally {
       setBusy(false)
     }
   }
-  const segment = "flex min-h-11 flex-1 items-center justify-center gap-1 rounded-xl px-1 text-sm font-bold aria-pressed:bg-[hsl(var(--card))] aria-pressed:text-[hsl(var(--foreground))] aria-pressed:shadow-sm"
-  return <section className="mx-auto max-w-lg space-y-4 pb-28" dir="rtl">
-    <div className="flex items-center gap-3">
-      <button className="rounded-2xl border bg-card p-3" aria-label="رجوع" onClick={back}><ArrowRight size={19}/></button>
-      <h1 className="text-2xl font-bold">الويدجت</h1>
+  const timer = data.at ? [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(v=>String(v).padStart(2,"0")).join(":") : "—"
+  const clock = new Date(now).toLocaleTimeString("ar-EG-u-nu-latn",{timeZone:data.zone, hour:"numeric",minute:"2-digit"})
+  return <section className={s.gallery}>
+    <header className={s.line}>
+      <div className={s.logo}><LayoutGrid size={23}/></div>
+      <div className="flex-1"><h1>الويدجت</h1><p>خصّص شاشتك الرئيسية</p></div>
+      <button aria-label="رجوع" onClick={back}><ArrowRight size={20}/></button>
+    </header>
+    <div className={s.alert}>
+      <Bell size={19}/>
+      <span><strong>الصلاة في شريط الإشعارات</strong><br/><small>عدّ تنازلي صامت للصلاة القادمة</small></span>
+      <button className={s.switch} role="switch" aria-label="إشعار الصلاة القادمة" aria-checked={enabled}
+        disabled={busy} onClick={()=>change({enabled:!enabled})}/>
     </div>
-    <div className="flex items-center gap-3 rounded-3xl border bg-card p-4 shadow-sm">
-      <Bell className="shrink-0 text-[hsl(var(--primary))]" size={21}/>
-      <div className="flex-1">
-        <h2 className="font-bold">الصلاة في شريط الإشعارات</h2>
-        <p className="mt-1 text-sm text-[hsl(var(--muted-foreground))]">عدّ تنازلي صامت للصلاة القادمة</p>
-      </div>
-      <button role="switch" aria-label="إشعار الصلاة القادمة" aria-checked={enabled} disabled={busy}
-        className={`w-12 shrink-0 rounded-full p-1 ${enabled ? "bg-[hsl(var(--primary))]" : "bg-slate-500"}`}
-        onClick={() => change({ enabled: !enabled })}>
-        <span className={`block size-5 rounded-full bg-background shadow ${enabled ? "ms-auto" : ""}`}/>
-      </button>
-    </div>
-    <div className="space-y-4 rounded-3xl border bg-card p-4 shadow-sm">
-      <h2 className="text-lg font-bold">أدوات الشاشة الرئيسية</h2>
-      <div className="flex rounded-2xl bg-[hsl(var(--muted))] p-1 text-[hsl(var(--muted-foreground))]">
-        {types.map((name, i) => <button key={name} className={segment} aria-pressed={kind === i}
-          onClick={() => { select(i); setHint("") }}>{name}</button>)}
-      </div>
-      <div className="flex min-h-32 flex-col justify-center gap-3 border border-[#869cb355] p-5 shadow-md"
-        style={{ background, color: dark ? "#f7f6f3" : "#233549", borderRadius: style.shape ? 10 : 26 }}>
-        {kind === 0 && <>
-          <div className="flex items-center justify-between font-bold" style={{color: accent}}>
-            الصلاة القادمة
-            <span dir="ltr" className="flex items-center gap-1 rounded-2xl bg-[#869cb323] px-2 py-1 font-mono">
-              <Clock size={15}/>
-              {data.at ? [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(n => String(n).padStart(2, "0")).join(":") : "—"}
-            </span>
-          </div>
-          <div className="text-xl font-bold">{data.prayer ? data.prayer + "  ·  " + data.time : "افتح المواقيت للتحديث"}</div>
-        </>}
-        {kind === 1 && <>
-          <strong style={{color: accent}}>ورد الأذكار</strong>
-          <div className="flex gap-2 font-bold">{["الصباح", "المساء"].map((label, i) =>
-            <span key={label} className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#869cb323] py-3">
-              {i ? <Moon size={17}/> : <Sun size={17}/>} {label}
-            </span>)}</div>
-        </>}
-        {kind === 2 && <>
-          <strong className="flex items-center gap-2" style={{color: accent}}><BookOpen size={18}/> ختمتي · {Math.floor(data.pages * 100 / 604)}٪</strong>
-          <span className="text-xl font-bold">{data.pages === 604 ? "أتممت الختمة" : data.pages + " من 604 صفحة"}</span>
-          <div className="h-1.5 rounded-full bg-[#869cb342]"><div className="h-full rounded-full" style={{ background: accent, width: data.pages * 100 / 604 + "%" }}/></div>
-        </>}
-      </div>
-      <div>
-        <h3 className="mb-2 font-bold">المظهر</h3>
-        <div className="flex rounded-2xl bg-[hsl(var(--muted))] p-1 text-[hsl(var(--muted-foreground))]">
-          {themes.map((name, i) => <button key={name} disabled={busy} className={segment}
-            aria-pressed={style.color === i} onClick={() => change({ kind, ...style, color: i })}>{name}</button>)}
+    {[0,3,4,5,2,1].map(k=>{
+      const style = data.styles[k]
+      if (!style) return null
+      const dark = style.color === 0 ? theme === "dark" : style.color === 2
+      const keys = style.shortcuts || ""
+      const controls = k===1 ? ["السابق","تابع الذكر","التالي"] : k===2 ? ["متابعة القراءة","خطة الختمة"] :
+        k===4 ? ["تراجع","تسبيح +","تصفير"] : ["السابقة","تشغيل","التالية"]
+      return <div key={k}>
+        <div className={s.title}><h2>{types[k]}</h2><small dir="ltr">4 × {k===0?3:k===3?1:2}</small></div>
+        <div className={s.card} data-dark={dark} data-square={!!style.shape} data-strip={k===3}>
+          {k===0 && <>
+            <div className={s.date}><span><CalendarDays size={15}/><b>{data.date}</b></span><b>{clock}</b></div>
+            <div className={s.date}><span><MapPin size={14}/>{data.city}</span></div>
+            <div className={s.clock}><span>الصلاة القادمة<b>{data.prayer || "المواقيت"}</b></span><span>الوقت المتبقي<b dir="ltr">{timer}</b></span></div>
+            <div className={s.row}>{prayers.map((label,i)=><span key={label} className={label===data.prayer?s.selected:""}>{label}<b>{data.clocks?.[i] || "—"}</b></span>)}</div>
+            <hr/>
+          </>}
+          {k===0 || k===3 ? <div className={s.row}>
+            {keys.split("").map(key=>{
+              const Icon=icons[Number(key)]
+              return <span key={key}><Icon size={21}/>{shortcuts[Number(key)]}</span>
+            })}
+            {k===3 && <span className={s.selected}><Timer size={15}/>{data.prayer}<b className={s.short}>{timer}</b></span>}
+          </div> : <>
+            <div className={s.date}><b>{k===1?"أذكار الصباح":types[k]}</b>
+              <span>{k===1?"المساء ←":k===2?data.pages+" / 604":k===4?"الدورة "+(1+Math.floor(data.counter/33)):"بث مباشر"}</span>
+            </div>
+            <div className={s.content}>{k===1?data.dhikr:k===2?data.reading:k===4?"سبحان الله · "+data.counter:data.station}</div>
+            {(k===2||k===4) && <div className={s.bar}><div style={{width:100*(k===2?data.pages/604:(data.counter%33)/33)+"%"}}/></div>}
+            <div className={s.tabs}>{controls.map((label,i)=><span key={label} className={i===(k===2?0:1)?s.selected:""}>{label}</span>)}</div>
+          </>}
         </div>
+        <div className={s.settings}>
+          <button className={s.add} disabled={busy} aria-label={"إضافة "+types[k]} onClick={()=>change({kind:k,...style,pin:true})}><Plus size={18}/> إضافة للشاشة الرئيسية</button>
+          <button className={s.edit} aria-expanded={kind===k} aria-label={"تخصيص "+types[k]} onClick={()=>select(kind===k?-1:k)}><Settings2 size={17}/> تخصيص</button>
+        </div>
+        {hint===k && <p className={s.help} role="status">{manual}</p>}
+        {kind===k && <div className={s.panel}>
+          <strong>المظهر</strong>
+          <div className={s.choices}>{themes.map((name,i)=><button key={name} disabled={busy} aria-pressed={style.color===i} onClick={()=>change({kind:k,...style,color:i})}>{name}</button>)}</div>
+          <div className={s.choices}>{["حواف دائرية","حواف مربّعة"].map((name,i)=><button key={name} disabled={busy} aria-pressed={style.shape===i} onClick={()=>change({kind:k,...style,shape:i})}>{name}</button>)}</div>
+          {keys.split("").map((key,i)=><label key={i}>الاختصار {i+1}
+            <select disabled={busy} value={key} onChange={e=>{
+              const parts=keys.split("")
+              const other=parts.indexOf(e.target.value)
+              if(other>=0) parts[other]=key
+              parts[i]=e.target.value
+              void change({kind:k,...style,shortcuts:parts.join("")})
+            }}>{shortcuts.map((name,index)=><option key={name} value={index}>{name}</option>)}</select>
+          </label>)}
+          <p className={s.help}>{tips[k]} يُحفظ التخصيص لكل الأدوات من نفس النوع.</p>
+        </div>}
       </div>
-      <div>
-        <h3 className="mb-2 font-bold">شكل البطاقة</h3>
-      <div className="flex rounded-2xl bg-[hsl(var(--muted))] p-1 text-[hsl(var(--muted-foreground))]">
-        {["حواف دائرية", "حواف مربّعة"].map((label, i) => <button key={label} disabled={busy} className={segment}
-          aria-pressed={style.shape === i} onClick={() => change({ kind, ...style, shape: i })}>{label}</button>)}
-      </div>
-      </div>
-      <p className="text-sm text-[hsl(var(--muted-foreground))]">يتغيّر شكل كل أدوات {types[kind]} المضافة تلقائيًا.</p>
-      <button disabled={busy} onClick={() => change({ kind, ...style, pin: true })}
-        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[hsl(var(--primary))] px-2 font-bold text-[hsl(var(--primary-foreground))]">
-        <Plus size={19}/> إضافة للشاشة الرئيسية
-      </button>
-      {hint && <p role="status" className="text-sm">{hint}</p>}
-      <details className="text-sm text-[hsl(var(--muted-foreground))]"><summary>الإضافة يدويًا</summary><p className="pt-2">{manual}</p></details>
-    </div>
-    <FloatingToast message={message} isVisible={!!message} onClose={() => setMessage("")} />
+    })}
+    <details className={s.help}><summary>طريقة الإضافة يدويًا</summary>{manual}</details>
+    <FloatingToast message={message} isVisible={!!message} onClose={()=>setMessage("")}/>
   </section>
 }
