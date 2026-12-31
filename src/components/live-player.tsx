@@ -7,27 +7,30 @@ import {
   ExternalLink,
   Loader2,
   Radio,
-  RadioTower,
+  MapPin,
+  Play,
   RefreshCw,
   Settings2,
   WifiOff,
 } from "lucide-react"
+import { useLanguage } from "@/components/language-provider"
 import { useRadioContext } from "@/contexts/radio-context"
 
-// MP3Quran live-tv channels 3 and 4. The master playlists follow each new broadcast.
+// MP3Quran live-tv channels 3 and 4.
 const LIVE_STREAMS = [
-  { id: "quran", city: "مكة المكرمة", title: "المسجد الحرام", source: "قناة القرآن الكريم", channelId: 3 },
-  { id: "sunnah", city: "المدينة المنورة", title: "المسجد النبوي", source: "قناة السنة النبوية", channelId: 4 },
+  { id: "quran", english: "Quran TV", location: "Makkah", mosque: "Al-Masjid al-Haram", city: "مكة المكرمة", title: "المسجد الحرام", source: "قناة القرآن الكريم", channelId: 3 },
+  { id: "sunnah", english: "Sunnah TV", location: "Madinah", mosque: "The Prophet’s Mosque", city: "المدينة المنورة", title: "المسجد النبوي", source: "قناة السنة النبوية", channelId: 4 },
 ] as const
 
 const LIVE_AUDIO_ID = -1
 
 type Stream = typeof LIVE_STREAMS[number]
+type Playback = "loading" | "ready" | "playing" | "paused" | "failed"
 const QUALITIES = [
-  { value: "720", label: "720p • المصدر ١ (HD)" },
-  { value: "384", label: "384p • المصدر ٢" },
-  { value: "256", label: "256p • المصدر ٢ (توفير)" },
-  { value: "auto", label: "تلقائي • \u2066256–384p\u2069 (المصدر ٢)" },
+  { value: "720", label: "720p HD", en: "720p HD" },
+  { value: "auto", label: "تلقائي", en: "Auto" },
+  { value: "384", label: "384p", en: "384p" },
+  { value: "256", label: "256p", en: "256p" },
 ] as const
 type Quality = typeof QUALITIES[number]["value"]
 
@@ -48,14 +51,18 @@ function streamUrl(stream: Stream, quality: Quality) {
 function LiveFrame({
   stream,
   quality,
+  state,
+  setState,
   onSwitchSource,
 }: {
   stream: Stream
   quality: Quality
+  state: Playback
+  setState: React.Dispatch<React.SetStateAction<Playback>>
   onSwitchSource: () => void
 }) {
   const video = React.useRef<HTMLVideoElement>(null)
-  const [state, setState] = React.useState<"loading" | "ready" | "playing" | "failed">("loading")
+  const en = useLanguage().language === "en"
   const { activeRadioId, activeIsPlaying, setActiveRadio } = useRadioContext()
   const ownsAudio = React.useRef(false)
 
@@ -116,7 +123,7 @@ function LiveFrame({
       // Native HLS reports an indefinite duration for an ongoing broadcast.
       if (!hls && Number.isFinite(el.duration)) return fail()
       window.clearTimeout(timer)
-      setState((previous) => (previous === "playing" && !el.paused ? previous : "ready"))
+      setState(previous => previous === "paused" || (previous === "playing" && !el.paused) ? previous : "ready")
     }
     function playing() {
       ready()
@@ -125,8 +132,8 @@ function LiveFrame({
       syncAudio()
     }
     function paused() {
-      if (el.readyState >= 2) ready()
-      else if (el.readyState > 0) waiting()
+      window.clearTimeout(timer)
+      setState("paused")
       syncAudio()
     }
     el.addEventListener("error", fail)
@@ -169,7 +176,7 @@ function LiveFrame({
     }
     void connect().catch(fail)
     return stop
-  }, [stream, quality, setActiveRadio, syncAudio])
+  }, [stream, quality, setActiveRadio, syncAudio, setState])
 
   return (
     <div className="relative aspect-video w-full bg-slate-950 text-white">
@@ -179,27 +186,32 @@ function LiveFrame({
         muted
         autoPlay
         playsInline
-        aria-label={stream.title}
+        aria-label={en ? stream.mosque : stream.title}
         className={quality === "720" ? "size-full object-contain" : "size-full object-fill"}
         onVolumeChange={syncAudio}
       />
-      {state === "playing" && (
-        <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1 text-xs font-extrabold backdrop-blur-sm">
-          <span className="size-2 animate-pulse rounded-full bg-red-500" />
-          مباشر
-        </span>
+      {state !== "failed" && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 bg-gradient-to-b from-black/85 to-transparent px-3 pb-6 pt-3 sm:p-5 sm:pb-12">
+          <div className="text-start text-xs leading-relaxed text-white/90 sm:text-sm">
+            <strong className="block text-sm text-white sm:text-lg">{en ? stream.english : stream.source}</strong>
+            {en ? stream.mosque : stream.title}
+          </div>
+          {state === "playing" && <span className="inline-flex items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-1 text-xs font-bold">
+            <span className="size-2 rounded-full bg-rose-500" />{en ? "LIVE" : "مباشر"}
+          </span>}
+        </div>
       )}
       {state === "loading" && (
-        <div role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 bg-slate-950/80 text-sm font-semibold">
-          <Loader2 className="size-5 animate-spin" aria-hidden="true" /> جارٍ الاتصال بالقناة…
+        <div role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 bg-slate-950/45 text-sm font-semibold">
+          <Loader2 className="size-5 animate-spin" aria-hidden="true" /> {en ? "Connecting…" : "جارٍ الاتصال بالقناة…"}
         </div>
       )}
       {state === "failed" && (
         <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-950/95 px-4 text-center">
           <WifiOff className="size-7 text-slate-300" aria-hidden="true" />
           <div className="space-y-1">
-            <strong className="block text-base">تعذّر تشغيل البث</strong>
-            <p className="m-0 text-xs text-slate-300 sm:text-sm">جرّب التبديل إلى المصدر البديل أو فتح المصدر الرسمي.</p>
+            <strong className="block text-base">{en ? "Stream unavailable" : "تعذّر تشغيل البث"}</strong>
+            <p className="m-0 text-xs text-slate-300 sm:text-sm">{en ? "Switch servers or open the source below." : "جرّب خادمًا آخر أو افتح المصدر أدناه."}</p>
           </div>
           <button
             type="button"
@@ -207,7 +219,7 @@ function LiveFrame({
             className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-extrabold text-slate-900 shadow-md transition hover:bg-slate-100 active:scale-95 sm:text-sm"
           >
             <ArrowLeftRight className="size-4" aria-hidden="true" />
-            <span>{isPrimarySource(quality) ? "التبديل إلى المصدر البديل" : "التبديل إلى المصدر الأول (720p)"}</span>
+            <span>{isPrimarySource(quality) ? (en ? "Try backup" : "جرّب الخادم الاحتياطي") : (en ? "Try primary" : "جرّب الخادم الأساسي")}</span>
           </button>
         </div>
       )}
@@ -216,6 +228,9 @@ function LiveFrame({
 }
 
 export function LivePlayer({ onBack }: { onBack?: () => void }) {
+  const { language, dir } = useLanguage()
+  const en = language === "en"
+  const [state, setState] = React.useState<Playback>("loading")
   const [activeId, setActiveId] = React.useState<string>(LIVE_STREAMS[0].id)
   const [quality, setQuality] = React.useState<Quality>("720")
   const [lastBackupQuality, setLastBackupQuality] = React.useState<Exclude<Quality, "720">>("auto")
@@ -225,161 +240,106 @@ export function LivePlayer({ onBack }: { onBack?: () => void }) {
 
   const selectStream = (id: string) => {
     if (id === active.id) return
+    setState("loading")
     setActiveId(id)
     setRevision(0)
   }
 
   const handleQualityChange = (next: Quality) => {
+    if (next === quality) return
+    setState("loading")
     if (next !== "720") setLastBackupQuality(next)
     setQuality(next)
   }
 
   const handleSwitchSource = () => {
-    setQuality(primaryActive ? lastBackupQuality : "720")
+    handleQualityChange(primaryActive ? lastBackupQuality : "720")
   }
 
+  const status = {
+    loading: en ? "Connecting" : "جارٍ الاتصال",
+    ready: en ? "Ready" : "جاهز للتشغيل",
+    playing: en ? "Now playing" : "يُعرض الآن",
+    paused: en ? "Paused" : "متوقف مؤقتًا",
+    failed: en ? "Disconnected" : "تعذّر الاتصال",
+  }[state]
+  const server = primaryActive ? (en ? "Primary server" : "الخادم الأساسي") : (en ? "Backup server" : "الخادم الاحتياطي")
+  const action = "flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[var(--tint)] px-2 text-sm font-bold hover:brightness-95"
+
   return (
-    <section
-      dir="rtl"
-      aria-labelledby="live-player-heading"
-      className="mx-auto w-full max-w-4xl space-y-4 py-2 pb-24 text-[hsl(var(--foreground))] sm:px-4 sm:py-5 lg:pb-8"
-    >
-      {onBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3.5 text-sm font-bold text-[hsl(var(--muted-foreground))] shadow-sm transition hover:border-[hsl(var(--primary))] hover:text-[hsl(var(--foreground))]"
-        >
-          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>العودة إلى المكتبة</span>
-        </button>
-      )}
-
-      {/* Premium Header & City Switcher */}
-      <div className="relative overflow-hidden rounded-3xl border border-[hsl(var(--primary)/0.22)] bg-gradient-to-l from-[var(--action)] via-[var(--action)] to-[var(--ink)] p-4 text-white shadow-lg dark:border-[hsl(var(--primary)/0.28)] dark:from-[#2b2313] dark:via-[#1f1a0f] dark:to-[#14110a] dark:text-[#f8ebd0] sm:p-5">
-        <div className="relative flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-white/25 bg-white/15 backdrop-blur-sm">
-              <RadioTower className="size-6" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h1 id="live-player-heading" className="m-0 text-xl font-extrabold sm:text-2xl">
-                بث الحرمين المباشر
-              </h1>
-              <p className="m-0 mt-0.5 text-xs font-semibold opacity-85 sm:text-sm">
-                {active.title} • {active.source}
-              </p>
-            </div>
-          </div>
-
-          <div
-            role="group"
-            aria-label="اختيار المدينة"
-            className="grid w-full grid-cols-2 gap-1.5 rounded-2xl border border-white/20 bg-black/15 p-1 backdrop-blur-sm sm:w-auto sm:min-w-[270px]"
-          >
-            {LIVE_STREAMS.map((stream) => {
-              const selected = stream.id === active.id
-              return (
-                <button
-                  key={stream.id}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => selectStream(stream.id)}
-                  className={`min-h-[42px] min-w-0 rounded-xl px-3 py-2 text-sm font-extrabold transition active:scale-95 ${
-                    selected
-                      ? "bg-white text-[var(--ink)] shadow-sm dark:bg-[#dcc18a] dark:text-[#1c1608]"
-                      : "text-white/90 hover:bg-white/10"
-                  }`}
-                >
-                  {stream.city}
-                </button>
-              )
-            })}
-          </div>
+    <section dir={dir} aria-labelledby="live-player-heading" className="mx-auto w-full max-w-3xl space-y-4 pb-24 text-foreground">
+      {onBack && <button className={action} onClick={onBack}>
+        <ArrowRight size={18} className="ltr:rotate-180" />{en ? "Back to library" : "العودة إلى المكتبة"}
+      </button>}
+      <div className="overflow-hidden rounded-3xl border bg-card shadow-sm">
+        <LiveFrame key={active.id + quality + revision} stream={active} quality={quality}
+          state={state} setState={setState} onSwitchSource={handleSwitchSource} />
+        <div className="flex flex-wrap items-center gap-1.5 p-2 sm:gap-3 sm:p-3">
+          <button type="button" className={action + " flex-1 leading-tight"} aria-label={en ? "Switch stream" : "تغيير البث"}
+            title={en ? "Switch stream" : "تغيير البث"} aria-describedby="current-server" onClick={handleSwitchSource}>
+            <ArrowLeftRight size={16} aria-hidden />
+            <span id="current-server">{server}</span>
+          </button>
+          <label className={action + " relative"}>
+            <Settings2 size={16} aria-hidden />
+            <span className="sr-only">{en ? "Stream quality" : "جودة البث"}</span>
+            <select id="live-quality" dir="ltr" aria-label={en ? "Stream quality" : "جودة البث"}
+              value={quality} onChange={e => handleQualityChange(e.target.value as Quality)}
+              className="min-h-11 cursor-pointer bg-transparent text-xs font-bold">
+              {QUALITIES.map(item => <option className="bg-card" key={item.value} value={item.value}>{en ? item.en : item.label}</option>)}
+            </select>
+          </label>
+          <button type="button" className={action + " size-11"} title={en ? "Reload" : "تحديث البث"}
+            onClick={() => { setState("loading"); setRevision(r => r + 1) }}>
+            <RefreshCw size={17} aria-hidden /><span className="sr-only">{en ? "Reload" : "تحديث البث"}</span>
+          </button>
         </div>
       </div>
 
-      {/* Video Player & Controls Card */}
-      <div className="overflow-hidden rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-md">
-        <div className="w-full bg-black">
-          <LiveFrame
-            key={`${active.id}-${quality}-${revision}`}
-            stream={active}
-            quality={quality}
-            onSwitchSource={handleSwitchSource}
-          />
-        </div>
-
-        {/* Stream Source Switcher + Quality Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[hsl(var(--border))] bg-[var(--tint)]/45 px-4 py-3 dark:bg-[hsl(var(--primary)/0.08)]">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[hsl(var(--primary)/0.3)] bg-[hsl(var(--card))] px-3 py-1 text-xs font-extrabold text-[hsl(var(--primary))]">
-              <Radio className="size-3.5" aria-hidden="true" />
-              <span>{primaryActive ? "المصدر ١ (720p HD)" : "المصدر ٢ (بديل موفّر)"}</span>
-            </span>
-
-            <button
-              type="button"
-              onClick={handleSwitchSource}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[var(--action)] px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm transition hover:opacity-95 active:scale-95 dark:bg-[hsl(var(--primary))] dark:text-[#1c1608]"
-            >
-              <ArrowLeftRight className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>تغيير البث</span>
+      <div className="flex flex-wrap items-center justify-between gap-1 px-1">
+        <h2 id="live-player-heading" className="flex items-center gap-2 text-lg font-bold">
+          <Radio size={20} className="text-primary" />{en ? "Two Holy Mosques" : "بث الحرمين الشريفين"}
+        </h2>
+        <a className="flex min-h-11 items-center gap-1 text-sm text-primary" href={`https://www.mp3quran.net/ar/live/${active.channelId}`}
+          target="_blank" rel="noopener noreferrer">{en ? "Open source" : "فتح المصدر"}<ExternalLink size={15} /></a>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {LIVE_STREAMS.map(stream => {
+          const selected = active.id === stream.id
+          const live = selected && state === "playing"
+          const city = en ? stream.location : stream.city
+          const mosque = en ? stream.mosque : stream.title
+          return (
+            <button key={stream.id} type="button" aria-label={city} aria-describedby={stream.id + "-info"}
+              aria-pressed={selected} onClick={() => selectStream(stream.id)}
+              className={`flex w-full items-start gap-3 rounded-3xl border p-4 text-start shadow-sm transition-colors ${selected
+                ? "border-[#c6a469] bg-gradient-to-bl from-[#fff6e3] to-card dark:from-[#382c1d]"
+                : "border-border bg-card hover:bg-[var(--tint)]"}`}>
+              <span className={`grid size-10 shrink-0 place-items-center rounded-2xl ${selected ? "bg-[#ecd3a0]/50 text-[#865616] dark:text-[#ffdfa0]" : "bg-[var(--tint)] text-primary"}`}>
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden>
+                  {stream.id === "quran"
+                    ? <path d="m3 6 9-3 9 3v13l-9 3-9-3ZM3 6l9 3 9-3M3 10l9 3 9-3M12 9v13m5-8v6" />
+                    : <path d="M2 21h20M3 21V7l1-4 1 4v14m14 0V7l1-4 1 4v14M5 14h14M7 14c-2-5 4-6 5-9 1 3 7 4 5 9M12 5V2m-2 19v-3a2 2 0 1 1 4 0v3" />}
+                </svg>
+              </span>
+              <span className="min-w-0 flex-1" id={stream.id + "-info"}>
+                <strong className="block text-lg leading-relaxed">{en ? stream.english : stream.source}</strong>
+                <span className="my-1 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1"><MapPin size={13} />{city}</span>
+                  {selected && <span aria-live="polite" className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-bold ${live
+                    ? "bg-[#b62d43] text-white" : "bg-[var(--tint)] text-foreground"}`}>
+                    <span className={`size-1.5 rounded-full bg-current ${live ? "motion-safe:animate-pulse" : ""}`} />
+                    {status}
+                  </span>}
+                </span>
+                <span className="block text-sm leading-6 text-muted-foreground">
+                  {en ? "Live coverage from " + mosque : "نقل مباشر من " + mosque + " في " + city}
+                </span>
+              </span>
+              {!selected && <Play size={17} className="mt-1 shrink-0 text-primary" aria-hidden />}
             </button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <label htmlFor="live-quality" className="flex items-center gap-1.5 text-xs font-extrabold text-[hsl(var(--foreground))] sm:text-sm">
-              <Settings2 size={16} className="text-[hsl(var(--primary))]" aria-hidden="true" />
-              <span>جودة البث</span>
-            </label>
-            <select
-              id="live-quality"
-              value={quality}
-              onChange={(event) => handleQualityChange(event.target.value as Quality)}
-              className="h-10 max-w-full cursor-pointer rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-2.5 text-xs font-bold text-[hsl(var(--primary))] focus-visible:outline-[hsl(var(--primary))] sm:text-sm"
-            >
-              {QUALITIES.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Footer Meta & Actions */}
-        <div className="flex flex-col gap-3 border-t border-[hsl(var(--border))] p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-start gap-2.5">
-            <Radio className="mt-0.5 h-4 w-4 shrink-0 text-[hsl(var(--primary))]" aria-hidden="true" />
-            <div className="min-w-0">
-              <p className="m-0 text-base font-extrabold text-[hsl(var(--foreground))] sm:text-lg">{active.title}</p>
-              <p className="m-0 text-xs text-[hsl(var(--muted-foreground))] sm:text-sm">
-                {active.source} • في حال تقطّع البث اضغط «تغيير البث» للتبديل فوراً
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-            <button
-              type="button"
-              onClick={() => setRevision((r) => r + 1)}
-              className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3.5 py-2 text-xs font-bold text-[hsl(var(--foreground))] transition hover:border-[hsl(var(--primary))] hover:bg-[var(--tint)] active:scale-95 sm:flex-initial sm:text-sm"
-            >
-              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>تحديث البث</span>
-            </button>
-            <a
-              href={`https://www.mp3quran.net/ar/live/${active.channelId}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[var(--action)] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:opacity-95 active:scale-95 dark:bg-[hsl(var(--primary))] dark:text-[#1c1608] sm:flex-initial sm:text-sm"
-            >
-              <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>فتح المصدر</span>
-            </a>
-          </div>
-        </div>
+          )
+        })}
       </div>
     </section>
   )
