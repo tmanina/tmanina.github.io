@@ -55,7 +55,7 @@ public final class TakbirService extends Service {
         PendingIntent stop = PendingIntent.getService(this, ID, new Intent(this, TakbirService.class)
             .setAction("stop"), PendingIntent.FLAG_IMMUTABLE);
         Notification notification = new NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_reminder).setContentTitle(salawat ? "طمأنينة TEST · الصلاة على النبي" : "طمأنينة TEST · تشغيل التكبير")
+            .setSmallIcon(R.drawable.ic_reminder).setContentTitle(salawat ? "طمأنينة · الصلاة على النبي" : "طمأنينة · تشغيل التكبير")
             .setContentText("اضغط لإيقاف الصوت").setContentIntent(stop).setCategory(NotificationCompat.CATEGORY_ALARM)
             .setOngoing(true).addAction(R.drawable.ic_reminder, "إيقاف", stop).build();
         try {

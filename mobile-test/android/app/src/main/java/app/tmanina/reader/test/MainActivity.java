@@ -12,7 +12,6 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PrayerAlarms.class);
         registerPlugin(HomeWidgets.class);
         registerPlugin(PrayerLocation.class);
-        registerPlugin(LocalVoice.class);
         registerPlugin(Listening.class);
         registerPlugin(CalendarFiles.class);
         registerPlugin(DhikrFeedback.class);

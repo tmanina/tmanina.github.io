@@ -3,10 +3,8 @@
 import { parseCommand, type Recitation } from "./assistant-commands"
 import { selection, type Choice } from "./assistant-search"
 import { controlPlayer } from "./assistant-player"
-import { FloatingToast } from "./floating-toast"
-import { localVoice } from "./local-voice"
 import { useTheme } from "./theme-provider"
-import { Mic, Square, Headphones, Compass } from "lucide-react"
+import { Headphones, Compass } from "lucide-react"
 import { useLanguage } from "@/components/language-provider"
 import { afterClosingStep, useBackStep } from "@/components/use-back-step"
 import ed from "./library-edition.module.css"
@@ -95,12 +93,6 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
   const { language, dir, t } = useLanguage()
   const { setTheme } = useTheme()
   const en = language === "en"
-  const [transcript, setTranscript] = React.useState("")
-  const [listening, setListening] = React.useState(false)
-  const [voiceHint, setVoiceHint] = React.useState("")
-  const [phoneMode, setPhoneMode] = React.useState<"offer" | "active" | null>(null)
-  const voiceSession = React.useRef(0)
-  const voice = localVoice()
   const panel = React.useRef<HTMLDivElement>(null)
   const [isOpen, setIsOpen] = React.useState(false)
   useBackStep(isOpen, () => setIsOpen(false), 10)
@@ -268,11 +260,10 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
     ])
   }
 
-  function ask(question: string, topic?: (typeof topics)[number], spoken = false) {
+  function ask(question: string, topic?: (typeof topics)[number]) {
     const text = question.trim()
     if (!text || busy) return
     setInput("")
-    setVoiceHint("")
     const selected = !topic && choices.length ? selection(text, choices) : undefined
     setChoices([])
     if (selected === null) return reply(text, en ? "Okay. What should I look for?" : "تمام، تحب أدوّر على إيه؟")
@@ -281,7 +272,7 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
         ? { kind: "open" as const, ...selected.request }
         : { kind: "browse" as const, request: selected.request }
       : !topic && parseCommand(text)
-    if (!cmd && !topic && !spoken && online && available) return void sendQuestion(text)
+    if (!cmd && !topic && online && available) return void sendQuestion(text)
     if (cmd) {
       if (cmd.kind === "suggest") {
         setChoices(cmd.choices)
@@ -330,7 +321,6 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
             ? "Streaming recitations requires internet."
             : "التلاوات في المشغّل تحتاج إنترنت. تقدر تفتح السورة للقراءة بدون نت.",
         )
-      if (spoken) setTranscript(text)
       setIsOpen(false)
       afterClosingStep(() => {
         if (cmd.kind === "audio" || cmd.kind === "browse") recite(cmd.request)
@@ -355,52 +345,6 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
     setInput("")
   }
 
-  function cancelVoice() {
-    voiceSession.current++
-    setListening(false)
-    void voice?.cancel().catch(() => {})
-  }
-
-  React.useEffect(() => {
-    if (!isOpen) return
-    return () => {
-      voiceSession.current++
-      void localVoice()
-        ?.cancel()
-        .catch(() => {})
-      setListening(false)
-      setVoiceHint("")
-    }
-  }, [isOpen])
-
-  async function dictate(phone = false) {
-    if (!voice || online) return
-    if (listening) return cancelVoice()
-    const session = ++voiceSession.current
-    setVoiceHint("")
-    setPhoneMode(phone ? "active" : null)
-    setListening(true)
-    try {
-      const result = phone ? await voice.phoneDictation({ language }) : await voice.listen({ language })
-      if (session === voiceSession.current && result.text.trim()) ask(result.text, undefined, true)
-    } catch (error) {
-      if (session !== voiceSession.current) return
-      const reason = error instanceof Error ? error.message : ""
-      setPhoneMode(!phone && ["unsupported", "language", "retry", "timeout"].includes(reason) ? "offer" : null)
-      if (reason === "cancelled") return
-      const hints: Record<string, string> = {
-        noProvider: en ? "No speech app is available. Try your keyboard’s mic." : "خدمة إملاء الهاتف غير متاحة. جرّب ميكروفون لوحة المفاتيح.",
-        denied: en ? "Allow microphone access in the app’s Android settings." : "فعّل إذن الميكروفون من إعدادات التطبيق في الهاتف.",
-        language: en ? "Download English in your phone’s offline speech settings." : "نزّل العربية من إعدادات التعرّف على الكلام بلا إنترنت في هاتفك.",
-        unsupported: en ? "On-device speech is unavailable on this phone." : "خدمة التعرّف على الكلام بلا إنترنت غير متاحة حاليًا على هاتفك.",
-        busy: en ? "Microphone busy. Try again shortly." : "الميكروفون مشغول، حاول بعد لحظات.",
-      }
-      setVoiceHint(hints[reason] || (en ? "I didn’t catch that. Try again." : "ما سمعتش الأمر بوضوح، جرّب تاني."))
-    } finally {
-      if (session === voiceSession.current) setListening(false)
-    }
-  }
-
   const morning = new Date().getHours() < 12
   const shortcuts = [
     [
@@ -421,11 +365,6 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
 
   return (
     <>
-      {transcript &&
-        createPortal(
-          <FloatingToast message={transcript} isVisible variant="info" onClose={() => setTranscript("")} />,
-          document.body,
-        )}
       {/* نافذة الدردشة */}
       {isOpen &&
         createPortal(
@@ -501,19 +440,19 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
                   {choices.length > 0 && (
                     <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={en ? "Suggestions" : "اقتراحات"}>
                       {choices.map((item,i) => (
-                        <Button key={item.label} type="button" variant="outline" disabled={busy || listening}
+                        <Button key={item.label} type="button" variant="outline" disabled={busy}
                           className="h-auto min-h-11 whitespace-normal rounded-2xl border-primary/30 bg-primary/5 px-4 py-2 text-start"
                           onClick={() => ask(String(i+1))}>
                           {choices.length === 1 ? (en ? "Yes" : "أيوه") : `${i+1} · ${item.label}`}
                           <ChevronLeft className="ltr:rotate-180" size={16}/>
                         </Button>
                       ))}
-                      <Button variant="ghost" type="button" disabled={busy || listening} onClick={() => ask(en ? "No" : "لا")}>
+                      <Button variant="ghost" type="button" disabled={busy} onClick={() => ask(en ? "No" : "لا")}>
                         {en ? "No" : "لا"}
                       </Button>
                     </div>
                   )}
-                  {messages.length === 1 && !online && !listening && (
+                  {messages.length === 1 && !online && (
                     <div className={ui.examples}>
                       {(en
                         ? ["Show me Islam Sobhi", "Shaarawi lessons", "Open prayer times"]
@@ -532,99 +471,56 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
 
                 {/* أزرار سريعة */}
                 <div className="border-t border-border px-2.5 pb-1 pt-2 md:px-3">
-                  {listening ? (
-                    <div role="status" className={ui.listening}>
-                      <span aria-hidden="true">
-                        <i />
-                        <i />
-                        <i />
-                        <i />
-                        <i />
-                      </span>
-                      {phoneMode === "active"
-                        ? en ? "Waiting for phone dictation…" : "في انتظار إملاء الهاتف…"
-                        : en ? "Listening on this device…" : "بسمعك على الجهاز…"}
+                  {!online && (
+                    <div className={ui.quick}>
+                      {shortcuts.map(([Icon, label, command]) => (
+                        <Button
+                          key={label}
+                          variant="outline"
+                          disabled={busy}
+                          size="sm"
+                          onClick={() => ask(command)}
+                        >
+                          <Icon aria-hidden />
+                          <small>{label}</small>
+                        </Button>
+                      ))}
                     </div>
-                  ) : (
-                    <>
-                      {voiceHint && !online ? (
-                        <div role="status" className="rounded-2xl bg-muted px-3 py-2 text-sm text-foreground">
-                          <p>{voiceHint}</p>
-                          {phoneMode === "offer" && (
-                            <>
-                              <p className="my-1 text-xs leading-relaxed text-muted-foreground">
-                                {en
-                                  ? "Your phone’s provider may process your voice online. The command runs locally."
-                                  : "قد يرسل الهاتف صوتك لمزوّد الإملاء عبر الإنترنت. يُنفَّذ الأمر داخل طمأنينة."}
-                              </p>
-                              <Button type="button" className="w-full" disabled={busy} onClick={() => dictate(true)}>
-                                {en ? "Use phone dictation once" : "استخدام إملاء الهاتف لمرة واحدة"}
-                              </Button>
-                            </>
-                          )}
-                          <button
-                            type="button"
-                            className="py-2 font-semibold text-primary underline underline-offset-4"
-                            onClick={() => {
-                              setVoiceHint("")
-                              inputRef.current?.focus()
-                            }}
-                          >
-                            {en ? "Type or use your keyboard’s mic" : "اكتب الأمر أو استخدم ميكروفون لوحة المفاتيح"}
-                          </button>
-                        </div>
-                      ) : !online && (
-                        <div className={ui.quick}>
-                          {shortcuts.map(([Icon, label, command]) => (
-                            <Button
-                              key={label}
-                              variant="outline"
-                              disabled={busy}
-                              size="sm"
-                              onClick={() => ask(command)}
-                            >
-                              <Icon aria-hidden />
-                              <small>{label}</small>
-                            </Button>
-                          ))}
-                        </div>
-                      )}
-                      {document.documentElement.dataset.pushEnv === "testing" &&
-                        (available ? (
-                          <label className="flex gap-2 items-center py-2 text-xs">
-                            <input
-                              type="checkbox"
-                              checked={online}
-                              disabled={busy}
-                              onChange={(e) => setOnline(e.target.checked)}
-                            />
-                            {t("إرسال سؤالي إلى Dahl للإجابة الآلية")}
-                          </label>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={checkService}
-                            className="block mx-auto text-xs text-muted-foreground py-2"
-                            onClick={() => setCheckService(true)}
-                          >
-                            {checkService
-                              ? en
-                                ? "Using local commands"
-                                : "الأوامر المحلية مفعّلة"
-                              : en
-                                ? "Check online Q&A availability"
-                                : "تحقّق من توفر الإجابات عبر الإنترنت"}
-                          </button>
-                        ))}
-                    </>
                   )}
+                  {document.documentElement.dataset.pushEnv === "testing" &&
+                    (available ? (
+                      <label className="flex gap-2 items-center py-2 text-xs">
+                        <input
+                          type="checkbox"
+                          checked={online}
+                          disabled={busy}
+                          onChange={(e) => setOnline(e.target.checked)}
+                        />
+                        {t("إرسال سؤالي إلى Dahl للإجابة الآلية")}
+                      </label>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={checkService}
+                        className="block mx-auto text-xs text-muted-foreground py-2"
+                        onClick={() => setCheckService(true)}
+                      >
+                        {checkService
+                          ? en
+                            ? "Using local commands"
+                            : "الأوامر المحلية مفعّلة"
+                          : en
+                            ? "Check online Q&A availability"
+                            : "تحقّق من توفر الإجابات عبر الإنترنت"}
+                      </button>
+                    ))}
                 </div>
 
                 {/* إدخال الرسائل */}
                 <form
                   onSubmit={(event) => {
                     event.preventDefault()
-                    if (!listening) ask(input)
+                    ask(input)
                   }}
                   className="flex items-center gap-2 border-t border-border px-2.5 py-2 md:px-3"
                 >
@@ -633,37 +529,17 @@ export function FloatingChat({ assistantSlot, compact = false, navigate, recite,
                     type="text"
                     aria-label={t("اكتب سؤالك")}
                     className="flex h-11 min-w-0 w-full rounded-2xl border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                    disabled={listening}
+                    enterKeyHint="send"
                     placeholder={available && online ? t("اكتب سؤالك…") : en ? "Type a command…" : "اكتب أمرًا…"}
                     value={input}
-                    onChange={(e) => { setVoiceHint(""); setInput(e.target.value) }}
+                    onChange={(e) => setInput(e.target.value)}
                     maxLength={300}
                   />
-                  {voice && !online && (
-                    <button
-                      type="button"
-                      aria-pressed={listening}
-                      className={ui.mic}
-                      aria-label={
-                        listening
-                          ? en
-                            ? "Cancel listening"
-                            : "إلغاء الاستماع"
-                          : en
-                            ? "Voice command"
-                            : "أمر صوتي"
-                      }
-                      disabled={busy}
-                      onClick={() => dictate()}
-                    >
-                      {listening ? <Square size={18} fill="currentColor" /> : <Mic size={21} />}
-                    </button>
-                  )}
                   <Button
                     type="submit"
                     variant="default"
                     size="lg"
-                    disabled={busy || listening || !input.trim()}
+                    disabled={busy || !input.trim()}
                     className="h-11 min-w-11 rounded-2xl px-3"
                     aria-label={t("إرسال السؤال")}
                   >

@@ -271,38 +271,6 @@
     padding: 5px;
   }
 }
-.mic {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 16px;
-  display: grid;
-  place-items: center;
-  color: var(--gilt);
-  background: var(--parchment);
-  border: 1px solid hsl(var(--border));
-}
-.mic[aria-pressed=true] { background: #ffdfa1; color: #142e47; }
-.listening, .listening span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  color: var(--gilt);
-  min-height: 50px;
-}
-.listening span { gap: 4px; }
-.listening i {
-  background: currentColor;
-  width: 4px;
-  height: 24px;
-  border-radius: 5px;
-  animation: voiceWave .65s ease-in-out infinite alternate;
-}
-.listening i:nth-child(even) { animation-delay: -.4s; height: 15px; }
-.listening i:nth-child(3) { animation-delay: -.2s; height: 32px; }
-@keyframes voiceWave { from { transform: scaleY(.35) } to { transform: scaleY(1) } }
-@media (prefers-reduced-motion: reduce) { .listening i { animation: none; } }
 .examples {
   display: grid;
   gap: 8px;

@@ -247,14 +247,14 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
           {showApk && (
             <div className="mb-3">
             <a
-              href="/downloads/Tmanina-TEST-26.apk"
-              download="Tmanina-TEST-26.apk"
+              href="/downloads/Tmanina-TEST-27.apk"
+              download="Tmanina-TEST-27.apk"
               className="mb-2 flex min-h-14 items-center gap-2.5 rounded-xl border border-border bg-[var(--tint)] px-2 py-2 hover:text-[hsl(var(--primary))] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
             >
               <IconTile icon={Download} tone="teal" small />
               <span className="flex flex-col gap-0.5">
                 <span className="text-[15px] font-bold">{t("تحميل التطبيق")}</span>
-                <span className="text-xs text-muted-foreground">{t("أندرويد ·")} <bdi dir="ltr">APK 26</bdi></span>
+                <span className="text-xs text-muted-foreground">{t("أندرويد ·")} <bdi dir="ltr">APK 27</bdi></span>
               </span>
             </a>
             <p className="px-1 text-xs leading-5 text-muted-foreground">

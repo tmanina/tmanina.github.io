@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { ArrowDownToLine, ArrowUpToLine, ChevronDown, Info, LoaderCircle, Pause, Play, Repeat, X } from "lucide-react"
 import { useListening } from "@/components/use-listening"
 import { useRadioContext, VERSE_PLAYER_ID as owner } from "@/contexts/radio-context"
+import { isAndroidTest } from "@/lib/android-test"
 import { advance, playlist, readers, verseUrl, type Reader, type Scope } from "./verse-playback"
 import { surahNames, toArabicNumeral } from "./utils"
 import { hasWordTimings, verseAlignment } from "./word-timings"
@@ -176,6 +177,28 @@ export function VersePlayer({ pageKeys, selected, follow, reciting, wordCount, o
     } else void start()
   }
 
+  function changeScope(mode: Scope) {
+    if (mode === scope) return
+    const current = session.current
+    if (current) {
+      // Only replace the queue. The current audio, word timing and repeat pass stay live.
+      const key = current.keys[current.index]
+      const index = pageKeys.indexOf(key)
+      const remaining = index < 0 ? [key] : pageKeys.slice(index)
+      current.keys = playlist(remaining, mode === "selection" ? [key, ...selected] : [key], mode)
+      current.index = 0
+    }
+    setScope(mode)
+  }
+
+  // The user may choose page mode while the next page is still loading.
+  useEffect(() => {
+    const current = session.current
+    if (scope !== "page" || !current || current.keys.length !== 1) return
+    const index = pageKeys.indexOf(current.keys[0])
+    if (index >= 0) current.keys = pageKeys.slice(index)
+  }, [pageKeys, scope])
+
   function toggle() {
     if (running) {
       cancelPending()
@@ -261,7 +284,7 @@ export function VersePlayer({ pageKeys, selected, follow, reciting, wordCount, o
       <span>{phase === "gap" ? "ردّد الآن" : title}</span>
       {repeat !== 1 && <bdi>{pass} / {repeat === Infinity ? "∞" : repeat}</bdi>}
     </div>}
-    {running && !options && <p className={s.scopeHint}>المس الصفحة لإخفاء الأدوات أو إظهارها</p>}
+    {running && !options && !isAndroidTest() && <p className={s.scopeHint}>المس الصفحة لإخفاء الأدوات أو إظهارها</p>}
     {options && <div className={s.verseOptions}>
       <div><span>تكرار الآية</span>{[1,3,5,10,Infinity].map(n =>
         <button type="button" key={n} aria-pressed={repeat === n} aria-label={n === Infinity ? "تكرار مستمر" : undefined}
@@ -269,7 +292,7 @@ export function VersePlayer({ pageKeys, selected, follow, reciting, wordCount, o
       {repeat > 1 && <div><span>فاصل للحفظ</span>{[0,3,5,10].map(n =>
         <button type="button" key={n} aria-pressed={gap === n} onClick={() => { reset(); setGap(n) }}>{n ? n + " ث" : "بلا"}</button>)}</div>}
       <div className={s.verseScopes}>{(["selection","page","surah","continuous"] as const).map(mode =>
-        <button type="button" key={mode} aria-pressed={scope === mode} onClick={() => { reset(); setScope(mode) }}>
+        <button type="button" key={mode} aria-pressed={scope === mode} onClick={() => changeScope(mode)}>
           {mode === "page" ? "لنهاية الصفحة" : mode === "surah" ? "لنهاية السورة" : mode === "continuous" ? "تلاوة متصلة" : selected.length > 1 ? "المحدّد" : "الآية فقط"}
         </button>)}</div>
       {scope === "continuous" && <p className={s.scopeHint}>تقليب تلقائي ومتابعة من سورة لأخرى حتى آخر المصحف</p>}

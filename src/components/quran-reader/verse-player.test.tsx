@@ -114,3 +114,54 @@ it("loads a saved choice instead of replacing it with the new default", () => {
   mount()
   expect(screen.getByLabelText("قارئ الآيات")).toHaveValue("Yasser_Ad-Dussary_128kbps")
 })
+
+it.each(["لنهاية الصفحة", "لنهاية السورة", "تلاوة متصلة"])("keeps the current verse and position when switching to %s", async mode => {
+  const { audio, play, highlight } = mount()
+  click("تشغيل التلاوة")
+  fireEvent.playing(audio)
+  fireEvent.ended(audio)
+  fireEvent.playing(audio)
+  audio.currentTime = 7
+  click("التكرار واستمرار التلاوة")
+  click(mode)
+  click(mode)
+  expect(audio.currentTime).toBe(7)
+  expect(audio.src).toContain("002044.mp3")
+  expect(audio.pause).not.toHaveBeenCalled()
+  expect(play).toHaveBeenCalledTimes(2)
+  expect(highlight).toHaveBeenCalledTimes(2)
+  await act(async () => { fireEvent.ended(audio) })
+  if (mode === "لنهاية الصفحة") expect(audio.hasAttribute("src")).toBe(false)
+  else expect(audio.src).toContain("002045.mp3")
+})
+
+it("keeps the Android player alive when extending a single verse to the page", async () => {
+  const previous = document.documentElement.dataset.pushEnv
+  document.documentElement.dataset.pushEnv = "testing"
+  type State = import("@/lib/android-audio").ListeningState
+  let report!: (state: State) => void
+  const control = vi.fn(async (_options: Record<string, unknown>) => {})
+  const addListener = (_event: string, cb: typeof report) => {
+    report = cb
+    return { remove: vi.fn() }
+  }
+  vi.stubGlobal("Capacitor", {getPlatform: () => "android", Plugins: {Listening: {control, addListener}}})
+  try {
+    render(<RadioProvider><VersePlayer pageKeys={["2:43","2:44"]} selected={["2:43"]}
+      follow={vi.fn()} highlight={vi.fn()} notify={vi.fn()} close={vi.fn()} /></RadioProvider>)
+    click("تشغيل التلاوة")
+    const state = {owner:String(control.mock.calls[0][0].owner), playing:true, ended:false, position:5000, duration:9000, loading:false, error:false}
+    act(() => report(state))
+    click("التكرار واستمرار التلاوة")
+    click("لنهاية السورة")
+    click("لنهاية الصفحة")
+    expect(control).toHaveBeenCalledTimes(1)
+    await act(async () => report({...state, playing:false, ended:true, position:9000}))
+    expect(control).toHaveBeenCalledTimes(2)
+    expect(control).toHaveBeenLastCalledWith(expect.objectContaining({action:"play", url:expect.stringContaining("002044.mp3")}))
+  } finally {
+    vi.unstubAllGlobals()
+    if (previous === undefined) delete document.documentElement.dataset.pushEnv
+    else document.documentElement.dataset.pushEnv = previous
+  }
+})

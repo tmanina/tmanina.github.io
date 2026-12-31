@@ -81,7 +81,7 @@ public final class Listening extends Plugin implements Player.Listener {
                 extras.putBoolean("live", call.getBoolean("live", false));
                 MediaMetadata.Builder info = new MediaMetadata.Builder()
                         .setTitle(call.getString("title", "طمأنينة"))
-                        .setArtist(call.getString("artist", "طمأنينة TEST"))
+                        .setArtist(call.getString("artist", "طمأنينة"))
                         .setAlbumTitle("طمأنينة").setExtras(extras);
                 if (logo != null) info.setArtworkData(logo, MediaMetadata.PICTURE_TYPE_FRONT_COVER);
                 player.setMediaItem(new MediaItem.Builder().setMediaId(owner).setUri(uri).setMediaMetadata(info.build()).build());
