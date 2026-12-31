@@ -8,7 +8,7 @@ import * as React from "react"
 import {
   Bell, BookMarked, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronLeft,
   createLucideIcon, Clock, Compass, Download, ExternalLink, FileText, HandHeart, Headphones, Home, Info,
-  LibraryBig, Settings2, Menu, Moon, MoonStar, Radio, RadioTower, Search, Share2, Sun, Sunrise, type LucideIcon,
+  LibraryBig, Mail, Settings2, ShieldCheck, Menu, Moon, MoonStar, Radio, RadioTower, Search, Share2, Sun, Sunrise, type LucideIcon,
 } from "lucide-react"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useTextMushaf } from "@/components/quran-reader/use-text-mushaf"
@@ -176,6 +176,12 @@ interface MenuProps {
   navigate: Navigate
 }
 
+const testInfoLinks = [
+  { path: "sources", label: "المصادر والتراخيص", icon: FileText, tone: "blue" },
+  { path: "privacy", label: "سياسة الخصوصية", icon: ShieldCheck, tone: "teal" },
+  { path: "support", label: "التواصل والدعم", icon: Mail, tone: "gold" },
+] as const
+
 export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
   const { dir, t } = useLanguage()
   const [open, setOpen] = React.useState(false)
@@ -268,18 +274,19 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
           <div className="mt-1 border-t border-border pt-1">
             {menuRow(settings)}
             {menuRow({ tab: "about", label: "عن طمأنينة", icon: Info, tone: "sand" })}
-            {isTesting && (
+            {isTesting && testInfoLinks.map(({ path, label, icon, tone }) => (
               <a
-                href="https://tmanina-official.pages.dev/sources"
+                key={path}
+                href={`https://tmanina-official.pages.dev/${path}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 text-start text-[15px] font-bold hover:bg-[var(--tint)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:text-base"
               >
-                <IconTile icon={FileText} tone="blue" small />
-                {t("المصادر والتراخيص")}
+                <IconTile icon={icon} tone={tone} small />
+                {t(label)}
                 <ExternalLink aria-hidden="true" size={15} className="ms-auto shrink-0 text-muted-foreground" />
               </a>
-            )}
+            ))}
           </div>
         </div>
       </SheetContent>

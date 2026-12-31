@@ -56,6 +56,8 @@ const english: Readonly<Record<string, string>> = {
   "القائمة السريعة": "Quick menu",
   "تبديل إلى الوضع النهاري": "Switch to light mode",
   "تبديل إلى الوضع الليلي": "Switch to dark mode",
+  "سياسة الخصوصية": "Privacy policy",
+  "التواصل والدعم": "Contact and support",
   "المصادر والتراخيص": "Sources and licenses",
   "تحميل التطبيق": "Download app",
   "قد يفحص أندرويد التطبيق قبل التثبيت. انتظر النتيجة، وأوقف التثبيت إذا ظهر تحذير خطر.": "Android may scan the app before installation. Wait for the result and stop if a security warning appears.",
