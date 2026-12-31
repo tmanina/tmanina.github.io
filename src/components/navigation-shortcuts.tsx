@@ -7,7 +7,7 @@ import { InterfaceUpdateCard } from "@/components/interface-updates"
 import * as React from "react"
 import {
   Bell, BookMarked, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronLeft,
-  createLucideIcon, Clock, Compass, Download, HandHeart, Headphones, Home, Info,
+  createLucideIcon, Clock, Compass, Download, ExternalLink, FileText, HandHeart, Headphones, Home, Info,
   LibraryBig, Settings2, Menu, Moon, MoonStar, Radio, RadioTower, Search, Share2, Sun, Sunrise, type LucideIcon,
 } from "lucide-react"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -182,7 +182,8 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
   const pendingNavigation = React.useRef<(() => void) | null>(null)
   const { theme, toggle } = useTheme()
   const dark = theme === "dark"
-  const showApk = open && document.documentElement.dataset.pushEnv === "testing" && !("Capacitor" in window)
+  const isTesting = open && document.documentElement.dataset.pushEnv === "testing"
+  const showApk = isTesting && !("Capacitor" in window)
   const currentMedia = sections.find(item => item.id === sectionId)?.id
 
   function selectDestination(tab: string, id?: string) {
@@ -267,6 +268,18 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
           <div className="mt-1 border-t border-border pt-1">
             {menuRow(settings)}
             {menuRow({ tab: "about", label: "عن طمأنينة", icon: Info, tone: "sand" })}
+            {isTesting && (
+              <a
+                href="https://tmanina-official.pages.dev/sources"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 text-start text-[15px] font-bold hover:bg-[var(--tint)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:text-base"
+              >
+                <IconTile icon={FileText} tone="blue" small />
+                {t("المصادر والتراخيص")}
+                <ExternalLink aria-hidden="true" size={15} className="ms-auto shrink-0 text-muted-foreground" />
+              </a>
+            )}
           </div>
         </div>
       </SheetContent>
