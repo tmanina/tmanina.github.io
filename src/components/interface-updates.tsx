@@ -90,7 +90,7 @@ export function updateKind(installed: Installed, release: Release) {
 }
 
 export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
-  const { t } = useLanguage()
+  const { t, dir } = useLanguage()
   const bridge = React.useRef<Updater | undefined>(undefined)
   const [installed, setInstalled] = React.useState<Installed>()
   const [release, setRelease] = React.useState<Release>()
@@ -154,13 +154,16 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
         const time = Date.now()
         lastCheck.current = time
         setLast(time)
-        save(checkKey, String(time))
         save("test-last-checked-apk", String(current.apk))
         const kind = updateKind(current, next)
         const available = kind === "apk" || kind === "interface"
+        const stage = background && kind === "interface" && autoEnabled(current.apk)
+        // Defer the daily check stamp until presentation for offers requiring consent.
+        // Record automatic attempts up front to avoid repeated downloads on relaunch.
+        if (!background || !available || stage || panelRef.current) save(checkKey, String(time))
         // Only a hint for the menu. Downloads always need a new native signature check after relaunch.
         save(availableKey, available ? installedVersion(current) : "")
-        if (background && kind === "interface" && autoEnabled(current.apk)) await download(next, true)
+        if (stage) await download(next, true)
         else if (background && available && !panelRef.current) setQueued(true)
       } catch {
         setError("تعذّر التحقق من التحديثات. راجع الاتصال وحاول مجددًا.")
@@ -249,30 +252,43 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
   // Let the opening reflection, reader and other dialogs finish before presenting an update.
   React.useEffect(() => {
     if (!queued) return
+    let timer: number | undefined
+    const blocked = () => document.hidden || !!document.querySelector(
+      'dialog[open], :is([role="dialog"], [role="alertdialog"]):not(dialog, [hidden], [aria-hidden="true"], [data-state="closed"])',
+    )
     const present = () => {
-      if (document.hidden || document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"]'))
-        return
-      setQueued(false)
-      setPrompt(true)
+      if (blocked()) {
+        window.clearTimeout(timer)
+        timer = undefined
+      } else if (timer === undefined) {
+        // Give the opening reminder time to mount or finish closing.
+        timer = window.setTimeout(() => {
+          timer = undefined
+          if (blocked()) return
+          lastCheck.current = Date.now()
+          save(checkKey, String(lastCheck.current))
+          setQueued(false)
+          setPrompt(true)
+        }, 400)
+      }
     }
     const observer = new MutationObserver(present)
     observer.observe(document.body, {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["open"],
+      attributeFilter: ["open", "hidden", "aria-hidden", "data-state"],
     })
     document.addEventListener("visibilitychange", present)
     present()
     return () => {
+      window.clearTimeout(timer)
       observer.disconnect()
       document.removeEventListener("visibilitychange", present)
     }
   }, [queued])
 
   function dismissPrompt() {
-    lastCheck.current = Date.now()
-    save(checkKey, String(lastCheck.current))
     if (installed?.pending) setNotice("")
     setPrompt(false)
   }
@@ -293,7 +309,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
             : kind === "failed"
               ? "استعدنا النسخة السابقة"
               : kind === "apk"
-                ? "تحديث أندرويد متاح"
+                ? "تحديث التطبيق متاح"
                 : kind === "interface"
                   ? "تحديث الواجهة متاح"
                   : "جاهز للتحقّق")
@@ -312,7 +328,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
   const panel = installed && (
     <Dialog.Portal>
       <Dialog.Overlay className={s.backdrop} />
-      <Dialog.Content ref={panelRef} aria-describedby={undefined} dir="rtl" className={ed.edition + " " + s.panel}>
+      <Dialog.Content ref={panelRef} aria-describedby={undefined} dir={dir} data-prompt={prompt} className={ed.edition + " " + s.panel}>
         <header className={ed.hero + " " + s.banner}>
           <div className={s.top}>
             <Dialog.Title>{t("تحديثات التطبيق")}</Dialog.Title>
@@ -326,18 +342,20 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
           <div role="status" className={s.headline}>
             {prompt && available && !busy && !error && !browserOpened
               ? kind === "apk"
-                ? t("إصدار أندرويد جديد")
+                ? t("تحديث جديد لطمأنينة")
                 : t("يوجد تحديث جديد")
               : browserOpened
                 ? t("أكمل التثبيت من التنزيلات")
                 : title}
           </div>
           <p>
-            طمأنينة · <bdi>TEST {installed.apk}</bdi>
+            {prompt ? (
+              <bdi>{kind === "apk" ? "APK · TEST " + release?.apk : t("إصدار الواجهة") + " " + version(installed.pending || release?.ui || installed.ui)}</bdi>
+            ) : <>طمأنينة · <bdi>TEST {installed.apk}</bdi></>}
           </p>
         </header>
         <div className={s.body}>
-          <div className={s.versions}>
+          {!prompt && <div className={s.versions}>
             <div>
               {kind === "apk" ? t("التطبيق الحالي") : t("الواجهة الحالية")}
               <bdi>{kind === "apk" ? "TEST " + installed.apk : version(installed.ui)}</bdi>
@@ -362,7 +380,15 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
                         : "—"}
               </bdi>
             </div>
-          </div>
+          </div>}
+          {(available || (prompt && installed.pending > 0)) && release?.notes && !error && progress === undefined && (
+            <div className={s.notes}>
+              <h3>{t("ما الجديد؟")}
+                {kind === "interface" && <small>{(release.size / 1048576).toFixed(1)} {t("م.ب")}</small>}
+              </h3>
+              <p dir="auto">{release.notes}</p>
+            </div>
+          )}
           {error ? (
             <p className={s.message}>{t(error)}</p>
           ) : progress !== undefined ? (
@@ -381,17 +407,10 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
             </p>
           ) : available && release ? (
             <div className={s.notes}>
-              <h3>
-                ما الجديد؟{kind === "interface" && <small>{(release.size / 1048576).toFixed(1)} م.ب</small>}
-              </h3>
-              <p>{release.notes}</p>
               {kind === "apk" ? (
                 <div className={s.guide}>
                   <ExternalLink size={18} />
-                  <span>
-                    يفتح زر التنزيل ملف APK في المتصفح. بعد التنزيل افتح الملف من «التنزيلات» ووافق على
-                    التحديث.
-                  </span>
+                  <span>{t("يتطلّب هذا التحديث تنزيل ملف APK. بعد تنزيله، افتحه من «التنزيلات» ووافق على التحديث.")}</span>
                 </div>
               ) : (
                 <div className={s.guide}>
@@ -482,6 +501,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
     <Dialog.Root>
       <Dialog.Trigger
         onClick={() => {
+          if (queued) save(checkKey, String(lastCheck.current))
           setQueued(false)
           if (remembered) void check(installed, false)
         }}
@@ -500,7 +520,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
               t("يوجد تحديث متاح")
             ) : (
               <>
-                إصدار الواجهة <bdi>{version(installed.ui)}</bdi>
+                {t("إصدار الواجهة")} <bdi>{version(installed.ui)}</bdi>
               </>
             )}
           </small>

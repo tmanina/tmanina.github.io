@@ -125,11 +125,29 @@ describe("Android TEST", () => {
       blocker.remove()
     }
     const button = await screen.findByText("تنزيل APK")
+    expect(screen.getByText("تحديث جديد لطمأنينة")).toBeTruthy()
+    expect(screen.getByText(/يتطلّب هذا التحديث تنزيل ملف APK/)).toBeTruthy()
     expect(api.openApk).not.toHaveBeenCalled()
     fireEvent.click(button)
     await screen.findByText("أكمل التثبيت من التنزيلات")
     expect(api.openApk).toHaveBeenCalledTimes(1)
     expect(api.download).not.toHaveBeenCalled()
+  })
+
+  it("retries if closed behind the reflection, but only presents once even after a forced close", async () => {
+    const api = setup()
+    api.check.mockResolvedValue({ ...release, apk: 18, minimum: 18 })
+    const view = <InterfaceUpdates><InterfaceUpdateCard /></InterfaceUpdates>
+    const blocked = render(<><dialog open />{view}</>)
+    await screen.findByText("تحديث التطبيق متاح")
+    blocked.unmount()
+    const shown = render(<><dialog role="dialog" />{view}</>)
+    await screen.findByText("تنزيل APK")
+    shown.unmount()
+    render(view)
+    await screen.findByText("يوجد تحديث متاح")
+    expect(api.check).toHaveBeenCalledTimes(2)
+    expect(api.openApk).not.toHaveBeenCalled()
   })
 
   it("keeps the daily prompt available after an offline check", async () => {
@@ -159,6 +177,8 @@ describe("Android TEST", () => {
     localStorage.setItem("test-interface-check-v1", String(Date.now()))
     const api = setup18()
     render(<InterfaceUpdates><InterfaceUpdateCard /></InterfaceUpdates>)
+    await screen.findByText("تحديث تجريبي")
+    expect(screen.getByText(/18\.01/)).toBeTruthy()
     fireEvent.click(await screen.findByRole("button", { name: "لاحقًا" }))
     expect(api.download).toHaveBeenCalledWith({ ui: 1801 })
     expect(api.restart).not.toHaveBeenCalled()
@@ -166,6 +186,18 @@ describe("Android TEST", () => {
     const restart = await screen.findByRole("button", { name: "إعادة التشغيل الآن" })
     await act(async () => { fireEvent.click(restart) })
     expect(api.restart).toHaveBeenCalledTimes(1)
+  })
+
+  it("does not automatically retry a failed download on every launch", async () => {
+    const api = setup18()
+    api.download.mockRejectedValueOnce(new Error("space"))
+    const view = <InterfaceUpdates><InterfaceUpdateCard /></InterfaceUpdates>
+    const first = render(view)
+    await screen.findByText("تعذّر التحديث")
+    first.unmount()
+    render(view)
+    await screen.findByText("يوجد تحديث متاح")
+    expect(api.download).toHaveBeenCalledTimes(1)
   })
 
   it("keeps manual mode on upgrade and gives a fallback if restart fails", async () => {

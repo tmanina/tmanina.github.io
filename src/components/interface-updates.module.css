@@ -281,3 +281,31 @@
   font-size: 16px;
   overflow-wrap: anywhere;
 }
+.panel[data-prompt="true"] .banner p {
+  color: #ffe4ae;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.panel[data-prompt="true"] .guide {
+  margin-top: 0;
+}
+.panel[data-prompt="true"] .message {
+  font-size: 15px;
+}
+.panel[data-prompt="true"] .notes h3 {
+  color: var(--gilt);
+}
+.panel[dir="ltr"] .preference[aria-checked="true"] .toggle:after {
+  transform: translateX(19px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel[data-prompt="true"] {
+    animation: reveal 240ms ease-out;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 12px));
+  }
+}
