@@ -37,6 +37,18 @@ export function InterfaceUpdateCard() {
   return <>{React.useContext(UpdateCard)}</>
 }
 
+const HasUpdate = React.createContext(false)
+
+export function UpdateDot() {
+  const { t } = useLanguage()
+  return React.useContext(HasUpdate) ? (
+    <span role="status" className="absolute end-1 top-1 size-2.5 rounded-full bg-[#bf7925] ring-2 ring-background dark:bg-[#f5d08b]">
+      <span className="sr-only">{t("يوجد تحديث متاح")}</span>
+    </span>
+  ) : null
+}
+
+const promptKey = "test-update-prompt-v1"
 const autoKey = "test-interface-auto-v1"
 const checkKey = "test-interface-check-v1"
 const availableKey = "test-update-available-v1"
@@ -45,8 +57,13 @@ function installedVersion(data: Installed) {
   return data.apk + "/" + data.ui
 }
 
-export function needsDailyCheck(previous: number, now = new Date()) {
-  return !previous || previous > now.getTime() || getLocalDateKey(new Date(previous)) !== getLocalDateKey(now)
+export function needsUpdateCheck(previous: number, now = new Date()) {
+  const elapsed = now.getTime() - previous
+  return !previous || elapsed < 0 || elapsed >= 3_600_000 || getLocalDateKey(new Date(previous)) !== getLocalDateKey(now)
+}
+
+function promptStamp(release: Release) {
+  return getLocalDateKey() + "/" + release.apk + "/" + release.ui
 }
 
 function read(key: string) {
@@ -158,13 +175,14 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
         const kind = updateKind(current, next)
         const available = kind === "apk" || kind === "interface"
         const stage = background && kind === "interface" && autoEnabled(current.apk)
-        // Defer the daily check stamp until presentation for offers requiring consent.
-        // Record automatic attempts up front to avoid repeated downloads on relaunch.
-        if (!background || !available || stage || panelRef.current) save(checkKey, String(time))
+        // A new release may be offered today even when an older one was dismissed.
+        const offer = background && available && !stage && !panelRef.current && read(promptKey) !== promptStamp(next)
+        // Wait for actual presentation before throttling a queued offer.
+        if (!offer) save(checkKey, String(time))
         // Only a hint for the menu. Downloads always need a new native signature check after relaunch.
         save(availableKey, available ? installedVersion(current) : "")
         if (stage) await download(next, true)
-        else if (background && available && !panelRef.current) setQueued(true)
+        else if (offer) setQueued(true)
       } catch {
         setError("تعذّر التحقق من التحديثات. راجع الاتصال وحاول مجددًا.")
       } finally {
@@ -238,7 +256,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     if (!installed || installed.pending || progress !== undefined || prompt || queued) return
     const resume = () => {
-      if (!document.hidden && needsDailyCheck(lastCheck.current)) void check(installed, true)
+      if (!document.hidden && needsUpdateCheck(lastCheck.current)) void check(installed, true)
     }
     resume()
     document.addEventListener("visibilitychange", resume)
@@ -267,6 +285,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
           if (blocked()) return
           lastCheck.current = Date.now()
           save(checkKey, String(lastCheck.current))
+          if (release) save(promptKey, promptStamp(release))
           setQueued(false)
           setPrompt(true)
         }, 400)
@@ -286,7 +305,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
       observer.disconnect()
       document.removeEventListener("visibilitychange", present)
     }
-  }, [queued])
+  }, [queued, release])
 
   function dismissPrompt() {
     if (installed?.pending) setNotice("")
@@ -431,7 +450,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
                 }}
               >
                 {kind === "apk" ? <ExternalLink size={18} /> : <Download size={19} />}
-                {kind === "apk" ? (browserOpened ? t("فتح التنزيل مجددًا") : t("تنزيل APK")) : t("تحديث الآن")}
+                {kind === "apk" ? (browserOpened ? t("فتح التنزيل مجددًا") : t(prompt ? "تحديث الآن" : "تنزيل APK")) : t("تحديث الآن")}
               </button>
               {prompt && (
                 <Dialog.Close className={s.later}>
@@ -532,7 +551,9 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
   )
   return (
     <UpdateCard.Provider value={card}>
-      {children}
+      <HasUpdate.Provider value={!!installed && (available || !!installed.pending || read(availableKey) === installedVersion(installed))}>
+        {children}
+      </HasUpdate.Provider>
       {prompt && (
         <Dialog.Root
           open

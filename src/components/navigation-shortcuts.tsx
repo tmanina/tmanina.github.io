@@ -3,7 +3,7 @@
 import { useLanguage } from "@/components/language-provider"
 import { homeWidgets } from "@/lib/home-widgets"
 import { LayoutGrid } from "lucide-react"
-import { InterfaceUpdateCard } from "@/components/interface-updates"
+import { InterfaceUpdateCard, UpdateDot } from "@/components/interface-updates"
 import * as React from "react"
 import {
   Bell, BookMarked, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronLeft,
@@ -212,8 +212,9 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger className="flex size-10 items-center justify-center rounded-full hover:bg-[var(--tint)] data-[state=open]:bg-[var(--tint)]" aria-label={t("فتح القائمة")}>
+      <SheetTrigger className="relative flex size-10 items-center justify-center rounded-full hover:bg-[var(--tint)] data-[state=open]:bg-[var(--tint)]" aria-label={t("فتح القائمة")}>
         <Menu size={23} />
+        <UpdateDot />
       </SheetTrigger>
       <SheetContent
         side={dir === "rtl" ? "left" : "right"} dir={dir} aria-describedby={undefined}
