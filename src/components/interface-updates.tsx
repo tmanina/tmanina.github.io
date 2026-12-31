@@ -350,15 +350,15 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
           </div>
           <p>
             {prompt ? (
-              <bdi>{kind === "apk" ? "APK · TEST " + release?.apk : t("إصدار الواجهة") + " " + version(installed.pending || release?.ui || installed.ui)}</bdi>
-            ) : <>طمأنينة · <bdi>TEST {installed.apk}</bdi></>}
+              <bdi>{kind === "apk" ? "APK · " + release?.apk : t("إصدار الواجهة") + " " + version(installed.pending || release?.ui || installed.ui)}</bdi>
+            ) : <>طمأنينة · <bdi>APK {installed.apk}</bdi></>}
           </p>
         </header>
         <div className={s.body}>
           {!prompt && <div className={s.versions}>
             <div>
               {kind === "apk" ? t("التطبيق الحالي") : t("الواجهة الحالية")}
-              <bdi>{kind === "apk" ? "TEST " + installed.apk : version(installed.ui)}</bdi>
+              <bdi>{kind === "apk" ? "APK " + installed.apk : version(installed.ui)}</bdi>
             </div>
             <div>
               {installed.pending
@@ -372,7 +372,7 @@ export function InterfaceUpdates({ children }: { children: React.ReactNode }) {
                 {installed.pending
                   ? version(installed.pending)
                   : kind === "apk"
-                    ? "TEST " + release?.apk
+                    ? "APK " + release?.apk
                     : available && release
                       ? version(release.ui)
                       : last

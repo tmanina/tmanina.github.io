@@ -63,7 +63,7 @@ export function TestLibrary() {
         <button type="button" className="min-h-11 rounded-xl bg-[var(--tint)] px-3 text-sm font-bold" onClick={apply}>تحديث المحتوى</button>
       </div>}
       {catalog?.sections.map((section, i) => <div key={i}>
-        <h3 className="mb-2 font-bold">{section.title}</h3>
+        <h3 className="mb-2 font-bold">{section.title === "دليل طمأنينة TEST" ? "دليل طمأنينة" : section.title}</h3>
         {section.books.map((book, j) => <details key={j}>
           <summary className="cursor-pointer py-2 text-sm font-bold">{book.title}</summary>
           <p className="whitespace-pre-wrap break-words leading-8">{book.text}</p>

@@ -158,15 +158,13 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
         return
       }
       setToast({
-        message: pushRes.active
-          ? `تمت الموافقة وتفعيل تذكير الخلفية يوميًا الساعة ${formatTime12Ar(state.reminder.time)} ✓`
-          : `تمت الموافقة وتفعيل التذكير اليومي الساعة ${formatTime12Ar(state.reminder.time)}`,
+        message: `تم تفعيل تذكير الورد يوميًا الساعة ${formatTime12Ar(state.reminder.time)}`,
         variant: "success",
       })
       const sentPush = pushRes.active
         ? await sendServerTestPush({
             title: "تم تفعيل تذكير ختمة القرآن 📖",
-            body: `سنذكّرك يوميًا الساعة ${formatTime12Ar(state.reminder.time)} حتى عند إغلاق التطبيق.`,
+            body: `سنذكّرك يوميًا الساعة ${formatTime12Ar(state.reminder.time)} لقراءة وردك القرآني.`,
             targetUrl: "/?view=khatma",
           })
         : false
@@ -216,36 +214,6 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
     })
   }
 
-  const sendTestNotification = async () => {
-    if (permission !== "granted") {
-      await requestAndEnableReminder()
-      return
-    }
-    const pushOk = await sendServerTestPush({
-      title: "حان موعد وردك القرآني 📖",
-      body: `ورد اليوم (${summary.planName}): من ص ${toArabicNumeral(summary.todayAssignment.startPage)} إلى ص ${toArabicNumeral(summary.todayAssignment.endPage)} — يعمل حتى والتطبيق مغلق ✓`,
-      targetUrl: "/?view=khatma",
-    })
-    if (isAndroidTest()) {
-      setToast({ message: pushOk ? "تم إرسال إشعار محلي على جهازك." : "راجع إذن الإشعارات في إعدادات الجهاز.", variant: pushOk ? "success" : "warning" })
-      return
-    }
-    if (pushOk) {
-      setToast({
-        message: "تم إرسال إشعار خلفية حقيقي من الخادم إلى جهازك ✓",
-        variant: "success",
-      })
-      return
-    }
-    const ok = await showKhatmaNotification(
-      "حان موعد وردك القرآني 📖",
-      `ورد اليوم (${summary.planName}): من ص ${toArabicNumeral(summary.todayAssignment.startPage)} إلى ص ${toArabicNumeral(summary.todayAssignment.endPage)} — افتح المصحف الآن.`
-    )
-    setToast({
-      message: ok ? "تم إرسال إشعار تجريبي محلي إلى جهازك ✓" : "تعذّر إظهار الإشعار — تأكد من إعدادات الجهاز.",
-      variant: ok ? "success" : "warning",
-    })
-  }
 
   const customDaysNum = Math.min(
     365,
@@ -565,16 +533,6 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
               )}
             </button>
 
-            {permission === "granted" && (
-              <button
-                type="button"
-                onClick={() => void sendTestNotification()}
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3.5 py-2 text-[15px] leading-7 font-bold text-[hsl(var(--foreground))] transition hover:border-[hsl(var(--primary))] hover:bg-[var(--tint)]"
-              >
-                <Bell size={14} aria-hidden="true" />
-                <span>تجربة الإشعار الآن</span>
-              </button>
-            )}
           </div>
         </section>
 

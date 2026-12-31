@@ -3,10 +3,10 @@
 import { useLanguage } from "@/components/language-provider"
 import { isAndroidTest, reminderPermission } from "@/lib/android-test"
 import * as React from "react"
-import { BellRing, CheckCircle2, Moon, Send, ShieldCheck, Sun } from "lucide-react"
+import { BellRing, CheckCircle2, Moon, ShieldCheck, Sun } from "lucide-react"
 import { FloatingToast } from "@/components/floating-toast"
 import type { ToastVariant } from "@/components/floating-toast"
-import { sendServerTestPush, syncPushRemindersWithServer } from "@/lib/web-push"
+import { syncPushRemindersWithServer } from "@/lib/web-push"
 
 interface ReminderSettings {
   enabled: boolean
@@ -85,7 +85,6 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
   const { t } = useLanguage()
   const [settings, setSettings] = React.useState<ReminderSettings>(() => loadSettings())
   const [permission, setPermission] = React.useState<NotificationPermission | "unsupported">("default")
-  const [sendingTest, setSendingTest] = React.useState(false)
   const [toast, setToast] = React.useState<{ message: string; variant: ToastVariant } | null>(null)
 
   React.useEffect(() => {
@@ -168,9 +167,7 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
         return
       }
       setToast({
-        message: pushRes.active
-          ? "تم تفعيل تذكير الأذكار في الخلفية حتى والتطبيق مغلق ✓"
-          : "تم تفعيل تذكير الأذكار.",
+        message: "تم تفعيل تذكير الأذكار.",
         variant: "success",
       })
     } else {
@@ -188,28 +185,6 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
 
   const updateTime = (key: "morning" | "evening", value: string) => {
     setSettings((prev) => ({ ...prev, [key]: value }))
-  }
-
-  const handleTestNotification = async () => {
-    if (sendingTest) return
-    setSendingTest(true)
-    try {
-      const ok = await sendServerTestPush({
-        title: "تذكير أذكار طمأنينة ☀️🌙",
-        body: "إشعارات الخلفية لأذكار الصباح والمساء تعمل بنجاح حتى والتطبيق مغلق.",
-        targetUrl: "/?view=adhkar-list&id=morning",
-      })
-      if (isAndroidTest()) {
-        setToast({ message: ok ? "تم إرسال إشعار محلي على جهازك." : "راجع إذن الإشعارات في إعدادات الجهاز.", variant: ok ? "success" : "warning" })
-      } else if (ok) {
-        setToast({ message: "قبلت خدمة الإشعارات طلب الإرسال. راجع إشعارات جهازك.", variant: "success" })
-      } else {
-        setToast({ message: "تعذّر إرسال إشعار الخلفية. راجع الإنترنت وإذن الإشعارات ثم حاول تاني.", variant: "warning" })
-        void showReminder("تذكير أذكار طمأنينة", "تجربة محلية فقط. لم يتأكد إرسال إشعار الخلفية.")
-      }
-    } finally {
-      setSendingTest(false)
-    }
   }
 
   const active = settings.enabled && permission === "granted"
@@ -287,14 +262,6 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
             )
           })}
         </div>
-        {active && (
-          <button type="button" disabled={sendingTest} onClick={handleTestNotification}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--tint)] text-sm font-bold text-[hsl(var(--primary))] disabled:opacity-60">
-            <Send size={16} aria-hidden="true" />
-            {sendingTest ? t("جارٍ الإرسال...") : t("تجربة الإشعار")}
-          </button>
-        )}
-
         {/* Helpful Note / Unsupported Warning */}
         {permission === "unsupported" ? (
           <p className="m-0 rounded-2xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-2 text-center text-xs font-bold text-rose-600 dark:text-rose-400">
@@ -310,7 +277,7 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
             <span>
               {permission === "denied"
                 ? t("اسمح بالإشعارات من إعدادات المتصفح لتفعيل التذكير.")
-                : active ? (isAndroidTest() ? t("تعمل التذكيرات على جهازك دون إنترنت.") : t("تحتاج إشعارات الخلفية إلى اتصال بالإنترنت.")) : t("اختر الموعدين وفعّل التذكير من أعلى البطاقة.")}
+                : active ? (isAndroidTest() ? t("ستصلك تذكيرات الأذكار في الموعدين المحدّدين.") : t("تحتاج إشعارات الخلفية إلى اتصال بالإنترنت.")) : t("اختر الموعدين وفعّل التذكير من أعلى البطاقة.")}
             </span>
           </p>
         )}

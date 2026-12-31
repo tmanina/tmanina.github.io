@@ -247,7 +247,7 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
               <IconTile icon={Download} tone="teal" small />
               <span className="flex flex-col gap-0.5">
                 <span className="text-[15px] font-bold">{t("تحميل التطبيق")}</span>
-                <span className="text-xs text-muted-foreground">{t("أندرويد ·")} <bdi dir="ltr">TEST 26 · APK</bdi></span>
+                <span className="text-xs text-muted-foreground">{t("أندرويد ·")} <bdi dir="ltr">APK 26</bdi></span>
               </span>
             </a>
             <p className="px-1 text-xs leading-5 text-muted-foreground">

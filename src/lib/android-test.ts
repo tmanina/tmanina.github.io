@@ -75,7 +75,8 @@ export function scheduleAndroid(adhkar: {enabled: boolean; morning: string; even
       return
     }
     const [hour, minute] = time.split(":").map(Number)
-    daily.push({ id, ...(index < 2 ? { channelId: "adhkar_daily_v1" } : {}), smallIcon: "ic_listening", largeIcon: "test_mark", title: "TEST · " + title, body: "افتح طمأنينة لقراءة وردك اليومي.",
+    daily.push({ id, ...(index < 2 ? { channelId: "adhkar_daily_v1" } : {}), smallIcon: "ic_listening", largeIcon: "test_mark", title,
+      body: ["اقرأ أذكار الصباح.", "اقرأ أذكار المساء.", "تابع وردك من حيث توقّفت."][index],
       extra: { url: routes[index] }, schedule: { on: { hour, minute }, allowWhileIdle: true } })
   }
   add(0, adhkar.enabled, adhkar.morning, "حان وقت أذكار الصباح")
@@ -91,11 +92,11 @@ export function scheduleAndroid(adhkar: {enabled: boolean; morning: string; even
   return queue.then(() => ({ synced: true, active: daily.length > 0 }), () => ({ synced: false, active: false }))
 }
 
-export async function testAndroidReminder(options?: { title?: string; targetUrl?: string }) {
+export async function testAndroidReminder(options?: { title?: string; body?: string; targetUrl?: string }) {
   try {
     if (await reminderPermission() !== "granted") return false
-    await plugin().schedule({ notifications: [{ id: 704, smallIcon: "ic_listening", largeIcon: "test_mark", title: "TEST · " + (options?.title || "طمأنينة"),
-      body: "إشعار محلي من طمأنينة يعمل دون اتصال بالإنترنت.", extra: { url: options?.targetUrl || routes[0] } }] })
+    await plugin().schedule({ notifications: [{ id: 704, smallIcon: "ic_listening", largeIcon: "test_mark", title: options?.title || "طمأنينة",
+      body: options?.body || "تذكيراتك في طمأنينة", extra: { url: options?.targetUrl || routes[0] } }] })
     return true
   } catch {
     return false

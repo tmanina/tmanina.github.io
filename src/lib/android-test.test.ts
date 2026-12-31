@@ -32,6 +32,19 @@ describe("Android TEST", () => {
       .toEqual([{hour:7,minute:5},{hour:19,minute:0}])
   })
 
+  it("uses the actual reminder and activation messages without a test label", async () => {
+    await scheduleAndroid({enabled:true, morning:"07:05", evening:"19:00"}, {enabled:true, time:"12:00"})
+    expect(schedule.mock.calls[0][0].notifications).toMatchObject([
+      {title: "حان وقت أذكار الصباح", body: "اقرأ أذكار الصباح."},
+      {title: "حان وقت أذكار المساء", body: "اقرأ أذكار المساء."},
+      {title: "حان موعد وردك القرآني", body: "تابع وردك من حيث توقّفت."},
+    ])
+    const title = "تم تفعيل تذكير ختمة القرآن"
+    const body = "سنذكّرك يوميًا الساعة ٧ صباحًا لقراءة وردك القرآني."
+    await sendServerTestPush({ title, body, targetUrl: "/?view=khatma" })
+    expect(schedule.mock.calls[1][0].notifications[0]).toMatchObject({title, body, extra: {url: "/?view=khatma"}})
+  })
+
   it("shows the foreground notice without cancelling the tray notification", () => {
     const remove = vi.fn()
     addListener.mockReturnValue({ remove })

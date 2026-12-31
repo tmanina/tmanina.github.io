@@ -98,7 +98,7 @@ export function TestReminders({ notify, navigate, takbir, onSaved }: {
       const current = await reminderStatus()
       setStatus(current)
       if (current?.alarmMuted) {
-        notify("ارفع صوت المنبّهات في الهاتف ثم أعد التجربة.", "warning")
+        notify("ارفع صوت المنبّهات في الهاتف ثم حاول مجددًا.", "warning")
         return
       }
       preview.current?.pause()
@@ -140,7 +140,7 @@ export function TestReminders({ notify, navigate, takbir, onSaved }: {
 
   return (
     <section className="border-t border-border">
-      <p className="mx-4 my-3 rounded-xl bg-[var(--tint)] p-3 text-sm leading-6 text-foreground">{native ? "تذكيرات محلية على جهازك تعمل دون إنترنت" : "ويب TEST · الجدولة متوقفة حاليًا"}</p>
+      <p className="mx-4 my-3 rounded-xl bg-[var(--tint)] p-3 text-sm leading-6 text-foreground">{native ? "اختر التذكيرات التي تناسب يومك." : "جدولة التذكيرات غير متاحة حاليًا على الويب."}</p>
       <div className="px-4 pb-4 sm:px-5">
         {blocked && <p className="mt-3 rounded-xl bg-amber-500/10 p-3 text-xs leading-5 text-amber-800 dark:text-amber-200">
           الإشعارات محظورة أو غير مدعومة. راجع إعدادات جهازك قبل الاعتماد على التذكيرات.
@@ -201,7 +201,7 @@ export function TestReminders({ notify, navigate, takbir, onSaved }: {
               {extra.salawatVoice && extra.salawatSilent && <div className="space-y-2">
                 <button type="button" onClick={testAlarm} disabled={busy}
                   className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card text-sm font-bold">
-                  <Volume2 size={16} />تجربة صوت المنبّه
+                  <Volume2 size={16} />استمع إلى صوت المنبّه
                 </button>
                 <p className="leading-5">{status?.alarmMuted ? "صوت المنبّهات مغلق. ارفعه من إعدادات الهاتف." :
                   "يستخدم التذكير صوت المنبّهات حتى في الصامت. قد يمنع وضع عدم الإزعاج الصوت."}</p>
@@ -237,14 +237,14 @@ export function TestReminders({ notify, navigate, takbir, onSaved }: {
               <p>ارفع صوت المنبّهات. قد يمنع وضع عدم الإزعاج الصوت. يمكنك إيقاف التسجيل من الإشعار.</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 {[false, true].map(fajr => <button type="button" key={String(fajr)}
-                  aria-label={fajr ? "تجربة تكبير الفجر" : "تجربة التكبير أثناء الصامت"}
+                  aria-label={fajr ? "استمع إلى تكبير الفجر" : "استمع إلى التكبير أثناء الصامت"}
                   className="flex min-h-11 items-center justify-center gap-1 rounded-xl border border-border bg-card px-1 font-bold"
                   onClick={() => void previewTakbir(fajr).catch(() => notify("راجع صوت المنبّهات وإذن الإشعارات.", "warning"))}>
-                  <Volume2 size={14} />{fajr ? "تكبير الفجر" : "تجربة التكبير"}
+                  <Volume2 size={14} />{fajr ? "تكبير الفجر" : "استمع إلى التكبير"}
                 </button>)}
               </div>
             </div>}
-          </div> : row("webPrayer", "إشعارات الصلاة في الخلفية", "للصلوات الخمس بصوت النظام. تُرسل مواعيد ٣٠ يومًا إلى خادم TEST دون إحداثيات، وتتجدد عند فتح التطبيق.", BellRing)}
+          </div> : row("webPrayer", "إشعارات الصلاة في الخلفية", "للصلوات الخمس بصوت النظام. تُرسل مواعيد ٣٠ يومًا إلى خادم طمأنينة دون إحداثيات، وتتجدد عند فتح التطبيق.", BellRing)}
         </div>
         {native && exact === false && <button type="button" className="mb-2 min-h-11 w-full rounded-xl border border-border px-2 text-xs font-bold" onClick={() => void precision()}>السماح بدقة المواعيد (اختياري)</button>}
         {!saved && <button type="button" disabled={busy} className="min-h-11 font-bold" onClick={() => void update(extra)}>إعادة المزامنة</button>}

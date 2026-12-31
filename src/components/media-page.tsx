@@ -6,7 +6,7 @@ import { returnToList } from "./use-back-step"
 import { optionalAsset } from "@/lib/android-test"
 import * as React from "react"
 import {
-    LibraryBig, Search, ArrowRight, BookOpen, BookOpenText, ChevronLeft, Flower, HandHeart, Headphones,
+    LibraryBig, LayoutGrid, Feather, Search, ArrowRight, BookOpen, BookOpenText, ChevronLeft, Flower, HandHeart, Headphones,
     Layers, Podcast, Radio, ScrollText, ShieldPlus, Sprout, Tv, Users, Video, type LucideIcon,
 } from "lucide-react"
 import { RiyadShelf } from "@/components/riyad/shelf"
@@ -18,6 +18,15 @@ import { useTextMushaf } from "@/components/quran-reader/use-text-mushaf"
 import { Button } from "@/components/ui/button"
 import dynamic from "next/dynamic"
 import { useRouter, useSearchParams } from "next/navigation"
+
+const libraryFilters = [
+    ["الكل", LayoutGrid],
+    ["القرآن", BookOpen],
+    ["السنّة", ScrollText],
+    ["دعاء وسِيَر", Feather],
+    ["استماع", Headphones],
+    ["الكتب", LibraryBig],
+] as const
 
 // Lazy-loaded media components
 const HadithLibrary = dynamic(() => import("./hadith-library").then(m => m.HadithLibrary), { loading: LoadingSpinner })
@@ -265,8 +274,12 @@ export function MediaPage({player}:{player?:import("./audio-quran").StoryControl
                             onChange={e=>setSearch(e.target.value)} />
                     </label>
                     <div className={ui.tabs} role="group" aria-label={t("تصفية المكتبة")}>
-                        {["الكل","القرآن","السنّة","دعاء وسِيَر","استماع","الكتب"].map((name,index)=>
-                            <button key={name} aria-pressed={category===index} onClick={()=>setCategory(index)}>{t(name)}</button>)}
+                        {libraryFilters.map(([name, Icon], index) => (
+                            <button key={name} type="button" aria-pressed={category === index} onClick={() => setCategory(index)}>
+                                <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
+                                <span>{t(name)}</span>
+                            </button>
+                        ))}
                     </div>
                     {!showBooks && !groups.length && <div className="py-8 text-center" role="status">
                         {t("لا توجد نتائج في هذا القسم")}

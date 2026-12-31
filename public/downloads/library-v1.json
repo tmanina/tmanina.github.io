@@ -1,8 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "sections": [
     {
-      "title": "دليل طمأنينة TEST",
+      "title": "دليل طمأنينة",
       "books": [
         {
           "title": "ضبط التذكيرات",

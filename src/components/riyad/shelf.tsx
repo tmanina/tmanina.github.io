@@ -52,9 +52,7 @@ export function RiyadShelf({ online }: { online: boolean | null }) {
   return (
     <>
     <section aria-label={t("رياض الصالحين وشرحه")}>
-      <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">{t("رياض الصالحين وشرحه")}
-        <span className="rounded-full bg-[var(--tint)] px-2.5 py-1 text-xs text-[hsl(var(--primary))]">{t("تجريبي")}</span>
-      </h3>
+      <h3 className="mb-3 text-lg font-bold">{t("رياض الصالحين وشرحه")}</h3>
       <div className="grid gap-3 md:grid-cols-2">
         {([9260, 2348] as const).map(id => {
           const disabled = online === false && !saved.includes(id)

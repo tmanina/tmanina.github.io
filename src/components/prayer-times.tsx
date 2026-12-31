@@ -103,7 +103,7 @@ export function PrayerTimes({ openCenter, qiblaRef, onOpenQibla, onReminderNavig
   function syncWebPrayer() {
     if (document.documentElement.dataset.pushEnv !== "testing" || isAndroidTest() || !readExtras().webPrayer) return
     void syncPushRemindersWithServer().then(result => {
-      if (!result.synced) showToast("لم تصل تغييرات مواقيت الصلاة لخادم TEST. أعد فتح التطبيق بالإنترنت.", "warning")
+      if (!result.synced) showToast("تعذّرت مزامنة مواقيت الصلاة. أعد فتح التطبيق عند الاتصال بالإنترنت.", "warning")
     })
   }
 
@@ -464,7 +464,7 @@ export function PrayerTimes({ openCenter, qiblaRef, onOpenQibla, onReminderNavig
          <button onClick={()=>navigate("khatma")}><Moon/>{t("ورد الختمة")}<ChevronLeft/></button>
          <button onClick={()=>navigate("calendar-events")}><CalendarDays/>{t("المناسبات الإسلامية")}<ChevronLeft/></button>
         </div>
-        {isClient&&!isAndroidTest()&&document.documentElement.dataset.pushEnv==="testing"&&<p className="rounded-2xl bg-[var(--tint)] p-3 text-sm leading-6">{t("الإرسال المجدول من خادم ويب TEST متوقف. للتذكيرات المحلية في الخلفية استخدم تطبيق أندرويد.")}</p>}
+        {isClient&&!isAndroidTest()&&document.documentElement.dataset.pushEnv==="testing"&&<p className="rounded-2xl bg-[var(--tint)] p-3 text-sm leading-6">{t("جدولة الإشعارات غير متاحة حاليًا على الويب. استخدم تطبيق أندرويد لتلقّي التذكيرات في الخلفية.")}</p>}
       </div></div>}
       {!openCenter&&<>
       {/* Hijri Date & Qibla Cards */}
