@@ -7,12 +7,17 @@ import { parseMinutes, openReminderSettings, previewSilentSalawat, reminderStatu
 import { syncPushRemindersWithServer } from "@/lib/web-push"
 import type { ToastVariant } from "@/components/floating-toast"
 
+import { useLanguage } from "@/components/language-provider"
+
+const presets = [20, 30, 60]
+
 export function TestReminders({ notify, navigate, takbir, onSaved }: {
   onSaved?: () => void
   navigate?: (tab: string) => void
   takbir: boolean
   notify: (message: string, variant?: ToastVariant) => void
 }) {
+  const en = useLanguage().language === "en"
   const native = isAndroidTest()
   const preview = React.useRef<HTMLAudioElement | null>(null)
   const [listening, setListening] = React.useState(false)
@@ -44,7 +49,7 @@ export function TestReminders({ notify, navigate, takbir, onSaved }: {
     void clip.play().catch(() => finish(true))
   }
   const [extra, setExtra] = React.useState(readExtras)
-  const [custom, setCustom] = React.useState(() => ![5, 10, 20].includes(extra.salawatMinutes))
+  const [custom, setCustom] = React.useState(() => !presets.includes(extra.salawatMinutes))
   const [minutes, setMinutes] = React.useState(String(extra.salawatMinutes))
   const duration = parseMinutes(minutes)
   const [exact, setExact] = React.useState<boolean | null>(null)
@@ -139,36 +144,32 @@ export function TestReminders({ notify, navigate, takbir, onSaved }: {
   }
 
   return (
-    <section className="border-t border-border">
-      <p className="mx-4 my-3 rounded-xl bg-[var(--tint)] p-3 text-sm leading-6 text-foreground">{native ? "اختر التذكيرات التي تناسب يومك." : "جدولة التذكيرات غير متاحة حاليًا على الويب."}</p>
-      <div className="px-4 pb-4 sm:px-5">
+    <section>
+      {!native && <p className="mb-3 rounded-xl bg-[var(--tint)] p-3 text-sm">{en ? "Web scheduling is unavailable." : "جدولة التذكيرات غير متاحة حاليًا على الويب."}</p>}
+      <div>
         {blocked && <p className="mt-3 rounded-xl bg-amber-500/10 p-3 text-xs leading-5 text-amber-800 dark:text-amber-200">
           الإشعارات محظورة أو غير مدعومة. راجع إعدادات جهازك قبل الاعتماد على التذكيرات.
         </p>}
-        <div className="divide-y divide-border">
-          <div className="pb-3">
+        <div className="grid gap-4">
+          <div className="rounded-3xl border bg-card px-3 pb-3 shadow-sm sm:px-4">
             {row("salawat", "الصلاة على النبي ﷺ", native
               ? `التكرار بالدقائق · ${extra.salawatMinutes.toLocaleString("ar-EG")} · طوال اليوم`
               : "كل نصف ساعة، حتى في الليل", Sparkles)}
             {native && <div className="space-y-3 rounded-2xl bg-[var(--tint)] p-3 text-xs">
-              <label className="flex flex-wrap items-center justify-between gap-2 font-bold">
-                <span className="flex items-center gap-2"><Clock3 size={15} />تكرار التذكير</span>
-                <select aria-label="تكرار الصلاة على النبي" disabled={busy}
-                  value={custom ? "custom" : String(extra.salawatMinutes)}
-                  onChange={e => {
-                    const value = e.target.value
-                    setCustom(value === "custom")
-                    if (value === "custom") { setMinutes(String(extra.salawatMinutes)); return }
-                    setMinutes(value)
-                    void update({ ...extra, salawatMinutes: Number(value) })
-                  }}
-                  className="min-h-11 max-w-full rounded-xl border border-border bg-card px-2 text-sm">
-                  <option value="5">كل ٥ دقائق</option>
-                  <option value="10">كل ١٠ دقائق</option>
-                  <option value="20">كل ٢٠ دقيقة</option>
-                  <option value="custom">مدة مخصّصة</option>
-                </select>
-              </label>
+              <div role="group" aria-label={en ? "Reminder interval" : "تكرار الصلاة على النبي"} className="grid grid-cols-4 gap-1">
+                {[...presets, null].map((value, i) => (
+                  <button key={i} type="button" disabled={busy}
+                    aria-pressed={value === null ? custom : !custom && extra.salawatMinutes === value}
+                    className="min-h-11 rounded-xl border bg-card font-bold aria-pressed:border-transparent aria-pressed:bg-[#19476a] aria-pressed:text-white dark:aria-pressed:bg-[#ecd09a] dark:aria-pressed:text-[#21190b]"
+                    onClick={() => {
+                      setCustom(value === null)
+                      setMinutes(String(value ?? extra.salawatMinutes))
+                      if (value && value !== extra.salawatMinutes) void update({ ...extra, salawatMinutes: value })
+                    }}>
+                    {(en ? ["20 min", "30 min", "1 hour", "Custom"] : ["٢٠ دقيقة", "٣٠ دقيقة", "ساعة", "مخصّص"])[i]}
+                  </button>
+                ))}
+              </div>
               {custom && <form onSubmit={e => {
                 e.preventDefault()
                 if (duration) void update({ ...extra, salawatMinutes: duration })
@@ -192,6 +193,11 @@ export function TestReminders({ notify, navigate, takbir, onSaved }: {
                 <button type="button" className="flex min-h-11 items-center gap-2 rounded-xl bg-card px-3 font-bold"
                   onClick={listen}><Volume2 size={16} />{listening ? "إيقاف التسجيل" : "سماع التسجيل"}</button>
               </div>
+              <details className="group border-t pt-2">
+                <summary className="cursor-pointer py-1" style={{fontSize:16}}>
+                  {en ? "Sound and restart options" : "خيارات الصوت وإعادة التشغيل"}
+                  <ChevronLeft size={16} className="group-open:-rotate-90" />
+                </summary>
               <p className="text-muted-foreground">المعاينة تستخدم صوت الوسائط في الهاتف.</p>
               {extra.salawatVoice && <label className="flex min-h-11 items-center gap-2 font-bold">
                 <input type="checkbox" className="size-5 shrink-0 accent-[var(--action)]" checked={extra.salawatSilent} disabled={busy}
@@ -219,9 +225,10 @@ export function TestReminders({ notify, navigate, takbir, onSaved }: {
                   فتح إعدادات التطبيق
                 </button>
               </div>}
+              </details>
             </div>}
           </div>
-          <div className="pb-3">
+          <div className="rounded-3xl border bg-card px-3 pb-3 shadow-sm sm:px-4">
             {row("night", "قيام الليل", "يوميًا بتوقيت جهازك", Moon)}
             <label className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--tint)] px-3 py-1 text-xs font-bold">
               <span className="flex items-center gap-2"><Clock3 size={15} />موعد القيام</span>
@@ -230,7 +237,7 @@ export function TestReminders({ notify, navigate, takbir, onSaved }: {
                 className="min-h-11 max-w-full rounded-xl bg-transparent px-1 text-sm font-bold tabular-nums text-foreground dark:[color-scheme:dark]" />
             </label>
           </div>
-          {native ? <div>
+          {native ? <div className="rounded-3xl border bg-card px-3 shadow-sm sm:px-4">
             {row("audible", "سماع التكبير أثناء الصامت", "بنفس تسجيل التكبير ومستوى صوت المنبّهات", Volume2)}
             {extra.audible && <div className="mb-3 rounded-2xl bg-[var(--tint)] p-3 text-xs leading-6">
               {!takbir && <p className="font-bold">فعّل تكبير الأذان في البطاقة التالية واختر الصلوات.</p>}

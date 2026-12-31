@@ -1,11 +1,13 @@
 "use client"
 
+import { useSectionLayout } from "./section-layout"
+import { normalizeArabic } from "./quran-reader/mushaf-index"
 import { useLanguage } from "@/components/language-provider"
 import { returnToList, useBackStep } from "@/components/use-back-step"
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
-  Bell,
+  Search, Settings, Bell,
   BedDouble,
   BookOpen,
   Car,
@@ -133,6 +135,8 @@ interface AdhkarListProps {
 
 export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
   const { dir, t, language } = useLanguage()
+  const { grid, switcher } = useSectionLayout("adhkar")
+  const [search, setSearch] = React.useState("")
   const router = useRouter()
   const searchParams = useSearchParams()
   const urlCategory = searchParams.get("id")
@@ -248,10 +252,14 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
     )
   }
 
-  const favoriteEntries = ADHKAR_CATEGORIES.filter((entry) => favCats.includes(entry.id))
-  const daily = DAY_NIGHT_CATEGORIES.filter(entry => !favCats.includes(entry.id))
-  const dayNightVisible = showAllDayNight ? daily : daily.slice(0, 6)
-  const additional = EXTRA_HISN_CATEGORIES.filter(entry => !favCats.includes(entry.id))
+  const query = normalizeArabic(search).toLowerCase().trim()
+  const matches = ({config}: AdhkarCategoryEntry) =>
+    !query || normalizeArabic([config.title, t(config.title), config.subtitle, t(config.subtitle || "")].join(" ")).toLowerCase().includes(query)
+  const favoriteEntries = ADHKAR_CATEGORIES.filter(entry => favCats.includes(entry.id) && matches(entry))
+  const daily = DAY_NIGHT_CATEGORIES.filter(entry => !favCats.includes(entry.id) && matches(entry))
+  const dayNightVisible = query || showAllDayNight ? daily : daily.slice(0, 6)
+  const additional = EXTRA_HISN_CATEGORIES.filter(entry => !favCats.includes(entry.id) && matches(entry))
+  const layout = grid ? "grid grid-cols-2 gap-2.5 md:grid-cols-3" : "grid grid-cols-1 gap-3"
 
   const renderCategoryCard = (entry: AdhkarCategoryEntry) => {
     const Icon = ICON_MAP[entry.config.icon] ?? Sparkles
@@ -266,17 +274,17 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
     const topics = getHisnTopics(entry.config)
     return (
       <div key={entry.id}
-        className={`group relative flex items-center gap-2 rounded-3xl border bg-[hsl(var(--card))] p-3 shadow-sm transition hover:shadow-md sm:p-4 ${isThisActive
+        className={`${grid ? "flex-col min-w-0 !px-2" : ""} group relative flex items-center gap-2 rounded-3xl border bg-[hsl(var(--card))] p-3 shadow-sm transition hover:shadow-md sm:p-4 ${isThisActive
           ? "border-[hsl(var(--primary))] ring-2 ring-[hsl(var(--primary)/0.12)]"
           : "border-[hsl(var(--border))] hover:border-[hsl(var(--primary)/0.35)]"}`}>
         <button type="button" onClick={() => handleCardClick(entry.id)}
-          className="flex min-w-0 flex-1 items-start gap-2 text-start after:absolute after:inset-0 after:rounded-3xl sm:gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[hsl(var(--primary)/0.09)] text-[hsl(var(--primary))] sm:size-12">
+          className={`${grid ? "w-full flex-col items-center text-center" : "items-start text-start"} flex min-w-0 flex-1 gap-2 after:absolute after:inset-0 after:rounded-3xl sm:gap-3`}>
+          <span className={`grid size-11 shrink-0 place-items-center rounded-2xl sm:size-12 ${entry.id === "morning" ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : entry.id === "evening" ? "bg-violet-500/10 text-violet-700 dark:text-violet-300" : "bg-[var(--tint)] text-primary"}`}>
             <Icon className="size-5 sm:size-6" />
           </span>
-          <span className="flex min-w-0 flex-col gap-1">
+          <span className={`flex min-w-0 flex-col gap-1 ${grid ? "items-center [&>span:last-child]:justify-center" : ""}`}>
             <span className="text-base font-extrabold leading-7 text-[hsl(var(--foreground))] sm:text-lg">{t(entry.config.title)}</span>
-            <span className="text-[13px] font-semibold leading-5 text-[hsl(var(--muted-foreground))]">{entry.config.subtitle && t(entry.config.subtitle)}</span>
+            {!grid && entry.config.subtitle && <span className="text-[13px] font-semibold leading-5 text-muted-foreground">{t(entry.config.subtitle)}</span>}
             <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-bold leading-5 text-[hsl(var(--primary))]">
               <Volume2 size={14} />
               {ar(entry.config.data.length)} {entry.config.data.length === 1 ? t("ذكر") : t("ذكراً")}
@@ -285,7 +293,7 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
             </span>
           </span>
         </button>
-        <div className="relative grid shrink-0 grid-cols-2 place-items-center">
+        <div className={grid ? "relative flex w-full flex-wrap items-center justify-center border-t border-border pt-1 [&>button]:max-w-[33%]" : "relative grid shrink-0 grid-cols-2 place-items-center"}>
           {hasReminderShortcut ? (
             <button
               type="button"
@@ -337,14 +345,20 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
 
   return (
     <section dir={dir} className={`-mx-2 space-y-6 sm:mx-0 ${audioState.activeId ? "pb-60" : "pb-8"}`}>
-      {/* Page Header */}
-      <div className="text-center">
-        <h2 className="text-2xl font-extrabold gradient-text sm:text-3xl">{t("أذكاري")}</h2>
-        <p className="mt-1.5 text-sm text-[hsl(var(--muted-foreground))] sm:text-base">
-          {t("اقرأ وردك أو استمع إليه، وثبّت أقسامك المفضلة")}
-        </p>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-2xl font-extrabold">{t("أذكاري")}</h2>
+        {navigate && <button type="button" aria-label={t("الإعدادات")} onClick={() => navigate("settings")}
+          className="grid size-11 place-items-center rounded-2xl border border-border bg-card"><Settings size={21}/></button>}
       </div>
-
+      <div className="flex items-center gap-2">
+        <label className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-border bg-card px-3">
+          <Search size={18} className="shrink-0 text-muted-foreground" />
+          <input type="search" className="h-12 min-w-0 flex-1 bg-transparent text-sm" value={search}
+            onChange={event => setSearch(event.target.value)} aria-label={t("ابحث في الأذكار")} placeholder={t("ابحث في الأذكار")} />
+        </label>
+        {switcher}
+      </div>
+      {!favoriteEntries.length && !daily.length && !additional.length && <p role="status">{t("لا توجد نتائج في هذا القسم")}</p>}
       {/* Favorites Section */}
       {favoriteEntries.length > 0 && (
         <div className="space-y-3">
@@ -357,7 +371,7 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
               {ar(favoriteEntries.length)}
             </span>
           </div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className={layout}>
             {favoriteEntries.map(renderCategoryCard)}
           </div>
         </div>
@@ -369,7 +383,7 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
             <Sun className="size-4 text-[hsl(var(--primary))]" />
             {t("أذكار اليوم والليلة")}
           </h3>
-          {daily.length > 6 && <button
+          {!query && daily.length > 6 && <button
             type="button" aria-expanded={showAllDayNight}
             onClick={() => setShowAllDayNight((prev) => !prev)}
             className="inline-flex items-center gap-1 rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3 py-1 text-xs font-bold text-[hsl(var(--primary))] transition hover:bg-[var(--tint)]"
@@ -388,7 +402,7 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
           </button>}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className={layout}>
           {dayNightVisible.map(renderCategoryCard)}
         </div>
       </div>}
@@ -404,7 +418,7 @@ export function AdhkarList({ onBack, navigate }: AdhkarListProps) {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className={layout}>
           {additional.map(renderCategoryCard)}
         </div>
       </div>}

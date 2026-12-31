@@ -2,6 +2,7 @@
 
 import { useBackStep } from "@/components/use-back-step"
 import { isAndroidTest, reminderPermission } from "@/lib/android-test"
+import { useLanguage } from "@/components/language-provider"
 import * as React from "react"
 import {
   ArrowRight,
@@ -51,6 +52,8 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
   const [customDaysInput, setCustomDaysInput] = React.useState(() => String(loadKhatmaState().customDays))
   const [showSahabaDetails, setShowSahabaDetails] = React.useState(() => loadKhatmaState().planId === "sahaba")
   const [showAllDays, setShowAllDays] = React.useState(false)
+  const [panel, setPanel] = React.useState(0)
+  const en = useLanguage().language === "en"
   const [confirmReset, setConfirmReset] = React.useState(false)
   useBackStep(confirmReset, () => setConfirmReset(false), 5)
   const [permission, setPermission] = React.useState<NotificationPermission | "unsupported">("default")
@@ -258,24 +261,35 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
             <ShieldCheck size={19} className="mt-1 shrink-0 text-[hsl(var(--primary))]" aria-hidden="true" />
             تُحتسب الصفحة تلقائيًا بعد ٢٥ ثانية من القراءة. التقليب السريع والبحث لا يُحتسبان.
           </p>
-          <dl className="grid gap-3 border-t border-[hsl(var(--border))] pt-4 sm:grid-cols-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-1 sm:flex-col">
+          <dl className="grid grid-cols-3 gap-1.5 text-center text-xs sm:text-sm">
+            <div className="flex flex-col items-center justify-between gap-2 rounded-2xl bg-[var(--tint)] px-1 py-3">
               <dt className="text-[hsl(var(--muted-foreground))]">المتبقي للختمة</dt>
               <dd className="font-bold">{toArabicNumeral(summary.remainingCount)} صفحة</dd>
             </div>
-            <div className="flex flex-wrap items-baseline justify-between gap-1 sm:flex-col">
+            <div className="flex flex-col items-center justify-between gap-2 rounded-2xl bg-[var(--tint)] px-1 py-3">
               <dt className="inline-flex items-center gap-1 text-[hsl(var(--muted-foreground))]"><Flame size={17} />أيام متتالية</dt>
               <dd className="font-bold">{toArabicNumeral(summary.streakDays)}</dd>
             </div>
-            <div className="flex flex-wrap items-baseline justify-between gap-1 sm:flex-col">
+            <div className="flex flex-col items-center justify-between gap-2 rounded-2xl bg-[var(--tint)] px-1 py-3">
               <dt className="inline-flex items-center gap-1 text-[hsl(var(--muted-foreground))]"><CalendarDays size={17} />الختم المتوقع</dt>
               <dd className="font-bold">{summary.estimatedFinishLabel}</dd>
             </div>
           </dl>
         </KhatmaProgress>
 
+        <div role="group" aria-label={en ? "Reading plan" : "ختمتي"} className="grid grid-cols-3 gap-1 rounded-2xl border bg-card p-1 shadow-sm">
+          {[CalendarDays, BellRing, Flame].map((Icon, i) => (
+            <button type="button" key={i} aria-pressed={panel === i}
+              onClick={() => { setPanel(i); setConfirmReset(false) }}
+              className="flex min-h-12 flex-wrap items-center justify-center gap-1 rounded-xl text-sm font-bold aria-pressed:bg-[#19476a] aria-pressed:text-white dark:aria-pressed:bg-[#ecd09a] dark:aria-pressed:text-[#21190b]">
+              <Icon size={17} aria-hidden />
+              {(en ? ["Plan", "Reminder", "History"] : ["الخطة", "التذكير", "السجل"])[i]}
+            </button>
+          ))}
+        </div>
+
         {/* 3) PLANS STUDIO — SAHABA KHATMA + PRESETS + CUSTOM CALCULATOR */}
-        <section className="space-y-4 rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4 sm:p-6 shadow-sm">
+        <section hidden={panel !== 0} className="space-y-4 rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4 sm:p-6 shadow-sm">
           <div>
             <h2 className="m-0 text-xl font-extrabold text-[hsl(var(--foreground))]">اختر خطة الختم أو احسبها بالمدة</h2>
             <p className="m-0 mt-0.5 text-[15px] leading-7 text-[hsl(var(--muted-foreground))]">
@@ -441,7 +455,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
         </section>
 
         {/* 4) DAILY READING REMINDER WITH EXPLICIT PERMISSION */}
-        <section className="rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4 sm:p-6 shadow-sm">
+        <section hidden={panel !== 1} className="rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4 sm:p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--tint)] text-[hsl(var(--primary))]">
@@ -537,7 +551,7 @@ export function KhatmaPage({ onBack }: { onBack: () => void }) {
         </section>
 
         {/* 5) DAILY READING LOG (7-DAY CHART) + FULL SCHEDULE */}
-        <section className="space-y-4 rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4 sm:p-6 shadow-sm">
+        <section hidden={panel !== 2} className="space-y-4 rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4 sm:p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="m-0 text-xl font-extrabold text-[hsl(var(--foreground))]">المسار اليومي للقراءة</h2>

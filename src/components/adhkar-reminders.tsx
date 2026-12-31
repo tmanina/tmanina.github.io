@@ -82,7 +82,7 @@ async function showReminder(title: string, body: string) {
 }
 
 export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLElement> }) {
-  const { t } = useLanguage()
+  const { t, dir } = useLanguage()
   const [settings, setSettings] = React.useState<ReminderSettings>(() => loadSettings())
   const [permission, setPermission] = React.useState<NotificationPermission | "unsupported">("default")
   const [toast, setToast] = React.useState<{ message: string; variant: ToastVariant } | null>(null)
@@ -193,20 +193,20 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
     <section
       ref={sectionRef}
       tabIndex={-1}
-      dir="rtl"
+      dir={dir}
       className="overflow-hidden rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-sm"
     >
       {/* Premium Header */}
-      <div className="flex items-center justify-between gap-3 bg-gradient-to-l from-[var(--tint)] via-[var(--tint)]/55 to-transparent px-4 py-4 sm:px-5 dark:from-[hsl(var(--primary)/0.16)] dark:to-transparent">
+      <div className="flex items-center justify-between gap-3 bg-gradient-to-l from-[#102940] to-[#275377] p-4 dark:from-[#191e27] dark:to-[#23394c]">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[hsl(var(--card))] text-[hsl(var(--primary))] shadow-sm ring-1 ring-[hsl(var(--border))]">
+          <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-[#ffe0a6]">
             <BellRing size={21} aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h3 className="m-0 text-lg font-extrabold text-[hsl(var(--foreground))]">
+            <h3 className="m-0 text-lg font-extrabold text-white">
               {t("تذكير الأذكار")}
             </h3>
-            <p className="m-0 mt-0.5 text-sm font-semibold text-[hsl(var(--muted-foreground))]">
+            <p className="m-0 mt-0.5 text-sm font-semibold text-white/80">
               {active ? t("التذكير اليومي مفعّل") : t("التذكير متوقف")}
             </p>
           </div>
@@ -215,18 +215,18 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
         {/* Premium Switch */}
         <button
           type="button"
-          role="switch"
+          role="switch" dir="rtl"
           aria-checked={active}
           onClick={toggleEnabled}
           aria-label={active ? t("تعطيل التذكير") : t("تفعيل التذكير")}
           className={`relative inline-flex h-7 w-[52px] before:absolute before:-inset-y-2 before:inset-x-0 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors duration-300 ${
             active
-              ? "bg-[var(--action)] dark:bg-[hsl(var(--primary))]"
-              : "bg-[hsl(var(--muted-foreground)/0.35)]"
+              ? "bg-[#ecd09a]"
+              : "bg-white/25"
           }`}
         >
           <span
-            className={`block size-5 rounded-full bg-white shadow-md transition-transform duration-300 ${
+            className={`block size-5 rounded-full ${active ? "bg-[#15354c]" : "bg-white"} shadow-md transition-transform duration-300 ${
               active ? "-translate-x-6" : "translate-x-0"
             }`}
           />
@@ -234,28 +234,28 @@ export function AdhkarReminders({ sectionRef }: { sectionRef?: React.Ref<HTMLEle
       </div>
 
       {/* Body */}
-      <div className="space-y-2 px-3 pb-4 pt-1 sm:px-5">
-        <div className="divide-y divide-[hsl(var(--border))]">
+      <div className="space-y-3 p-3">
+        <div className="grid grid-cols-2 gap-2">
           {(["morning", "evening"] as const).map(kind => {
             const morning = kind === "morning"
             const Icon = morning ? Sun : Moon
             const label = morning ? "أذكار الصباح" : "أذكار المساء"
             return (
-              <label key={kind} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                <span className="flex items-center gap-2 text-sm font-bold">
-                  <span className={`grid size-9 place-items-center rounded-xl ${morning
+              <label key={kind} className={`flex min-w-0 flex-col items-center justify-between gap-2 rounded-2xl p-1.5 sm:p-3 ${morning ? "bg-amber-500/10" : "bg-[var(--tint)]"}`}>
+                <span className="flex items-center gap-1 text-xs font-bold sm:text-sm">
+                  <span className={`grid size-7 shrink-0 place-items-center rounded-xl ${morning
                     ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
                     : "bg-[var(--tint)] text-[hsl(var(--primary))]"}`}>
                     <Icon size={19} aria-hidden="true" />
                   </span>
-                  {label}
+                  {t(label)}
                 </span>
                 <input
                   type="time"
                   value={settings[kind]}
                   onChange={e => updateTime(kind, e.target.value)}
                   aria-label={`وقت تذكير ${label}`}
-                  className="mr-auto h-11 min-w-0 max-w-full cursor-pointer rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-2 font-mono text-base font-bold text-[hsl(var(--foreground))] focus-visible:outline-[hsl(var(--primary))]"
+                  className="w-full text-center dark:[color-scheme:dark] h-11 min-w-0 max-w-full cursor-pointer rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-0.5 text-sm tabular-nums font-bold text-[hsl(var(--foreground))] focus-visible:outline-[hsl(var(--primary))]"
                   dir="ltr"
                 />
               </label>

@@ -79,7 +79,7 @@ export function HomeClient() {
   const stories = activeTab==="media" && (sectionId==="sahaba"||sectionId==="prophets")
   const audioPage = activeTab === "media" && sectionId === "audio"
   React.useEffect(() => { if (!audioPage) setRecitation(undefined) }, [audioPage])
-  const compact = activeTab==="about" || (activeTab==="media" && !sectionId) || radioPage || hasRadio || activeTab==="dashboard" || (activeTab === "media" && ["dua", "asmaa", "ruqyah", "sunnah"].includes(sectionId ?? "")) || stories || activeTab === "prayer-times" || hasTrack || moreOpen || activeTab === "calendar" || (activeTab === "adhkar-list" && !sectionId) || activeTab === "qibla" ||
+  const compact = activeTab==="khatma" || activeTab==="about" || (activeTab==="media" && !sectionId) || radioPage || hasRadio || activeTab==="dashboard" || (activeTab === "media" && ["dua", "asmaa", "ruqyah", "sunnah"].includes(sectionId ?? "")) || stories || activeTab === "prayer-times" || hasTrack || moreOpen || activeTab === "calendar" || (activeTab === "adhkar-list" && !sectionId) || activeTab === "qibla" ||
     (activeTab === "media" && (sectionId === "live" || sectionId === "audio"))
   const [showLibraryBadge, setShowLibraryBadge] = React.useState(false)
   React.useEffect(() => {

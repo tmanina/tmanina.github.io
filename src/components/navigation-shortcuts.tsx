@@ -7,8 +7,8 @@ import { InterfaceUpdateCard } from "@/components/interface-updates"
 import * as React from "react"
 import {
   Bell, BookMarked, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronLeft,
-  createLucideIcon, Clock, Compass, Download, ExternalLink, FileText, HandHeart, Headphones, Home, Info,
-  LibraryBig, Mail, Settings2, ShieldCheck, Menu, Moon, MoonStar, Radio, RadioTower, Search, Share2, Sun, Sunrise, type LucideIcon,
+  createLucideIcon, Clock, Compass, Download, HandHeart, Headphones, Home, Info,
+  LibraryBig, Settings, Menu, Moon, MoonStar, Radio, RadioTower, Search, Share2, Sun, Sunrise, type LucideIcon,
 } from "lucide-react"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useTextMushaf } from "@/components/quran-reader/use-text-mushaf"
@@ -43,7 +43,7 @@ export const PrayerBeads = createLucideIcon("PrayerBeads", [
   ["path", { key: "tassel", d: "M12 17.5V20m-1.5 2 1.5-2 1.5 2" }],
 ])
 
-const settings: Shortcut = { tab: "settings", label: "الإعدادات", description: "اللغة والخط والمظهر والصوت", icon: Settings2, tone: "gold" }
+const settings: Shortcut = { tab: "settings", label: "الإعدادات", description: "اللغة والخط والمظهر والصوت", icon: Settings, tone: "gold" }
 const activity: Shortcut = {
   tab: "dashboard", label: "لوحة النشاط", description: "تابع إنجازات اليوم وتقرير الأسبوع",
   icon: ChartNoAxesCombined, tone: "amber",
@@ -176,12 +176,6 @@ interface MenuProps {
   navigate: Navigate
 }
 
-const testInfoLinks = [
-  { path: "sources", label: "المصادر والتراخيص", icon: FileText, tone: "blue" },
-  { path: "privacy", label: "سياسة الخصوصية", icon: ShieldCheck, tone: "teal" },
-  { path: "support", label: "التواصل والدعم", icon: Mail, tone: "gold" },
-] as const
-
 export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
   const { dir, t } = useLanguage()
   const [open, setOpen] = React.useState(false)
@@ -247,14 +241,14 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
           {showApk && (
             <div className="mb-3">
             <a
-              href="/downloads/Tmanina-TEST-27.apk"
-              download="Tmanina-TEST-27.apk"
+              href="/downloads/Tmanina-TEST-28.apk"
+              download="Tmanina-TEST-28.apk"
               className="mb-2 flex min-h-14 items-center gap-2.5 rounded-xl border border-border bg-[var(--tint)] px-2 py-2 hover:text-[hsl(var(--primary))] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
             >
               <IconTile icon={Download} tone="teal" small />
               <span className="flex flex-col gap-0.5">
                 <span className="text-[15px] font-bold">{t("تحميل التطبيق")}</span>
-                <span className="text-xs text-muted-foreground">{t("أندرويد ·")} <bdi dir="ltr">APK 27</bdi></span>
+                <span className="text-xs text-muted-foreground">{t("أندرويد ·")} <bdi dir="ltr">APK 28</bdi></span>
               </span>
             </a>
             <p className="px-1 text-xs leading-5 text-muted-foreground">
@@ -274,19 +268,7 @@ export function NavigationMenu({ activeTab, sectionId, navigate }: MenuProps) {
           <div className="mt-1 border-t border-border pt-1">
             {menuRow(settings)}
             {menuRow({ tab: "about", label: "عن طمأنينة", icon: Info, tone: "sand" })}
-            {isTesting && testInfoLinks.map(({ path, label, icon, tone }) => (
-              <a
-                key={path}
-                href={`https://tmanina-official.pages.dev/${path}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 text-start text-[15px] font-bold hover:bg-[var(--tint)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:text-base"
-              >
-                <IconTile icon={icon} tone={tone} small />
-                {t(label)}
-                <ExternalLink aria-hidden="true" size={15} className="ms-auto shrink-0 text-muted-foreground" />
-              </a>
-            ))}
+
           </div>
         </div>
       </SheetContent>

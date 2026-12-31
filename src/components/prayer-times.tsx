@@ -6,7 +6,7 @@ import ui from "./daily.module.css"
 import { OpeningSetting } from "./opening-reminder"
 import * as React from "react"
 import {
-  BellRing,BellOff,ChartNoAxesCombined,ShieldAlert,ChevronLeft,
+  BellRing,BellOff,ChartNoAxesCombined,ShieldAlert,ChevronLeft,Settings,ArrowRight,
   CalendarDays,
   CloudSun,
   Compass,
@@ -275,7 +275,6 @@ export function PrayerTimes({ openCenter, qiblaRef, onOpenQibla, onReminderNavig
     window.addEventListener("focus",refreshStatus)
     return ()=>{clearTimeout(timer);window.removeEventListener("focus",refreshStatus)}
   },[openCenter,takbirSettings,due,refreshStatus])
-  const extras=openCenter&&isAndroidTest()?readExtras():null
   const nextAlert=openCenter&&count&&prayerTimesData ? [0,1].flatMap(offset=>{
     const values=offset?(beforeDawn?undefined:other):prayerTimesData
     if(!values)return []
@@ -345,25 +344,25 @@ export function PrayerTimes({ openCenter, qiblaRef, onOpenQibla, onReminderNavig
       </div>
       </>}
       {openCenter&&<div className={ed.edition}><div className={ui.center}>
-        <header className={ed.hero}>
-          <div className={ed.kicker}><BellRing size={18}/>{t(cityData.label)}</div>
-          <div className="flex justify-between items-center gap-1">
-            <h2>{t("تذكيرات")}</h2>
-            <button className={ui.soft} onClick={()=>navigate("prayer-times")}>{t("المواقيت")}<ChevronLeft size={16}/></button>
-          </div>
-          <div className={ui.status}><span>{t("الصلوات ·")} {count} من 5</span>
-          {extras&&<><span>{t("الصلاة على النبي ﷺ ·")} {extras.salawat?"كل "+extras.salawatMinutes+" دقيقة":t("متوقفة")}</span><span>{t("قيام الليل ·")} {extras.night?clockLabel(extras.time):t("متوقف")}</span></>}</div>
-          <div className="mt-3 border-t border-white/20 pt-3">
-           {deadline&&!due?<p className="font-bold">التنبيه التالي · {scheduled?.nextName} · {new Date(deadline).toLocaleTimeString(language + "-u-nu-latn",{hour:"numeric",minute:"2-digit",hour12:true})}</p>:<>
-           <p className="font-bold">{nextAlert?"أقرب تكبير · "+nextAlert:count?t("بانتظار مواقيت الصلاة"):t("اختر الصلوات التي تودّ سماع التكبير عندها")}</p></>}
-          </div>
+        <header className="flex items-center justify-between">
+          <button className="grid size-11 place-items-center rounded-2xl border bg-card" aria-label={t("المواقيت")} onClick={()=>navigate("prayer-times")}><ArrowRight className="ltr:rotate-180" size={20}/></button>
+          <h2 className="text-xl font-bold">{language==="en"?"Reminders":"التذكيرات"}</h2>
+          <button className="grid size-11 place-items-center rounded-2xl border bg-card" aria-label={t("الإعدادات")} onClick={()=>navigate("settings")}><Settings size={21}/></button>
         </header>
+        <div className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-l from-[#102940] to-[#275377] p-5 text-white shadow-md dark:from-[#191e27] dark:to-[#23394c]">
+          <Moon size={100} strokeWidth={1} className="absolute -bottom-4 end-3 -z-10 text-white/10" aria-hidden/>
+          <div className="flex items-center gap-2 text-sm font-bold text-[#ffe0a6]"><BellRing size={17}/>{language==="en"?"Next alert":"التنبيه القادم"}</div>
+          <p className="my-2 text-xl font-bold">
+            {deadline&&!due ? <>{scheduled?.nextName} · <bdi>{new Date(deadline).toLocaleTimeString(language + "-u-nu-latn",{hour:"numeric",minute:"2-digit",hour12:true})}</bdi></>
+             : nextAlert ? (language==="en"?"Takbir · ":"تكبير · ")+nextAlert : count?t("بانتظار مواقيت الصلاة"):t("اختر الصلوات التي تودّ سماع التكبير عندها")}
+          </p>
+          <div className="text-sm text-white/80">{t(cityData.label)} · {t("الصلوات ·")} <bdi>{count} / 5</bdi></div>
+        </div>
       {isClient && document.documentElement.dataset.pushEnv === "testing" &&
-       <details open className="group border rounded-3xl bg-card"><summary className="flex cursor-pointer justify-between items-center font-bold p-4">الصلاة على النبي ﷺ وقيام الليل<ChevronDown className="group-open:rotate-180"/></summary>
-        <TestReminders onSaved={refreshStatus} notify={showToast} takbir={takbirSettings.enabled} /></details>}
+        <TestReminders onSaved={refreshStatus} notify={showToast} takbir={takbirSettings.enabled} />}
 
       <details className="group rounded-3xl border bg-card">
-      <summary className="flex cursor-pointer justify-between items-center font-bold p-4">تنبيهات الصلوات والتكبير<ChevronDown className="group-open:rotate-180"/></summary>
+      <summary className="flex cursor-pointer justify-between items-center font-bold p-4"><BellRing size={20}/><span className="flex-1">تنبيهات الصلوات والتكبير</span><ChevronDown className="group-open:rotate-180"/></summary>
       <div className="overflow-hidden rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-l from-[var(--tint)] via-[var(--tint)]/55 to-transparent px-5 py-4 dark:from-[hsl(var(--primary)/0.16)] dark:to-transparent">
           <div className="flex items-center gap-3">

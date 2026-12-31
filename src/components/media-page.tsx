@@ -1,5 +1,6 @@
 "use client"
 
+import { useSectionLayout } from "./section-layout"
 import { useLanguage } from "@/components/language-provider"
 import { returnToList } from "./use-back-step"
 
@@ -245,6 +246,7 @@ export function MediaPage({player}:{player?:import("./audio-quran").StoryControl
         }
     }
 
+    const { grid, switcher } = useSectionLayout("library")
     const [category, setCategory] = React.useState(0)
     const [search, setSearch] = React.useState("")
     const query = normalizeArabic(search).toLowerCase()
@@ -269,10 +271,13 @@ export function MediaPage({player}:{player?:import("./audio-quran").StoryControl
                         </div>
                         <LibraryBig strokeWidth={1.2} aria-hidden/>
                     </header>
-                    <label className={ed.search}><Search size={19} aria-hidden/>
+                    <div className="flex items-center gap-2">
+                    <label className={ed.search+" min-w-0 flex-1"}><Search size={19} aria-hidden/>
                         <input type="search" aria-label={t("بحث في فهرس المكتبة")} placeholder={t("ابحث عن كتاب أو قسم…")} value={search}
                             onChange={e=>setSearch(e.target.value)} />
                     </label>
+                    {switcher}
+                    </div>
                     <div className={ui.tabs} role="group" aria-label={t("تصفية المكتبة")}>
                         {libraryFilters.map(([name, Icon], index) => (
                             <button key={name} type="button" aria-pressed={category === index} onClick={() => setCategory(index)}>
@@ -288,7 +293,7 @@ export function MediaPage({player}:{player?:import("./audio-quran").StoryControl
                     {groups.map(group => (
                         <section key={group.heading}>
                             <h3 className={ui.heading}>{t(group.heading)}</h3>
-                            <div className={ui.list}>
+                            <div className={grid ? ui.tiles : ui.list}>
                                 {group.cards.map(card => {
                                     const badge = card.badge === "temporary" ? (showNewBadge ? "جديد" : null) : card.badge
                                     return <button

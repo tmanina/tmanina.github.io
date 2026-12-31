@@ -3,7 +3,8 @@
 import { useLanguage } from "@/components/language-provider"
 import { useBackStep } from "@/components/use-back-step"
 import { useEffect, useRef, useState } from "react"
-import { Languages, BookOpen, Check, Moon, Settings2, Sun, Type, Vibrate, Volume2, X } from "lucide-react"
+import { IconTile } from "./navigation-shortcuts"
+import { ExternalLink, FileText, Mail, ShieldCheck, Languages, BookOpen, Check, Moon, Settings, Sun, Type, Vibrate, Volume2, X } from "lucide-react"
 import { useTheme } from "@/components/theme-provider"
 import { useBeadPreference, useInterfaceFont, useMushafTheme } from "@/components/use-appearance"
 import { LanguageChoices } from "./language-choice"
@@ -12,6 +13,12 @@ import { OpeningSetting } from "@/components/opening-reminder"
 import { FloatingToast } from "@/components/floating-toast"
 import ed from "./library-edition.module.css"
 import s from "./app-settings.module.css"
+
+const testInfoLinks = [
+  { path: "sources", label: "المصادر والتراخيص", icon: FileText, tone: "blue" },
+  { path: "privacy", label: "سياسة الخصوصية", icon: ShieldCheck, tone: "teal" },
+  { path: "support", label: "التواصل والدعم", icon: Mail, tone: "gold" },
+] as const
 
 export function AppSettings({ close }: { close: () => void }) {
   const { language, setLanguage, dir, t } = useLanguage()
@@ -54,7 +61,7 @@ export function AppSettings({ close }: { close: () => void }) {
         <header className={ed.hero + " " + s.hero}>
           <div>
             <div className={ed.kicker}>
-              <Settings2 size={17} />
+              <Settings size={17} />
               طمأنينة
             </div>
             <h2 id="settings-title">{t("الإعدادات")}</h2>
@@ -156,6 +163,23 @@ export function AppSettings({ close }: { close: () => void }) {
             </button>
           </section>
           <OpeningSetting />
+          {typeof document !== "undefined" && document.documentElement.dataset.pushEnv === "testing" && (
+            <div className="divide-y divide-border rounded-3xl border border-border bg-card p-2">
+            {testInfoLinks.map(({ path, label, icon, tone }) => (
+              <a
+                key={path}
+                href={`https://tmanina-official.pages.dev/${path === "privacy" && language === "en" ? "privacy-en" : path}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-14 items-center gap-2.5 rounded-xl px-2 text-start text-[15px] font-bold hover:bg-[var(--tint)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:text-base"
+              >
+                <IconTile icon={icon} tone={tone} small />
+                {t(label)}
+                <ExternalLink aria-hidden="true" size={15} className="ms-auto shrink-0 text-muted-foreground" />
+              </a>
+            ))}
+            </div>
+          )}
         </div>
         <FloatingToast
           message={t("تعذّر حفظ الإعداد على جهازك.")}
